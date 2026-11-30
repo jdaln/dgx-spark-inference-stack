@@ -1,0 +1,28 @@
+--- a/llm_jp_vllm/llmjp4/tool_parser.py
++++ b/llm_jp_vllm/llmjp4/tool_parser.py
+@@ -5,7 +5,10 @@
+ import json
+ from collections.abc import Sequence
+ 
+-from vllm.entrypoints.chat_utils import make_tool_call_id
++try:
++    from vllm.renderers.chat_utils.tool_call import make_tool_call_id
++except ImportError:  # vLLM before vllm-project/vllm#60522
++    from vllm.entrypoints.chat_utils import make_tool_call_id
+ 
+ from vllm.entrypoints.openai.chat_completion.protocol import ChatCompletionRequest
+ from vllm.entrypoints.generate.base.protocol import (
+--- a/tests/test_reasoning_parser.py
++++ b/tests/test_reasoning_parser.py
+@@ -7,7 +7,10 @@
+ from vllm.entrypoints.openai.chat_completion.protocol import (  # noqa: E402
+     ChatCompletionRequest,
+ )
+-from vllm.entrypoints.openai.engine.protocol import DeltaMessage  # noqa: E402
++try:
++    from vllm.entrypoints.generate.base.protocol import DeltaMessage  # noqa: E402
++except ImportError:  # older vLLM
++    from vllm.entrypoints.openai.engine.protocol import DeltaMessage  # noqa: E402
+ 
+ from llm_jp_vllm.llmjp4.reasoning_parser import Llmjp4ReasoningParser  # noqa: E402
+ 

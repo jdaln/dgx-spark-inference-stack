@@ -1,0 +1,38 @@
+# Provenance for vllm-node-next
+image_tag: vllm-node-next
+built_on: 2026-11-29
+gpu_arch: 12.1a   # GB10 / sm_121
+
+# Built by the upstream helper from a local vLLM checkout: upstream main at vllm_base_commit
+# with the Apertus 1.5 patch committed on top.
+upstream_repo: https://github.com/eugr/spark-vllm-docker
+upstream_commit: 65b5dae0bd6792908932cf6eaa6f898a838d0b19
+build_command: bash build-and-copy.sh -t vllm-node-next --vllm-source-dir <checkout> -j 8
+
+vllm_repo: https://github.com/vllm-project/vllm
+vllm_base_commit: c6dbe55260baa2195983184e4287ff7da3a003d6   # main on 2026-11-28
+apertus_pr: https://github.com/vllm-project/vllm/pull/50496
+apertus_pr_head: 48f3b98a8b03f5a6bbacc918ef97ee904d63246b
+apertus_pr_merge_base: 0085facc58dedeef757aca3f51d6508e2ef9b148
+apertus_patch_sha256: ec629b2b5e99de41ddfa0f24ae675e548ec79a47afa6750d205b44abc21ab68e
+
+local_delta:
+  - apertus-1.5-pr50496.patch   # git diff <apertus_pr_merge_base> <apertus_pr_head>
+  - apertus-config-dict.patch   # accept dict sub-configs (older checkpoint keys), on top of the PR
+  - next-build.patch            # helper Dockerfile: no Rust toolchain (VLLM_REQUIRE_RUST_FRONTEND=0); tiktoken COPY
+  - ../vllm-node-dflash2/fetch-tiktoken.sh   # populates the COPY source, checksum-verified
+
+# Resolved in the image built on 2026-11-29 (docker image id below).
+image_id: sha256:48425624b76129bf4b608c3c598ac7c7a0afb5e9785eb95c17b6178919301860
+vllm_version: 0.34.1rc1.dev324+gd713ed487.d20261129
+transformers_version: 5.24.1
+torch_version: 2.14.0+cu130
+flashinfer_version: 0.7.6   # the helper's rolling prebuilt-flashinfer-current wheels
+wheels:   # sha256, from tmp/spark-vllm-docker-next/.wheel-cache
+  vllm-0.34.1rc1.dev324+gd713ed487.d20261129.cu130-cp312-cp312-linux_aarch64.whl: 8e5d857fd48944ad7b4fdad231075f953376f274bc7fb052f68b79ee4396a900
+  flashinfer_cubin-0.7.6-py3-none-any.whl: 06c71a9654bd2fc6baaa0a32b705cc192a3dcd4001256532d3ea57a793b53a8d
+  flashinfer_jit_cache-0.7.6-cp39-abi3-manylinux_2_28_aarch64.whl: 1daae5a0f9af4e64af2225dd5dd754376bc8719be999256409fdaf73f6a17e48
+  flashinfer_jit_cache_sm103a-0.7.6-cp39-abi3-linux_aarch64.whl: 89746bf41f06caa3052a29d3f35b35484f762b8ae04a1bfe195711145eacb327
+  flashinfer_jit_cache_sm120a-0.7.6-cp39-abi3-linux_aarch64.whl: cb72f104fd20b177bce119e6af9844173f0a5fdb3acd5dfde75e4666b0466304
+  flashinfer_jit_cache_sm121a-0.7.6-cp39-abi3-linux_aarch64.whl: 8e504c8279585c612a699d7616000a8aa2481a49d5e6d08f8b19a87480e8c5f4
+  flashinfer_python-0.7.6-py3-none-any.whl: eaf9641a2712a98ac6c5080c2b9ef155b49acf474aa733cc35e1ec6e3f2e7492

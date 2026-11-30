@@ -1,7 +1,8 @@
 // Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
 import { readFileSync } from "node:fs";
 
-const ALLOWED_TOOL_SUPPORT = new Set(["full", "force-required", "none"]);
+// auto-only: tool calls work under tool_choice auto, but the engine does not enforce "required".
+const ALLOWED_TOOL_SUPPORT = new Set(["full", "auto-only", "force-required", "none"]);
 const ALLOWED_LIFECYCLE = new Set(["normal", "utility", "exclusive"]);
 // Serving engine. It decides whether the validator can leave an omitted max_tokens to the
 // engine (see BACKEND_OWNS_TOKEN_BUDGET in request-validator).
@@ -95,6 +96,18 @@ export function normalizeModelsConfig(raw, filePath) {
     const sourceRecipe = value.sourceRecipe ?? null;
     const notes = value.notes ?? null;
     const requestTimeoutSeconds = value.requestTimeoutSeconds ?? DEFAULT_REQUEST_TIMEOUT_SECONDS;
+    // The lane's --gpu-memory-utilization. A lane that has one may run beside other such lanes
+    // while their shares fit the waker's CO_RUN_BUDGET; every other lane runs alone.
+    const coRunShare = value.coRunShare ?? null;
+
+    if (coRunShare !== null) {
+      if (typeof coRunShare !== "number" || !(coRunShare > 0 && coRunShare < 1)) {
+        fail(filePath, `model '${modelId}' has invalid coRunShare '${coRunShare}' (a number above 0 and below 1)`);
+      }
+      if (lifecycle !== "normal") {
+        fail(filePath, `model '${modelId}' sets coRunShare but its lifecycle is '${lifecycle}', not 'normal'`);
+      }
+    }
 
     assertPositiveInteger(filePath, modelId, "port", port);
     assertPositiveInteger(filePath, modelId, "maxModelLen", maxModelLen);
@@ -146,6 +159,13 @@ export function normalizeModelsConfig(raw, filePath) {
     }
 
     const upstream = `http://${container}:${port}`;
+    // A host whose last dot-separated label is a number parses as an IPv4 address, so a
+    // container named like "vllm-model-v1.1" is not a valid URL host and never reports healthy.
+    try {
+      new URL(upstream);
+    } catch {
+      fail(filePath, `model '${modelId}' has container '${container}', which is not a valid URL host (a name must not end in "." and a number)`);
+    }
     const health = `${upstream}/health`;
     const entry = {
       model: modelId,
@@ -167,6 +187,7 @@ export function normalizeModelsConfig(raw, filePath) {
       sourceRecipe,
       notes,
       requestTimeoutSeconds,
+      coRunShare,
       upstream,
       health
     };

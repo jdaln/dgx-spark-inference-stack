@@ -71,7 +71,7 @@ bash tools/reload-control-plane.sh --stop-stale-utility
 | `maxModelLen` | integer | required | Served context, same as `--max-model-len`. |
 | `lifecycle` | `normal`, `utility`, `exclusive` | `normal` | `utility` stays loaded next to a main model; one lane at most. `exclusive` stops the utility lane first. |
 | `backend` | `vllm`, `sglang`, `llamacpp`, `maya` | `vllm` | Engine. The validator warns for engines whose default `max_tokens` it has not verified. |
-| `toolSupport` | `full`, `force-required`, `none` | `full` | `none` strips tool fields. `force-required` sets `tool_choice=required` when tools are sent. |
+| `toolSupport` | `full`, `auto-only`, `force-required`, `none` | `full` | `none` strips tool fields. `force-required` sets `tool_choice=required` when tools are sent. `auto-only` passes tools through but declares that the engine does not enforce `tool_choice=required`; `test-lane.sh` checks those lanes under `auto`. |
 | `validatorProfile` | `default`, `small-no-tools`, `vl`, `coder-force-tools`, `llama-tools` | `default` | `small-no-tools` and `vl` strip tools. `coder-force-tools` forces `tool_choice=required`. `llama-tools` adds Llama tool-calling guidance. |
 | `multimodal` | boolean | `false` | Accepts image input. |
 | `normalizeTextContent` | boolean | `false` | Joins array text content into one string for templates that accept only strings. Ignored on multimodal lanes. |

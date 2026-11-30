@@ -411,6 +411,35 @@ test("an unknown backend is rejected rather than silently inheriting vLLM semant
   );
 });
 
+test("a container name must be a valid URL host", () => {
+  assert.throws(() => normalizeOne({ container: "vllm-artemis-31b-v1.1" }), /not a valid URL host/);
+  assert.equal(normalizeOne({ container: "vllm-apertus-v1.5-70b" }).upstream, "http://vllm-apertus-v1.5-70b:8000");
+});
+
+test("an auto-only lane keeps the client's tools and tool_choice", () => {
+  assert.equal(normalizeOne({ toolSupport: "auto-only" }).toolSupport, "auto-only");
+  const tools = [{ type: "function", function: { name: "f", parameters: { type: "object", properties: {} } } }];
+  for (const choice of [undefined, "auto", "required"]) {
+    const result = runProcess(
+      { model: "test-lane", messages: [{ role: "user", content: "Hi" }], tools, tool_choice: choice, max_tokens: 64 },
+      syntheticLane({ toolSupport: "auto-only", thinkingDefault: "off", reasoningEffort: "binary" })
+    );
+    assert.deepEqual(result.tools, tools);
+    assert.equal(result.tool_choice, choice);
+  }
+});
+
+test("coRunShare is a share between 0 and 1, on normal lanes only", () => {
+  assert.equal(normalizeOne().coRunShare, null);
+  assert.equal(normalizeOne({ coRunShare: 0.3 }).coRunShare, 0.3);
+  for (const bad of [0, 1, -0.1, "0.3", true]) {
+    assert.throws(() => normalizeOne({ coRunShare: bad }), /invalid coRunShare/);
+  }
+  for (const lifecycle of ["exclusive", "utility"]) {
+    assert.throws(() => normalizeOne({ coRunShare: 0.3, lifecycle }), /sets coRunShare but its lifecycle/);
+  }
+});
+
 // --- A lane's own request time limit ------------------------------------------------------
 //
 // A lane that thinks long by default needs more than the usual 1200 s for a response that

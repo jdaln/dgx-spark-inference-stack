@@ -37,20 +37,23 @@ async function getGPUMemory() {
 }
 
 // The running main model, judged by the waker's own predicate so the always-on utility
-// helper is never credited with the main lane's memory.
+// helper is never credited with the main lane's memory. Lanes that run together are one
+// session, "a+b": the memory is theirs jointly, and each lane's own rows stay comparable.
 async function getRunningModel(dockerode, isMainModel) {
+  const names = new Set();
   try {
     const containers = await dockerode.listContainers({ all: false });
     for (const container of containers) {
       for (const raw of container.Names || []) {
         const name = raw.replace(/^\//, '');
-        if (isMainModel(name, container)) return name;
+        if (isMainModel(name, container)) names.add(name);
       }
     }
   } catch (err) {
     console.error('[gpu-monitor] Error listing containers:', err.message);
+    return null;
   }
-  return null;
+  return names.size > 0 ? [...names].sort().join('+') : null;
 }
 
 const sessions = new Map(); // model -> { start, min, max, sum, count }

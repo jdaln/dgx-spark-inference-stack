@@ -453,3 +453,64 @@ snapshot_complete() {
   hit="$(find -L "$dir" -maxdepth 1 \( -name '*.safetensors' -o -name '*.gguf' -o -name '*.bin' \) -print -quit 2>/dev/null || true)"
   [[ -n "$hit" ]]
 }
+
+# Bytes a download of <repo> would still fetch. Reads the Hub's model info on stdin
+# (GET /api/models/<repo>/revision/<rev>?blobs=true) and sums every listed file, or those
+# matching an hf include pattern, that the snapshot in ./models does not hold. A dangling link
+# counts as missing.
+hub_bytes_to_fetch() {
+  local repo="$1" listing sha snap size file pattern wanted total=0
+  shift
+
+  listing="$(jq -r 'if (.sha | type) == "string" and (.siblings | type) == "array"
+    then .sha, (.siblings[] | "\(.size // 0)\t\(.rfilename)") else error("no file listing") end' 2>/dev/null)" || return 1
+  sha="${listing%%$'\n'*}"
+  [[ -n "$sha" ]] || return 1
+  snap="$MODELS_DIR/models--${repo//\//--}/snapshots/$sha"
+  while IFS=$'\t' read -r size file; do
+    if [[ -z "$file" ]]; then continue; fi
+    if [[ "$#" -gt 0 ]]; then
+      wanted=0
+      for pattern in "$@"; do
+        # Unquoted on purpose: an fnmatch pattern, as hf reads --include.
+        if [[ "$file" == $pattern ]]; then wanted=1; break; fi
+      done
+      if [[ "$wanted" -eq 0 ]]; then continue; fi
+    fi
+    if [[ ! -e "$snap/$file" ]]; then total=$((total + size)); fi
+  done < <(tail -n +2 <<<"$listing")
+  echo "$total"
+}
+
+# Bytes of a lane's weights in ./models: its snapshot, or the folder it serves, plus the draft
+# model's. Links are followed, since snapshots link into blobs.
+service_weights_disk_bytes() {
+  local service_json="$1" sub target repo rev dir size total=0 first=1
+
+  sub="$(service_weight_subdir "$service_json")"
+  while IFS= read -r target; do
+    if [[ -z "$target" ]]; then continue; fi
+    repo="${target%@*}"
+    rev="${target##*@}"
+    dir="$MODELS_DIR/models--${repo//\//--}/snapshots${rev:+/$rev}"
+    if [[ "$first" -eq 1 && -n "$sub" ]]; then dir="$dir/$sub"; fi
+    first=0
+    if [[ ! -d "$dir" ]]; then continue; fi
+    size="$(find -L "$dir" -type f -printf '%s\n' 2>/dev/null | awk '{ s += $1 } END { printf "%.0f\n", s }' || true)"
+    if [[ "$size" =~ ^[0-9]+$ ]]; then total=$((total + size)); fi
+  done < <(service_weight_targets "$service_json" 2>/dev/null || true)
+  echo "$total"
+}
+
+# True when fetching <need> bytes leaves at least <floor> GiB of <avail> bytes free. A floor
+# of 0 turns the check off.
+free_space_ok() {
+  local need="$1" avail="$2" floor_gib="$3"
+  if [[ "$floor_gib" -eq 0 ]]; then return 0; fi
+  (( avail - need >= floor_gib * 1073741824 ))
+}
+
+# Bytes as GiB with one decimal.
+format_gib() {
+  printf '%d.%d\n' $(( $1 / 1073741824 )) $(( ($1 % 1073741824) * 10 / 1073741824 ))
+}

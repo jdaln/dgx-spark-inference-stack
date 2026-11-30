@@ -121,6 +121,46 @@ expect "present: named pack missing" "no" "$(status model_weights_present "$PACK
 mkdir "$TIER/pack"
 expect "present: named pack built" "yes" "$(status model_weights_present "$PACK_SVC")"
 
+# Disk guard: what a download would still fetch, from the Hub's file listing.
+listing() { jq -nc --arg sha "$1" '{sha: $sha, siblings: [$ARGS.positional | _nwise(2) | {rfilename: .[0], size: (.[1] | tonumber)}]}' --args "${@:2}"; }
+expect "fetch: only the absent file" "1000" \
+  "$(listing aaa config.json 2 model.safetensors 5 extra.bin 1000 | hub_bytes_to_fetch org/model)"
+expect "fetch: nothing when the snapshot holds every file" "0" \
+  "$(listing aaa config.json 2 model.safetensors 5 | hub_bytes_to_fetch org/model)"
+expect "fetch: the snapshot the listing names, not another revision" "5" \
+  "$(listing bbb config.json 2 model.safetensors 5 | hub_bytes_to_fetch org/model)"
+expect "fetch: a repository not on disk" "7" \
+  "$(listing nnn config.json 2 model.safetensors 5 | hub_bytes_to_fetch org/new)"
+GGUF_LISTING="$(listing ggg Tier-S/m-00001-of-00003.gguf 50 Tier-S/new.gguf 7 Tier-M/x.gguf 100)"
+expect "fetch: the whole repository" "107" "$(hub_bytes_to_fetch org/gguf <<<"$GGUF_LISTING")"
+expect "fetch: an include pattern limits it to one folder" "7" "$(hub_bytes_to_fetch org/gguf 'Tier-S/*' <<<"$GGUF_LISTING")"
+ln -s ../../blobs/absent "$MODELS_DIR/models--org--model/snapshots/aaa/dangling.bin"
+expect "fetch: a dangling link is missing" "9" \
+  "$(listing aaa config.json 2 dangling.bin 9 | hub_bytes_to_fetch org/model)"
+rm "$MODELS_DIR/models--org--model/snapshots/aaa/dangling.bin"
+expect "fetch: an error body is not a listing" "no" "$(status hub_bytes_to_fetch org/model <<<'{"error":"Repository not found"}')"
+expect "fetch: an empty reply is not a listing" "no" "$(status hub_bytes_to_fetch org/model </dev/null)"
+
+# Disk guard: the bytes a lane's weights hold, through the links into blobs.
+make_snapshot org--sized zzz yes
+printf '0123456789' > "$MODELS_DIR/models--org--sized/blobs/w-zzz"
+make_snapshot org--sdraft yyy yes
+printf '0123' > "$MODELS_DIR/models--org--sdraft/blobs/w-yyy"
+expect "size: snapshot with its config" "13" "$(service_weights_disk_bytes "$(svc vllm serve org/sized --revision zzz)")"
+expect "size: plus the draft" "20" \
+  "$(service_weights_disk_bytes "$(svc vllm serve org/sized --revision zzz --speculative-config '{"model":"org/sdraft","revision":"yyy"}')")"
+printf '012345' > "$GGUF/blobs/part-1"
+mkdir -p "$GGUF/snapshots/ggg/Tier-M"
+printf '%0100d' 0 > "$GGUF/snapshots/ggg/Tier-M/x.gguf"
+expect "size: the served folder only" "6" "$(service_weights_disk_bytes "$GGUF_SVC")"
+expect "size: nothing on disk" "0" "$(service_weights_disk_bytes "$(svc vllm serve org/absent --revision aaa)")"
+
+GIB=1073741824
+expect "floor: exactly the floor left" "yes" "$(status free_space_ok "$GIB" $((71 * GIB)) 70)"
+expect "floor: one byte under" "no" "$(status free_space_ok $((GIB + 1)) $((71 * GIB)) 70)"
+expect "floor: 0 turns it off" "yes" "$(status free_space_ok $((80 * GIB)) $((71 * GIB)) 0)"
+expect "format: GiB with one decimal" "1.5" "$(format_gib $((GIB + GIB / 2)))"
+
 echo
 if [[ "$FAILURES" -ne 0 ]]; then
   echo "FAILED: $FAILURES of $CHECKS weight-helper checks" >&2

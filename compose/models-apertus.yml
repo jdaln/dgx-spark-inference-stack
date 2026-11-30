@@ -1,0 +1,124 @@
+# Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
+x-model-common: &model-common
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: "all"
+            capabilities: ["gpu"]
+  shm_size: "16g"
+  ulimits:
+    memlock: -1
+    stack: 67108864
+  restart: "no"
+  logging:
+    driver: ${DOCKER_LOG_DRIVER:-json-file}
+    options:
+      max-size: "10m"
+      max-file: "3"
+  # No egress, no capabilities, no setuid gain; weights come from ./models (docs/security.md).
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  networks:
+    - vllm_internal
+
+x-model-profiled: &model-profiled
+  <<: *model-common
+  profiles: ["models"]
+
+x-env-common: &env-common
+  HF_HUB_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+  HF_HUB_CACHE: /models
+  HF_HOME: /root/.cache/huggingface
+  VLLM_API_KEY: ${VLLM_API_KEY:-63TestTOKEN0REPLACEME}
+  VLLM_NO_USAGE_STATS: "1"
+  VLLM_CONFIGURE_LOGGING: ${VLLM_LOGGING:-0}
+
+x-healthcheck-default: &healthcheck-default
+  test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
+  interval: 30s
+  timeout: 5s
+  retries: 5
+
+# Apertus 1.5 70B (Swiss AI): dense, multilingual, with image and audio encoders. Its
+# Apertus1p5 architecture is not in a vLLM release yet: vllm-node-next carries the open
+# upstream PR (vllm-project/vllm#50496) as a patch.
+
+services:
+  vllm-apertus-v1.5-70b:
+    <<: *model-profiled
+    image: ${VLLM_TRACK_IMAGE_NEXT:-vllm-node-next}
+    container_name: vllm-apertus-v1.5-70b
+    command:
+      - vllm
+      - serve
+      # Third-party requant: NVFP4 weights on the MLPs, FP8 on attention, encoders BF16. Its
+      # card reports wrong FP4 results on this GPU; the quality suite decides, the FP8
+      # requant (onprem-ai/Apertus-v1.5-70B-FP8) is the fallback.
+      - --model
+      - onprem-ai/Apertus-v1.5-70B-NVFP4
+      # Text only: the requant predates the official vision-tower renames (2026-11-03), so its
+      # encoder weights do not load into the model transformers 5.24 builds.
+      - --language-model-only
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --served-model-name
+      - apertus-v1.5-70b
+      # At 0.80 long prompts ran the GPU out of memory (18 GiB free at ready). 0.70 left 29.83 GiB
+      # of KV, short of the 30.0 GiB one fp8 196608 window needs (160 KiB per token); 0.71 fits.
+      - --gpu-memory-utilization
+      - "${APERTUS_V15_70B_GPU_MEMORY_UTILIZATION:-0.71}"
+      - --max-model-len
+      - "${APERTUS_V15_70B_MAX_MODEL_LEN:-196608}"
+      - --max-num-seqs
+      - "${APERTUS_V15_70B_MAX_NUM_SEQS:-4}"
+      # fp8 KV, pending a quality comparison against BF16 at the same share.
+      - --kv-cache-dtype
+      - fp8
+      - --max-num-batched-tokens
+      - "8192"
+      - --enable-chunked-prefill
+      - --async-scheduling
+      - --enable-prefix-caching
+      - --mm-processor-cache-gb
+      - "1"
+      # Per the model card. Tools do not work in thinking mode, so thinking is off by default.
+      - --chat-template-content-format
+      - string
+      - --reasoning-parser
+      - apertus
+      - --tool-call-parser
+      - apertus
+      - --enable-auto-tool-choice
+      - --tensor-parallel-size
+      - "1"
+      # No Ray: it cannot find the node IP on the internal network.
+      - --distributed-executor-backend
+      - mp
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
+      - --revision
+      - 0c20716d42b432ee098d64023c92bd308c8a019e
+      - --tokenizer-revision
+      - 0c20716d42b432ee098d64023c92bd308c8a019e
+    volumes:
+      - ../cache/vllm-apertus-v1.5-70b/huggingface:/root/.cache/huggingface
+      - ../models:/models:ro
+      - ../cache/vllm-apertus-v1.5-70b/flashinfer:/root/.cache/flashinfer
+      - ../cache/vllm-apertus-v1.5-70b/torch_extensions:/root/.cache/torch_extensions
+      - ../cache/vllm-apertus-v1.5-70b/torchinductor:/tmp/torchinductor_root
+      - ../cache/vllm-apertus-v1.5-70b/vllm:/root/.cache/vllm
+      - ../cache/vllm-apertus-v1.5-70b/triton:/root/.triton
+      - ../cache/vllm-apertus-v1.5-70b/nv:/root/.nv
+      - ../cache/vllm-apertus-v1.5-70b/tilelang:/root/.tilelang
+    environment:
+      <<: *env-common
+    healthcheck:
+      <<: *healthcheck-default
+      start_period: 3600s

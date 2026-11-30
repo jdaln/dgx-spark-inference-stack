@@ -14,6 +14,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 ACTIVE_JSON="$TMP_DIR/active.json"
 EXPECTED_DFLASH2_IMAGE="${VLLM_TRACK_IMAGE_DFLASH2:-vllm-node-dflash2}"
 EXPECTED_FLASHNEXT_IMAGE="${VLLM_TRACK_IMAGE_B12X:-vllm-node-b12x}"
+EXPECTED_NEXT_IMAGE="${VLLM_TRACK_IMAGE_NEXT:-vllm-node-next}"
 
 render_active_compose_json "$ACTIVE_JSON"
 echo "OK: rendered active compose config with models profile"
@@ -317,9 +318,81 @@ for _flag in --max-model-len --kv-cache-dtype --gpu-memory-utilization --max-num
     assert_equals "$_nvfp4" "$_bf16" "huihui-qwen3.8-27b-abliterated-nvfp4 matches the BF16 lane on $_flag, so the A/B isolates quantization"
 done
 
+# A twin is its parent at a share small enough to run beside another twin. Same image,
+# weights, draft and parsers, so what the twin answers is what the parent would.
+for _twin in $(jq -r 'keys[] | select(endswith("-twin"))' "$MODELS_FILE"); do
+    _parent="${_twin%-twin}"
+    _twin_json="$(resolve_service_json "$ACTIVE_JSON" "$_twin")"
+    _parent_json="$(resolve_service_json "$ACTIVE_JSON" "$_parent")"
+    assert_equals "$(jq -r '.image // ""' <<<"$_twin_json")" "$(jq -r '.image // ""' <<<"$_parent_json")" "$_twin runs the image of $_parent"
+    for _flag in --model --revision --tokenizer-revision --kv-cache-dtype --tool-call-parser --reasoning-parser --speculative-config; do
+        assert_equals "$(command_flag_value "$_twin_json" "$_flag")" "$(command_flag_value "$_parent_json" "$_flag")" "$_twin matches $_parent on $_flag"
+    done
+    assert_equals "$(jq -r --arg m "$_twin" '.[$m] | "\(.coRunShare != null) \(.lifecycle)"' "$MODELS_FILE")" "true normal" "$_twin declares the share it books, so the waker can run it beside another twin"
+done
+
 assert_repo_file "custom-docker-containers/vllm-node-dflash2/vendor-tiktoken.patch" "DFlash2 local delta is vendored rather than living only in a tmp/ clone"
 assert_repo_file "custom-docker-containers/vllm-node-dflash2/fetch-tiktoken.sh" "DFlash2 tiktoken fetch helper is vendored"
 assert_repo_file "custom-docker-containers/vllm-node-dflash2/build-metadata.yaml" "DFlash2 records the upstream commit its patch applies to"
+
+# vllm-node-next: vLLM main plus the Apertus 1.5 PR, for Inkling 2 and Apertus 1.5.
+NEXT_RECIPE="custom-docker-containers/vllm-node-next"
+for _f in README.md build-metadata.yaml apertus-1.5-pr50496.patch apertus-config-dict.patch next-build.patch; do
+    assert_repo_file "$NEXT_RECIPE/$_f" "vllm-node-next build input $_f is vendored"
+done
+assert_equals "$(sha256sum < "$REPO_DIR/$NEXT_RECIPE/apertus-1.5-pr50496.patch" | cut -c1-64)" "$(sed -n 's/^apertus_patch_sha256: *\([0-9a-f]*\).*/\1/p' "$REPO_DIR/$NEXT_RECIPE/build-metadata.yaml")" "the vendored Apertus patch is the one build-metadata.yaml records"
+for _key in upstream_commit vllm_base_commit apertus_pr_head apertus_pr_merge_base; do
+    assert_equals "$(sed -n "s/^$_key: *\([0-9a-f]*\).*/\1/p" "$REPO_DIR/$NEXT_RECIPE/build-metadata.yaml" | grep -cE '^[0-9a-f]{40}$')" "1" "vllm-node-next pins $_key to a full commit"
+done
+
+for _id in inkling-2-mini inkling-2-mini-abliterated; do
+    _json="$(resolve_service_json "$ACTIVE_JSON" "$_id")"
+    assert_equals "$(jq -r '.image // ""' <<<"$_json")" "$EXPECTED_NEXT_IMAGE" "$_id runs vllm-node-next, the only image with Inkling 2"
+    assert_flag_value "$_json" "--reasoning-parser" "inkling" "$_id uses the Inkling reasoning parser"
+    assert_flag_value "$_json" "--tool-call-parser" "inkling" "$_id uses the Inkling tool parser"
+    assert_command_lacks_flag "$_json" "--trust-remote-code" "$_id runs no code from the model repository"
+    assert_command_lacks_flag "$_json" "--quantization" "$_id takes its NVFP4 layout from the checkpoint"
+    assert_flag_value "$_json" "--distributed-executor-backend" "mp" "$_id runs the multiprocess executor (no Ray on the internal network)"
+done
+INKLING_JSON="$(resolve_service_json "$ACTIVE_JSON" "inkling-2-mini")"
+INKLING_ABL_JSON="$(resolve_service_json "$ACTIVE_JSON" "inkling-2-mini-abliterated")"
+assert_flag_value "$INKLING_JSON" "--model" "thinkingmachines/Inkling-2-Mini" "inkling-2-mini serves the official checkpoint"
+assert_flag_value "$INKLING_ABL_JSON" "--model" "heswithme/Inkling-2-Mini-Orca-Abliterated-NVFP4" "inkling-2-mini-abliterated serves the reviewed third-party abliteration"
+assert_flag_value "$INKLING_ABL_JSON" "--revision" "47d07289c9902f99f28e97321437afa7612a85e6" "inkling-2-mini-abliterated pins the reviewed snapshot"
+for _flag in --max-model-len --gpu-memory-utilization --max-num-seqs --max-num-batched-tokens --reasoning-parser --tool-call-parser; do
+    assert_equals "$(command_flag_value "$INKLING_ABL_JSON" "$_flag")" "$(command_flag_value "$INKLING_JSON" "$_flag")" "inkling-2-mini-abliterated matches inkling-2-mini on $_flag, so the pair compares the abliteration alone"
+done
+
+APERTUS_JSON="$(resolve_service_json "$ACTIVE_JSON" "apertus-v1.5-70b")"
+assert_equals "$(jq -r '.image // ""' <<<"$APERTUS_JSON")" "$EXPECTED_NEXT_IMAGE" "apertus-v1.5-70b runs vllm-node-next, which carries the Apertus 1.5 patch"
+assert_flag_value "$APERTUS_JSON" "--model" "onprem-ai/Apertus-v1.5-70B-NVFP4" "apertus-v1.5-70b serves the NVFP4 requant under test"
+assert_flag_value "$APERTUS_JSON" "--revision" "0c20716d42b432ee098d64023c92bd308c8a019e" "apertus-v1.5-70b pins the reviewed snapshot"
+assert_flag_value "$APERTUS_JSON" "--reasoning-parser" "apertus" "apertus-v1.5-70b uses the Apertus reasoning parser from the patch"
+assert_flag_value "$APERTUS_JSON" "--tool-call-parser" "apertus" "apertus-v1.5-70b uses the Apertus tool parser"
+assert_flag_value "$APERTUS_JSON" "--chat-template-content-format" "string" "apertus-v1.5-70b sends message content as strings, as its template expects"
+assert_command_lacks_flag "$APERTUS_JSON" "--trust-remote-code" "apertus-v1.5-70b runs no code from the model repository"
+assert_command_has_flag "$APERTUS_JSON" "--language-model-only" "apertus-v1.5-70b loads the language model only: the requant's encoder weights predate the official renames"
+assert_equals "$(jq -r '.["apertus-v1.5-70b"] | "\(.lifecycle) \(.thinkingDefault)"' "$MODELS_FILE")" "exclusive off" "apertus-v1.5-70b runs alone and thinks only when asked: tools do not work in thinking mode"
+
+# LLM-jp parses its Harmony-style output with LLM-jp's own vLLM plugin, vendored and mounted.
+LLMJP_JSON="$(resolve_service_json "$ACTIVE_JSON" "llm-jp-4.1-32b-a3b")"
+assert_equals "$(jq -r '.image // ""' <<<"$LLMJP_JSON")" "$EXPECTED_NEXT_IMAGE" "llm-jp-4.1-32b-a3b runs vllm-node-next: its parser plugin needs vLLM 0.30 or later"
+assert_flag_value "$LLMJP_JSON" "--model" "InfiniCloud/llm-jp-4.1-32b-a3b-thinking-NVFP4" "llm-jp-4.1-32b-a3b serves the reviewed NVFP4 requant"
+assert_flag_value "$LLMJP_JSON" "--revision" "01b9c523629c7f44d75270c581e6b52c92cee9a8" "llm-jp-4.1-32b-a3b pins the reviewed snapshot"
+assert_command_lacks_flag "$LLMJP_JSON" "--trust-remote-code" "llm-jp-4.1-32b-a3b runs none of the Python files in its model repository"
+for _flag in --reasoning-parser --tool-call-parser; do
+    assert_flag_value "$LLMJP_JSON" "$_flag" "llmjp4" "llm-jp-4.1-32b-a3b uses the llmjp4 parser for $_flag"
+done
+for _flag in --reasoning-parser-plugin --tool-parser-plugin; do
+    assert_flag_value "$LLMJP_JSON" "$_flag" "llm_jp_vllm.llmjp4" "llm-jp-4.1-32b-a3b loads $_flag from the vendored package by module name"
+done
+assert_volume_mount "$LLMJP_JSON" "$REPO_DIR/shared/llm-jp-vllm" "/opt/llm-jp-vllm" "llm-jp-4.1-32b-a3b mounts the vendored parser package"
+assert_json_value "$LLMJP_JSON" '[.volumes[] | select(.target == "/opt/llm-jp-vllm") | .read_only] | first | tostring' "true" "the parser package is mounted read-only"
+assert_env_value "$LLMJP_JSON" "PYTHONPATH" "/opt/llm-jp-vllm" "llm-jp-4.1-32b-a3b imports the parser package from its mount"
+for _f in README.md local-delta.patch pyproject.toml llm_jp_vllm/llmjp4/reasoning_parser.py llm_jp_vllm/llmjp4/tool_parser.py llm_jp_vllm/llmjp4/harmony.py tests/test_tool_parser.py; do
+    assert_repo_file "shared/llm-jp-vllm/$_f" "vendored llm-jp-vllm keeps $_f"
+done
+assert_repo_file_contains "shared/llm-jp-vllm/README.md" "1bf592e139408061fc6a92e74e353deb915929cb" "vendored llm-jp-vllm records the upstream commit it was copied from"
 
 # Token budgeting is left to the engine: the gateway exposes the tokenizer endpoints and
 # each lane declares its backend.
@@ -405,6 +478,21 @@ assert_volume_mount "$GEMMA4_31B_JSON" "$REPO_DIR/shared/gemma4-31b-nvfp4-config
 assert_equals "$(jq -r '.quantization_config | (.quant_algo + "/" + ((.kv_cache_scheme // "none") | tostring))' "$REPO_DIR/shared/gemma4-31b-nvfp4-config/config.json")" "NVFP4/none" "gemma4-31b config copy keeps NVFP4 and drops the KV scheme"
 assert_repo_file "shared/gemma4-31b-nvfp4-config/generation_config.json" "gemma4-31b config copy keeps the checkpoint's sampling defaults"
 assert_command_has_flag "$GEMMA4_31B_JSON" "--no-scheduler-reserve-full-isl" "gemma4-31b turns off the full-prompt admission gate that stalls long prompts"
+
+# Artemis is a third-party requant of a Gemma 4 31B fine-tune, served like gemma4-31b, text only.
+ARTEMIS_31B_JSON="$(resolve_service_json "$ACTIVE_JSON" "artemis-31b")"
+assert_equals "$(jq -r '.image // ""' <<<"$ARTEMIS_31B_JSON")" "$EXPECTED_FLASHNEXT_IMAGE" "artemis-31b runs the B12X image, as gemma4-31b"
+assert_json_value "$ARTEMIS_31B_JSON" '.command[2] // ""' "Dirys/Artemis-31B-v1.1-NVFP4A16" "artemis-31b serves the weight-only NVFP4 requant"
+assert_flag_value "$ARTEMIS_31B_JSON" "--revision" "f121254a13b8acdd5233b0a0ee2db60b0f538780" "artemis-31b pins the reviewed snapshot"
+assert_command_has_flag "$ARTEMIS_31B_JSON" "--language-model-only" "artemis-31b does not load the vision and audio towers"
+assert_command_lacks_flag "$ARTEMIS_31B_JSON" "--trust-remote-code" "artemis-31b runs no code from the third-party repository"
+assert_command_lacks_flag "$ARTEMIS_31B_JSON" "--quantization" "artemis-31b takes its quantization from the checkpoint"
+assert_flag_value "$ARTEMIS_31B_JSON" "--kv-cache-dtype" "auto" "artemis-31b keeps BF16 KV: fp8 KV breaks Gemma system turns, and the checkpoint declares none"
+assert_command_lacks_flag "$ARTEMIS_31B_JSON" "--hf-config-path" "artemis-31b reads the checkpoint's own config, which has no KV scheme to remove"
+for _flag in --chat-template --tool-call-parser --reasoning-parser --speculative-config --distributed-executor-backend; do
+    assert_equals "$(command_flag_value "$ARTEMIS_31B_JSON" "$_flag")" "$(command_flag_value "$GEMMA4_31B_JSON" "$_flag")" "artemis-31b matches gemma4-31b on $_flag"
+done
+assert_env_value "$ARTEMIS_31B_JSON" "VLLM_USE_V2_MODEL_RUNNER" "1" "artemis-31b runs the V2 model runner the Gemma DFlash draft needs"
 
 # The two GLM lanes run Project Maya, the one engine here that is not vLLM. Upstream is not
 # trusted, so the lanes' shape and the build recipe are pinned. Both serve the same weights and

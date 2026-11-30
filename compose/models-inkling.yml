@@ -1,0 +1,297 @@
+# Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
+x-model-common: &model-common
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: "all"
+            capabilities: ["gpu"]
+  shm_size: "16g"
+  ulimits:
+    memlock: -1
+    stack: 67108864
+  restart: "no"
+  logging:
+    driver: ${DOCKER_LOG_DRIVER:-json-file}
+    options:
+      max-size: "10m"
+      max-file: "3"
+  # No egress, no capabilities, no setuid gain; weights come from ./models (docs/security.md).
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  networks:
+    - vllm_internal
+
+x-model-profiled: &model-profiled
+  <<: *model-common
+  profiles: ["models"]
+
+x-env-common: &env-common
+  HF_HUB_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+  HF_HUB_CACHE: /models
+  HF_HOME: /root/.cache/huggingface
+  VLLM_API_KEY: ${VLLM_API_KEY:-63TestTOKEN0REPLACEME}
+  VLLM_NO_USAGE_STATS: "1"
+  VLLM_CONFIGURE_LOGGING: ${VLLM_LOGGING:-0}
+
+x-healthcheck-default: &healthcheck-default
+  test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
+  interval: 30s
+  timeout: 5s
+  retries: 5
+
+# Inkling 2 Mini (Thinking Machines): a looped MoE, 26.4B total and 3.4B active, whose middle 12
+# of 24 layers run three times. The official checkpoint is natively NVFP4 (MXFP8 on part of the
+# experts). It needs vLLM 0.35 or later, which only the vllm-node-next image has.
+
+services:
+  vllm-inkling-2-mini:
+    <<: *model-profiled
+    image: ${VLLM_TRACK_IMAGE_NEXT:-vllm-node-next}
+    container_name: vllm-inkling-2-mini
+    # The official recipe caps the context at 262144 on a DGX Spark. The bundled MTP head is not
+    # used yet: a speculative variant is measured after bring-up.
+    command:
+      - vllm
+      - serve
+      - --model
+      - thinkingmachines/Inkling-2-Mini
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --served-model-name
+      - inkling-2-mini
+      - --gpu-memory-utilization
+      - "${INKLING_2_MINI_GPU_MEMORY_UTILIZATION:-0.70}"
+      - --max-model-len
+      - "${INKLING_2_MINI_MAX_MODEL_LEN:-262144}"
+      - --max-num-seqs
+      - "${INKLING_2_MINI_MAX_NUM_SEQS:-8}"
+      - --max-num-batched-tokens
+      - "16384"
+      - --enable-chunked-prefill
+      - --async-scheduling
+      - --enable-prefix-caching
+      - --mm-processor-cache-gb
+      - "1"
+      - --reasoning-parser
+      - inkling
+      - --tool-call-parser
+      - inkling
+      - --enable-auto-tool-choice
+      - --tensor-parallel-size
+      - "1"
+      # No Ray: it cannot find the node IP on the internal network.
+      - --distributed-executor-backend
+      - mp
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
+      - --revision
+      - c9d028302cd0f035fdf8e7e91f089a4ce94d2195
+      - --tokenizer-revision
+      - c9d028302cd0f035fdf8e7e91f089a4ce94d2195
+    volumes:
+      - ../cache/vllm-inkling-2-mini/huggingface:/root/.cache/huggingface
+      - ../models:/models:ro
+      - ../cache/vllm-inkling-2-mini/flashinfer:/root/.cache/flashinfer
+      - ../cache/vllm-inkling-2-mini/torch_extensions:/root/.cache/torch_extensions
+      - ../cache/vllm-inkling-2-mini/torchinductor:/tmp/torchinductor_root
+      - ../cache/vllm-inkling-2-mini/vllm:/root/.cache/vllm
+      - ../cache/vllm-inkling-2-mini/triton:/root/.triton
+      - ../cache/vllm-inkling-2-mini/nv:/root/.nv
+      - ../cache/vllm-inkling-2-mini/tilelang:/root/.tilelang
+    environment:
+      <<: *env-common
+    healthcheck:
+      <<: *healthcheck-default
+      start_period: 2400s
+
+  vllm-inkling-2-mini-abliterated:
+    <<: *model-profiled
+    image: ${VLLM_TRACK_IMAGE_NEXT:-vllm-node-next}
+    container_name: vllm-inkling-2-mini-abliterated
+    # Third-party abliteration (orcarouter's edit) re-applied to the official NVFP4/MXFP8 tensors;
+    # every file but the main weights is byte-identical to the official repository. Same
+    # flags as the official lane.
+    command:
+      - vllm
+      - serve
+      - --model
+      - heswithme/Inkling-2-Mini-Orca-Abliterated-NVFP4
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --served-model-name
+      - inkling-2-mini-abliterated
+      - --gpu-memory-utilization
+      - "${INKLING_2_MINI_ABLITERATED_GPU_MEMORY_UTILIZATION:-0.70}"
+      - --max-model-len
+      - "${INKLING_2_MINI_ABLITERATED_MAX_MODEL_LEN:-262144}"
+      - --max-num-seqs
+      - "${INKLING_2_MINI_ABLITERATED_MAX_NUM_SEQS:-8}"
+      - --max-num-batched-tokens
+      - "16384"
+      - --enable-chunked-prefill
+      - --async-scheduling
+      - --enable-prefix-caching
+      - --mm-processor-cache-gb
+      - "1"
+      - --reasoning-parser
+      - inkling
+      - --tool-call-parser
+      - inkling
+      - --enable-auto-tool-choice
+      - --tensor-parallel-size
+      - "1"
+      # No Ray: it cannot find the node IP on the internal network.
+      - --distributed-executor-backend
+      - mp
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
+      - --revision
+      - 47d07289c9902f99f28e97321437afa7612a85e6
+      - --tokenizer-revision
+      - 47d07289c9902f99f28e97321437afa7612a85e6
+    volumes:
+      - ../cache/vllm-inkling-2-mini-abliterated/huggingface:/root/.cache/huggingface
+      - ../models:/models:ro
+      - ../cache/vllm-inkling-2-mini-abliterated/flashinfer:/root/.cache/flashinfer
+      - ../cache/vllm-inkling-2-mini-abliterated/torch_extensions:/root/.cache/torch_extensions
+      - ../cache/vllm-inkling-2-mini-abliterated/torchinductor:/tmp/torchinductor_root
+      - ../cache/vllm-inkling-2-mini-abliterated/vllm:/root/.cache/vllm
+      - ../cache/vllm-inkling-2-mini-abliterated/triton:/root/.triton
+      - ../cache/vllm-inkling-2-mini-abliterated/nv:/root/.nv
+      - ../cache/vllm-inkling-2-mini-abliterated/tilelang:/root/.tilelang
+    environment:
+      <<: *env-common
+    healthcheck:
+      <<: *healthcheck-default
+      start_period: 2400s
+
+  # Twins: the two lanes above at a share small enough to run two at a time (coRunShare in
+  # models.json, CO_RUN_BUDGET in the waker). Same weights and parsers; own caches.
+  vllm-inkling-2-mini-twin:
+    <<: *model-profiled
+    image: ${VLLM_TRACK_IMAGE_NEXT:-vllm-node-next}
+    container_name: vllm-inkling-2-mini-twin
+    command:
+      - vllm
+      - serve
+      - --model
+      - thinkingmachines/Inkling-2-Mini
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --served-model-name
+      - inkling-2-mini-twin
+      - --gpu-memory-utilization
+      - "${INKLING_2_MINI_TWIN_GPU_MEMORY_UTILIZATION:-0.30}"
+      - --max-model-len
+      - "${INKLING_2_MINI_TWIN_MAX_MODEL_LEN:-98304}"
+      - --max-num-seqs
+      - "${INKLING_2_MINI_TWIN_MAX_NUM_SEQS:-4}"
+      - --max-num-batched-tokens
+      - "16384"
+      - --enable-chunked-prefill
+      - --async-scheduling
+      - --enable-prefix-caching
+      - --mm-processor-cache-gb
+      - "1"
+      - --reasoning-parser
+      - inkling
+      - --tool-call-parser
+      - inkling
+      - --enable-auto-tool-choice
+      - --tensor-parallel-size
+      - "1"
+      # No Ray: it cannot find the node IP on the internal network.
+      - --distributed-executor-backend
+      - mp
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
+      - --revision
+      - c9d028302cd0f035fdf8e7e91f089a4ce94d2195
+      - --tokenizer-revision
+      - c9d028302cd0f035fdf8e7e91f089a4ce94d2195
+    volumes:
+      - ../cache/vllm-inkling-2-mini-twin/huggingface:/root/.cache/huggingface
+      - ../models:/models:ro
+      - ../cache/vllm-inkling-2-mini-twin/flashinfer:/root/.cache/flashinfer
+      - ../cache/vllm-inkling-2-mini-twin/torch_extensions:/root/.cache/torch_extensions
+      - ../cache/vllm-inkling-2-mini-twin/torchinductor:/tmp/torchinductor_root
+      - ../cache/vllm-inkling-2-mini-twin/vllm:/root/.cache/vllm
+      - ../cache/vllm-inkling-2-mini-twin/triton:/root/.triton
+      - ../cache/vllm-inkling-2-mini-twin/nv:/root/.nv
+      - ../cache/vllm-inkling-2-mini-twin/tilelang:/root/.tilelang
+    environment:
+      <<: *env-common
+    healthcheck:
+      <<: *healthcheck-default
+      start_period: 2400s
+
+  vllm-inkling-2-mini-abliterated-twin:
+    <<: *model-profiled
+    image: ${VLLM_TRACK_IMAGE_NEXT:-vllm-node-next}
+    container_name: vllm-inkling-2-mini-abliterated-twin
+    command:
+      - vllm
+      - serve
+      - --model
+      - heswithme/Inkling-2-Mini-Orca-Abliterated-NVFP4
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --served-model-name
+      - inkling-2-mini-abliterated-twin
+      - --gpu-memory-utilization
+      - "${INKLING_2_MINI_ABLITERATED_TWIN_GPU_MEMORY_UTILIZATION:-0.30}"
+      - --max-model-len
+      - "${INKLING_2_MINI_ABLITERATED_TWIN_MAX_MODEL_LEN:-98304}"
+      - --max-num-seqs
+      - "${INKLING_2_MINI_ABLITERATED_TWIN_MAX_NUM_SEQS:-4}"
+      - --max-num-batched-tokens
+      - "16384"
+      - --enable-chunked-prefill
+      - --async-scheduling
+      - --enable-prefix-caching
+      - --mm-processor-cache-gb
+      - "1"
+      - --reasoning-parser
+      - inkling
+      - --tool-call-parser
+      - inkling
+      - --enable-auto-tool-choice
+      - --tensor-parallel-size
+      - "1"
+      # No Ray: it cannot find the node IP on the internal network.
+      - --distributed-executor-backend
+      - mp
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
+      - --revision
+      - 47d07289c9902f99f28e97321437afa7612a85e6
+      - --tokenizer-revision
+      - 47d07289c9902f99f28e97321437afa7612a85e6
+    volumes:
+      - ../cache/vllm-inkling-2-mini-abliterated-twin/huggingface:/root/.cache/huggingface
+      - ../models:/models:ro
+      - ../cache/vllm-inkling-2-mini-abliterated-twin/flashinfer:/root/.cache/flashinfer
+      - ../cache/vllm-inkling-2-mini-abliterated-twin/torch_extensions:/root/.cache/torch_extensions
+      - ../cache/vllm-inkling-2-mini-abliterated-twin/torchinductor:/tmp/torchinductor_root
+      - ../cache/vllm-inkling-2-mini-abliterated-twin/vllm:/root/.cache/vllm
+      - ../cache/vllm-inkling-2-mini-abliterated-twin/triton:/root/.triton
+      - ../cache/vllm-inkling-2-mini-abliterated-twin/nv:/root/.nv
+      - ../cache/vllm-inkling-2-mini-abliterated-twin/tilelang:/root/.tilelang
+    environment:
+      <<: *env-common
+    healthcheck:
+      <<: *healthcheck-default
+      start_period: 2400s

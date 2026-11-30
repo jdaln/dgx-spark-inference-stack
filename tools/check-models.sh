@@ -132,8 +132,8 @@ if [[ -s "$ONLY_IN_COMPOSE" || -s "$ONLY_IN_MODELS" ]]; then
   exit 1
 fi
 
-# Beyond names: served name, context length, models profile, waker prefix and
-# speculativeDecoding must match too.
+# Beyond names: served name, context length, models profile, waker prefix,
+# speculativeDecoding and coRunShare must match too.
 COMPOSE_JSON="$TMP_DIR/compose.json"
 compose_cmd --profile models -f "$COMPOSE_FILE" config --format json > "$COMPOSE_JSON"
 
@@ -172,6 +172,14 @@ for (const [modelId, entry] of Object.entries(models)) {
   if (speculative !== (entry.speculativeDecoding === true)) {
     problems.push(`${modelId}: ${speculative ? "runs" : "does not run"} speculative decoding, models.json speculativeDecoding is ${entry.speculativeDecoding === true}`);
   }
+  // The waker adds up coRunShare to decide which lanes may run together, so it must be the
+  // share the lane books.
+  if (entry.coRunShare !== undefined) {
+    const share = flag(command, "--gpu-memory-utilization");
+    if (share === null || Number(share) !== entry.coRunShare) {
+      problems.push(`${modelId}: books --gpu-memory-utilization ${share ?? "(none)"}, models.json coRunShare is ${entry.coRunShare}`);
+    }
+  }
 }
 
 if (problems.length > 0) {
@@ -183,3 +191,23 @@ EOF
 
 echo
 echo "OK: compose and models.json agree"
+
+# Client rosters name lanes by id. Each must exist, with a context no larger than the lane serves.
+if [[ "$MODELS_FILE" -ef "$REPO_DIR/models.json" ]]; then
+  for roster in opencode.json integrations/pi/models.json; do
+    [[ -f "$REPO_DIR/$roster" ]] || continue
+    stale="$(jq -r --slurpfile models "$MODELS_FILE" '
+      [ (.provider.dgx.models // {} | to_entries[] | {id: .key, context: .value.limit.context}),
+        (.providers.dgx.models // [] | .[] | {id, context: .contextWindow}) ]
+      | .[] | . as $r | $models[0][$r.id] as $lane
+      | if $lane == null then "\($r.id) is not in models.json"
+        elif ($r.context // 0) > $lane.maxModelLen then "\($r.id) has context \($r.context), the lane serves \($lane.maxModelLen)"
+        else empty end' "$REPO_DIR/$roster")"
+    if [[ -n "$stale" ]]; then
+      echo "$roster and models.json disagree:" >&2
+      sed 's/^/- /' <<<"$stale" >&2
+      exit 1
+    fi
+  done
+  echo "OK: client rosters name lanes that exist, within their context"
+fi

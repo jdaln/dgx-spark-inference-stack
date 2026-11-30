@@ -147,8 +147,14 @@ test_lane() {
   fi
 
   if [[ "$tools" != none ]]; then
-    local choice
-    for choice in auto required; do
+    local choice choices=(auto required) stream_choice=required
+    # auto-only lanes do not honour "required": check auto, and stream under auto.
+    if [[ "$tools" == auto-only ]]; then
+      choices=(auto)
+      stream_choice=auto
+      echo "SKIP: $m tool_choice=required (toolSupport auto-only)" | tee -a "$SUMMARY"
+    fi
+    for choice in "${choices[@]}"; do
       body="$(jq -nc --arg m "$m" --arg c "$choice" --argjson t "$TOOL" --argjson x "$extra" '{model: $m, messages: [{role: "user", content: "Use the available tool to return a tiny plan."}], tools: [$t], tool_choice: $c, max_tokens: 1024} + $x')"
       f="$out/tools-$choice.json"
       st="$(post /v1/chat/completions "$body" "$f")"
@@ -161,7 +167,7 @@ test_lane() {
 
     # Clients such as OpenCode and Cline stream tool calls: the argument chunks must join into
     # valid JSON.
-    body="$(jq -nc --arg m "$m" --argjson t "$TOOL" --argjson x "$extra" '{model: $m, stream: true, messages: [{role: "user", content: "Use the available tool to return a tiny plan."}], tools: [$t], tool_choice: "required", max_tokens: 1024} + $x')"
+    body="$(jq -nc --arg m "$m" --arg c "$stream_choice" --argjson t "$TOOL" --argjson x "$extra" '{model: $m, stream: true, messages: [{role: "user", content: "Use the available tool to return a tiny plan."}], tools: [$t], tool_choice: $c, max_tokens: 1024} + $x')"
     f="$out/tools-stream.txt"
     st="$(post /v1/chat/completions "$body" "$f")"
     local name args

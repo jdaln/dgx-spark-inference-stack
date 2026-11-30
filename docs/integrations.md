@@ -20,7 +20,7 @@ Model ids and context sizes: [models.md](models.md).
 
 ## OpenCode
 
-[`opencode.json`](../opencode.json) in the repo root defines a `dgx` provider with 8
+[`opencode.json`](../opencode.json) in the repo root defines a `dgx` provider with the validated
 models and their limits. The main model is `dgx/qwen3.8-27b-nvfp4-dflash2`, the small
 model `dgx/lfm2.5-1.2b`. Models without validation evidence are left out.
 

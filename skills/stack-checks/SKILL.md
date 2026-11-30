@@ -12,8 +12,8 @@ Save console output with `tee`, which runs on the host:
 mkdir -p tmp/checks
 ```
 
-`tee` hides the exit code: read the log. A failure shows as `FAIL`, `not ok`, or a
-non-zero `# fail` count.
+`tee` hides the exit code: read the log. A failure shows as `FAIL`, `✖`, or a non-zero
+`fail` count.
 
 ## Offline
 
@@ -27,11 +27,11 @@ If you changed a file the soak bundle embeds (`request-validator/index.js`,
 bash tools/validate-stack.sh 2>&1 | tee tmp/checks/validate-stack.log            # compose, lane hardening, cache mounts, models.json, soak bundle
 bash tools/check-supply-chain-pinning.sh 2>&1 | tee tmp/checks/pinning.log       # image digests, action pins
 bash tools/lib/common.test.sh 2>&1 | tee tmp/checks/common-test.log              # weight helpers
-docker run --rm -v "$PWD":/workspace:ro -w /workspace node:20-alpine \
+docker run --rm -v "$PWD":/workspace:ro -w /workspace node:24-alpine \
   node tools/bench-lane.mjs --self-test 2>&1 | tee tmp/checks/bench-self-test.log
-docker run --rm -v "$PWD":/workspace -w /workspace/request-validator node:20-alpine \
+docker run --rm -v "$PWD":/workspace -w /workspace/request-validator node:24-alpine \
   sh -lc "npm ci && npm test" 2>&1 | tee tmp/checks/validator-tests.log
-docker run --rm -v "$PWD":/workspace -w /workspace/waker node:20-alpine \
+docker run --rm -v "$PWD":/workspace -w /workspace/waker node:24-alpine \
   sh -lc "npm ci && npm test" 2>&1 | tee tmp/checks/waker-tests.log
 docker run --rm --network none -v "$PWD":/workspace:ro -w /workspace/custom-docker-containers/vllm-node-maya \
   python:3.12-slim python -B -m unittest test_maya_lane 2>&1 | tee tmp/checks/maya-lane-tests.log   # the Maya lane's entrypoint
@@ -46,13 +46,14 @@ docker compose build waker request-validator && bash tools/reload-control-plane.
 bash tools/smoke-errors.sh 2>&1 | tee tmp/checks/smoke-errors.log      # error envelope; starts no model
 bash tools/test-lane.sh <model-id>                                      # summary in tmp/test-lane/summary-<time>.txt
 bash tools/test-maya-lane.sh                                            # the Maya lane: privacy, containment, prompt speed; tmp/test-maya-lane/
+bash tools/test-corun.sh <model-a> <model-b>                            # two coRunShare lanes up together; tmp/test-corun/
 bash tools/smoke-gateway.sh 2>&1 | tee tmp/checks/smoke-gateway.log    # shared matrix; needs the GPU free
 ```
 
 ## Host or container
 
 Scripts that drive Docker run on the host: `validate-stack`, `check-*`, `download-weights`,
-`run-model`, `run-variant`, `inspect-model`, `test-lane`, `smoke-*` and `bench-lane`.
+`run-model`, `run-variant`, `inspect-model`, `test-lane`, `test-corun`, `smoke-*` and `bench-lane`.
 Everything else runs in a container: unit tests and the bench self-test in
-`node:20-alpine`, the context soak in `node:22-bookworm` (it needs `curl`), the Maya
+`node:24-alpine`, the context soak in `node:22-bookworm` (it needs `curl`), the Maya
 entrypoint's tests in `python:3.12-slim`. Python never runs on the host.

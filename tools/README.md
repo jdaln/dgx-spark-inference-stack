@@ -26,10 +26,13 @@ run after `test-lane.sh`.
 | `check-models.sh` | Checks the compose fragments against `models.json`. |
 | `check-supply-chain-pinning.sh` | Checks that external images are pinned by digest and GitHub Actions by commit. |
 | `inspect-model.sh` | Prints a model's image, command, environment, mounts and healthcheck without starting it. |
-| `download-weights.sh` | Downloads models' pinned weights, and their draft models, into `./models` from a temporary container with network access. `--list` shows every model with its weights and image status. The only download path: model containers run offline. |
+| `download-weights.sh` | Downloads models' pinned weights, and their draft models, into `./models` from a temporary container with network access. `--list` shows every model with its weights, their size and image status. Refuses a download that would leave less than `DOWNLOAD_MIN_FREE_GIB` (70; 0 turns it off) free on the disk. The only download path: model containers run offline. |
+| `check-weights.sh` | Offline checks on a lane's downloaded weights, for third-party checkpoints: no pickle or archive files, no remote code, every safetensors header sound; with `--reference <repo>`, config, tokenizer and template files compared with the official repo. Report in `tmp/check-weights/`. |
 | `run-model.sh` | Starts one model under the scheduler rules and waits for Docker health. |
 | `reload-control-plane.sh` | Recreates the waker and the validator after `models.json` changes. |
 | `test-lane.sh` | Checks models through the gateway per their `models.json` flags: cold start, chat with a system turn, leaked `<pad>` tokens, streaming, tokenize and detokenize, tool calls with `tool_choice` auto and required, a streamed tool call, image input, reasoning-effort mapping, default thinking state. Stops each model afterwards unless `--keep`. Results go to `tmp/test-lane/`. |
+| `test-corun.sh` | Checks two lanes that carry a `coRunShare`: the second starts beside the first, each reviews the other's answer through the gateway, a lane without a share gets `model_busy`, and available memory stays above `COR_MIN_FREE_GIB` (10). Results in `tmp/test-corun/`. |
+| `validate-lane.sh` | The live part of a lane's bring-up, unattended: guarded first start, `test-lane.sh`, `smoke-errors.sh`, a context soak near the window and `bench-lane.mjs`, each with a time limit, plus a memory log. Results in `tmp/validate-lane/<model>/<time>/summary.tsv`. |
 | `smoke-gateway.sh` | Runs the shared gateway matrix. Needs the GPU free. |
 | `smoke-errors.sh` | Checks the error envelope: auth, bad JSON, missing and unknown model, unsupported sampling parameter. Starts no model. |
 | `soak-context.mjs` | Runs long-context soaks through the gateway, calibrated to a target prompt size. Reports go to `tmp/soak/`. |

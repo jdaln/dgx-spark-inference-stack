@@ -30,10 +30,25 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
 4. Weights. Lanes never download at runtime.
 
    ```bash
-   bash tools/download-weights.sh --list                 # every lane: weights present, image built
-   bash tools/download-weights.sh <model-id> --dry-run   # repo@revision, plus any draft model
+   bash tools/download-weights.sh --list                 # every lane: weights present, size, image built
+   bash tools/download-weights.sh <model-id> --dry-run   # repo@revision, any draft model, GiB to fetch
    bash tools/download-weights.sh <model-id>
    ```
+
+   A download that would leave less than `DOWNLOAD_MIN_FREE_GIB` (70) free is refused. Check
+   the dry run's size: a repository can hold far more than the lane loads.
+
+   Weights from anyone but the model's authors (requants, fine-tunes, abliterations): before
+   downloading, the Hub file list holds no pickle or archive files and the Hub scan is clean;
+   pin the revision. After downloading, check them offline against the official or base repo
+   and read every file it reports as different:
+
+   ```bash
+   bash tools/check-weights.sh <model-id> --reference <org/official-repo>   # tmp/check-weights/<model-id>.txt
+   ```
+
+   Then compare behaviour with the official or parent lane in steps 7 and 10, including
+   tool calls and instructions planted in tool output. Note the provenance in `models.json`.
 
 5. After editing `models.json`, `request-validator/` or `waker/`, rebuild and reload before
    judging gateway behavior:
@@ -44,7 +59,8 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
 
 6. Start the lane. A new or changed shape starts first under the memory guard: GPU and system
    RAM are one pool, and an unguarded start has taken the host down. The `.` filter keeps the
-   committed command.
+   committed command. `bash tools/validate-lane.sh <model-id>` runs steps 6 to 10 unattended,
+   with time limits and a memory log; read its `summary.tsv` and logs as below.
 
    ```bash
    bash tools/run-variant.sh --mem-limit 100g <model-id> first-start '.' 2>&1 | tee tmp/checks/<model-id>-first-start.log
@@ -98,6 +114,15 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
 10. Speed, prefill, throughput and quality under 8 concurrent requests (on the host: it
     drives Docker): `node tools/bench-lane.mjs --model <model-id>`. Use the `lane-tuning`
     skill to compare shapes.
+
+    A lane that runs beside another one (a `-twin`: `coRunShare` in `models.json`, equal to
+    its `--gpu-memory-utilization`) passes steps 6 to 10 alone, then as a pair with each lane
+    it may meet. Two engines each use about 11 GiB above their share, and the pair must fit
+    the waker's `CO_RUN_BUDGET`:
+
+    ```bash
+    bash tools/test-corun.sh <model-a> <model-b>   # summary in tmp/test-corun/summary-<time>.txt
+    ```
 11. A custom parser, template or wrapper gets its own live gateway regression under `tools/`,
     which also writes its result to `tmp/`.
 12. Commit the production shape (access, request and stats logs off). Record limits, the

@@ -5,12 +5,12 @@
   "timezone": "Etc/UTC",
   "dependencyDashboard": true,
   "docker-compose": {
-    "fileMatch": ["(^|/)compose/[^/]+\\.ya?ml$"]
+    "managerFilePatterns": ["/(^|/)compose/[^/]+\\.ya?ml$/"]
   },
   "customManagers": [
     {
       "customType": "regex",
-      "fileMatch": ["^\\.github/workflows/.*\\.ya?ml$"],
+      "managerFilePatterns": ["/^\\.github/workflows/.*\\.ya?ml$/"],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s*\\n\\s*(?:[A-Za-z_][A-Za-z0-9_]*=)?(?:[^@\\s]+:)?(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
       ]
@@ -20,14 +20,12 @@
     {
       "matchDatasources": ["docker"],
       "groupName": "docker images",
-      "schedule": ["before 4am on the first day of the month"],
-      "dependencyDashboardApproval": true
+      "schedule": ["before 4am on the first day of the month"]
     },
     {
       "matchManagers": ["github-actions"],
       "groupName": "github actions",
-      "schedule": ["before 4am on the first day of the month"],
-      "dependencyDashboardApproval": true
+      "schedule": ["before 4am on the first day of the month"]
     }
   ]
 }

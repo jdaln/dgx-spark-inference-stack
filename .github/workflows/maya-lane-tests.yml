@@ -19,7 +19,7 @@ jobs:
       - name: Run the Maya lane entrypoint tests in container
         run: |
           # renovate: datasource=docker depName=python
-          MAYA_LANE_TEST_IMAGE=python:3.12-slim@sha256:a0f57064cbdcd6285fa45f51237ab0b35ea8ebaed06a1f5973e89e19dfb86704
+          MAYA_LANE_TEST_IMAGE=python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
           docker run --rm --network none \
             -v "$GITHUB_WORKSPACE":/workspace:ro \

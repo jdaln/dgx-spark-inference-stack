@@ -14,9 +14,10 @@ Set these in a `.env` file at the repo root, or in the shell before `docker comp
 | `DOCKER_LOG_DRIVER` | `none` | No container logs are kept. Set `local` (rotating) while testing; recreate the containers after to drop it. |
 | `WAKER_STATS_FILE` | empty | Path in the waker, e.g. `/stats/gpu_memory_stats.csv`, to record GPU memory per lane run (with timestamps). Empty records nothing. |
 | `CACHE_MAX_AGE_DAYS` | `14` | Age at which the waker clears a lane's compile and JIT caches, just before its next start. `0` never clears them. See [security.md](security.md#lane-caches). |
+| `DOWNLOAD_MIN_FREE_GIB` | `70` | Host side, for `tools/download-weights.sh`: a download that would leave less free disk space is refused. `0` turns the check off. |
 
 Image overrides (`VLLM_TRACK_IMAGE_MXFP4`, `VLLM_TRACK_IMAGE_DFLASH2`, `VLLM_TRACK_IMAGE_B12X`,
-`VLLM_TRACK_IMAGE_MAYA`): [runtime-baseline.md](runtime-baseline.md).
+`VLLM_TRACK_IMAGE_NEXT`, `VLLM_TRACK_IMAGE_MAYA`): [runtime-baseline.md](runtime-baseline.md).
 
 ## Waker
 
@@ -34,6 +35,7 @@ Set on the `waker` service in `docker-compose.yml`. Defaults are the values in e
 | `TICK_MS` | `1000` | State check interval. |
 | `STOP_DEBOUNCE_MS` | `20000` | Minimum time between stop attempts on one container. |
 | `BUSY_STATUS_CODE` | `429` | Status when the GPU is taken. |
+| `CO_RUN_BUDGET` | `0.75` | Lanes with a `coRunShare` run together while their shares add up to at most this. Each engine uses about 11 GiB above its share: at 0.75, two twins under agent load left 11.8 GiB free. |
 | `ENSURE_ERROR_TTL_MS` | `30000` | How long `/check` reports a failed start before it retries. |
 | `MAX_STARTUP_SECONDS` | `3600` | How long a never-healthy container may keep loading before it is idle-stopped. |
 | `MODEL_HEALTH_URL_TEMPLATE` | `http://{name}:8000/health` | Health URL pattern. |
@@ -71,6 +73,7 @@ bash tools/reload-control-plane.sh --stop-stale-utility
 | `port` | integer | `8000` | Port inside the container. |
 | `maxModelLen` | integer | required | Served context, same as `--max-model-len`. |
 | `lifecycle` | `normal`, `utility`, `exclusive` | `normal` | `utility` stays loaded next to a main model; one lane at most. `exclusive` stops the utility lane first. |
+| `coRunShare` | number above 0, below 1 | none | `normal` lanes only. Equal to the lane's `--gpu-memory-utilization`. Lanes that carry one may run together while the shares fit `CO_RUN_BUDGET`; the utility lane is stopped first. Any other main lane still runs alone. |
 | `backend` | `vllm`, `sglang`, `llamacpp`, `maya` | `vllm` | Engine. The validator warns for engines whose default `max_tokens` it has not verified. |
 | `toolSupport` | `full`, `auto-only`, `force-required`, `none` | `full` | `none` strips tool fields. `force-required` sets `tool_choice=required` when tools are sent. `auto-only` passes tools through but declares that the engine does not enforce `tool_choice=required`; `test-lane.sh` checks those lanes under `auto`. |
 | `validatorProfile` | `default`, `small-no-tools`, `vl`, `coder-force-tools`, `llama-tools` | `default` | `small-no-tools` and `vl` strip tools. `coder-force-tools` forces `tool_choice=required`. `llama-tools` adds Llama tool-calling guidance. |

@@ -73,8 +73,11 @@ services:
       - "${INKLING_2_MINI_MAX_MODEL_LEN:-262144}"
       - --max-num-seqs
       - "${INKLING_2_MINI_MAX_NUM_SEQS:-8}"
+      # 4096: vLLM sizes the sliding-window layers of all three loop passes by the prefill chunk.
+      # At 0.70 it holds 1.06M tokens of KV (4.06 full windows) against 426k at 16384, and reads
+      # 128k tokens in 72 s against 60 s. Quality at 8-way 0.967 against 0.975.
       - --max-num-batched-tokens
-      - "16384"
+      - "4096"
       - --enable-chunked-prefill
       - --async-scheduling
       - --enable-prefix-caching
@@ -136,8 +139,11 @@ services:
       - "${INKLING_2_MINI_ABLITERATED_MAX_MODEL_LEN:-262144}"
       - --max-num-seqs
       - "${INKLING_2_MINI_ABLITERATED_MAX_NUM_SEQS:-8}"
+      # 4096: vLLM sizes the sliding-window layers of all three loop passes by the prefill chunk.
+      # At 0.70 it holds 1.06M tokens of KV (4.06 full windows) against 426k at 16384, and reads
+      # 128k tokens in 72 s against 60 s. Quality at 8-way 0.967 against 0.975.
       - --max-num-batched-tokens
-      - "16384"
+      - "4096"
       - --enable-chunked-prefill
       - --async-scheduling
       - --enable-prefix-caching
@@ -198,7 +204,7 @@ services:
       - "${INKLING_2_MINI_TWIN_MAX_MODEL_LEN:-262144}"
       - --max-num-seqs
       - "${INKLING_2_MINI_TWIN_MAX_NUM_SEQS:-2}"
-      # 4096, not the parent's 16384: vLLM sizes the sliding-window layers of all three loop
+      # 4096, as the parent: vLLM sizes the sliding-window layers of all three loop
       # passes by the prefill chunk, so 16384 needs 37.2 GiB of KV for one 262144 window, 4096
       # needs 15.4 GiB. Alone it reads 128k tokens in 71 s, against 67 s at 16384. Two
       # sequences: the twin is a reviewer, and each sequence books its own sliding-window cache.
@@ -262,7 +268,7 @@ services:
       - "${INKLING_2_MINI_ABLITERATED_TWIN_MAX_MODEL_LEN:-262144}"
       - --max-num-seqs
       - "${INKLING_2_MINI_ABLITERATED_TWIN_MAX_NUM_SEQS:-2}"
-      # 4096, not the parent's 16384: vLLM sizes the sliding-window layers of all three loop
+      # 4096, as the parent: vLLM sizes the sliding-window layers of all three loop
       # passes by the prefill chunk, so 16384 needs 37.2 GiB of KV for one 262144 window, 4096
       # needs 15.4 GiB. Alone it reads 128k tokens in 71 s, against 67 s at 16384. Two
       # sequences: the twin is a reviewer, and each sequence books its own sliding-window cache.

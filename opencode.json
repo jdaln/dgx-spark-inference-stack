@@ -118,6 +118,60 @@
             "context": 262144,
             "output": 8192
           }
+        },
+        "inkling-2-mini": {
+          "name": "Inkling 2 Mini",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        },
+        "inkling-2-mini-abliterated": {
+          "name": "Inkling 2 Mini Abliterated",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        },
+        "qwen3.8-27b-nvfp4-dflash2-twin": {
+          "name": "Qwen 3.8 27B NVFP4 DFlash2 (twin)",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 8192
+          }
+        },
+        "huihui-qwen3.8-27b-abliterated-nvfp4-twin": {
+          "name": "Huihui Qwen3.8 27B Abliterated (NVFP4, twin)",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 8192
+          }
+        },
+        "inkling-2-mini-twin": {
+          "name": "Inkling 2 Mini (twin)",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        },
+        "inkling-2-mini-abliterated-twin": {
+          "name": "Inkling 2 Mini Abliterated (twin)",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
         }
       }
     }

@@ -120,14 +120,14 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | سريع، أصغر | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | مساعد، يبقى محمّلًا | 32768 | `vllm-node-dflash2` |
 
-يسرد [docs/models.md](docs/models.md) النماذج الثلاثة عشر كلها وحدودها.
+يسرد [docs/models.md](docs/models.md) النماذج الـ22 كلها وحدودها.
 
 ## التوثيق
 
 - [البنية](docs/architecture.md): المكوّنات، مسار الطلب، نقاط النهاية، دورة الحياة.
 - [الإعداد](docs/configuration.md): متغيرات البيئة وحقول `models.json`.
 - [النماذج](docs/models.md): الكتالوج وقيود كل نموذج.
-- [أساس التشغيل](docs/runtime-baseline.md): الصور الأربع وطريقة بنائها.
+- [أساس التشغيل](docs/runtime-baseline.md): الصور الخمس وطريقة بنائها.
 - [التكاملات](docs/integrations.md): Cline وOpenCode وpi.
 - [الأمان](docs/security.md): تقوية الحاويات، seccomp، الوصول عن بُعد عبر SSH.
 - [استكشاف الأخطاء](docs/troubleshooting.md): الأعطال الشائعة وما العمل.

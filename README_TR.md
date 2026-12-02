@@ -125,14 +125,14 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | hızlı, daha küçük | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | yardımcı, yüklü kalır | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) 13 modelin tamamını ve sınırlarını listeler.
+[docs/models.md](docs/models.md) 22 modelin tamamını ve sınırlarını listeler.
 
 ## Belgeler
 
 - [Mimari](docs/architecture.md): bileşenler, istek akışı, uç noktalar, yaşam döngüsü.
 - [Yapılandırma](docs/configuration.md): ortam değişkenleri ve `models.json` alanları.
 - [Modeller](docs/models.md): katalog ve her modelin kısıtları.
-- [Çalışma temeli](docs/runtime-baseline.md): dört imaj ve nasıl derlendikleri.
+- [Çalışma temeli](docs/runtime-baseline.md): beş imaj ve nasıl derlendikleri.
 - [Entegrasyonlar](docs/integrations.md): Cline, OpenCode ve pi.
 - [Güvenlik](docs/security.md): konteyner sıkılaştırma, seccomp, SSH ile uzaktan erişim.
 - [Sorun giderme](docs/troubleshooting.md): sık arızalar ve yapılacaklar.

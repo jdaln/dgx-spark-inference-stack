@@ -43,6 +43,11 @@ Benchmark with the GPU otherwise idle: stop other main lanes first.
      helps one stream can hurt eight; scale it with load (`num_speculative_tokens_per_batch_size`).
    - Quality: compare pass counts per category. Truncations and gateway timeouts under load
      are failures, and long default reasoning is a common cause.
+   - Prefill batch limit (`--max-num-batched-tokens`): a smaller limit frees activation
+     memory for KV cache (Inkling: 4096 instead of 16384 gave 2.5x the cache); compare the
+     `prefill` suite for its cost. When a soak fails near the full window, rerun the failing
+     prompt at the old limit before blaming the change: the Inkling failures (thinking through
+     the whole remaining budget) came at 4096 and 16384 alike, a model limit.
    - Maya lanes: check the start before trusting a run.
      `docker logs <container> 2>&1 | grep "maya-lane:"` must show `memory at ready` with 3.5 GB
      or more free, and no line about cache the lane cannot drop. A start short of free memory

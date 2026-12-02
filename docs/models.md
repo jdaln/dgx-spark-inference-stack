@@ -20,14 +20,25 @@ Model containers run offline. Download a model's weights before its first reques
 | `huihui-gpt-oss-120b-mxfp4-abliterated` | MXFP4 | 131072 | | | Abliterated GPT-OSS 120B. |
 | `huihui-qwen3.8-27b-abliterated-nvfp4` | DFlash2 | 262144 | yes | | Abliterated Qwen3.8 27B. ~27 tok/s. |
 | `huihui-qwen3.8-27b-abliterated` | DFlash2 | 262144 | yes | | BF16 reference for the lane above. Not for serving. |
+| `inkling-2-mini` | Next | 262144 | yes | | Thinking always on. ~38 tok/s. |
+| `inkling-2-mini-abliterated` | Next | 262144 | yes | | Abliterated Inkling 2 Mini. ~38 tok/s. |
+| `llm-jp-4.1-32b-a3b` | Next | 65536 | | | Japanese and English. Experimental. ~66 tok/s. |
+| `artemis-31b` | B12X | 65536 | | exclusive | Roleplay, Gemma 4 31B fine-tune. Experimental. 15-35 tok/s. |
+| `apertus-v1.5-70b` | Next | 196608 | | exclusive | Multilingual. Experimental. ~5 tok/s. |
+| `qwen3.8-27b-nvfp4-dflash2-twin` | DFlash2 | 262144 | yes | twin | Executor, beside an Inkling twin. |
+| `huihui-qwen3.8-27b-abliterated-nvfp4-twin` | DFlash2 | 262144 | yes | twin | Executor, beside an Inkling twin. |
+| `inkling-2-mini-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
+| `inkling-2-mini-abliterated-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
 | `lfm2.5-1.2b` | DFlash2 | 32768 | | utility | Titles, tagging. Stays loaded. |
 
-All models support tool calling except `lfm2.5-1.2b`.
+All models support tool calling except `lfm2.5-1.2b`. On `llm-jp-4.1-32b-a3b` and
+`apertus-v1.5-70b`, `tool_choice: "required"` does not force a call.
 
 - **Context**: served `max_model_len`. A soaked client ceiling, when lower, is in the
   model's `notes`.
 - **exclusive**: takes the GPU alone; the utility helper is stopped while it runs.
 - **utility**: stays loaded next to one main model.
+- **twin**: runs beside one other twin (`coRunShare` in `models.json`): see [Twins](#twins).
 
 ## Constraints
 
@@ -106,6 +117,45 @@ Both lanes:
 - Startup compilation may need host swap: see
   [troubleshooting.md](troubleshooting.md#host-ram-pressure-during-startup).
 
+### Inkling 2 Mini lanes
+
+- Thinking is always on: `reasoning_effort` goes to the model as sent, and no level turns it
+  off. The thinking text is in `message.reasoning`.
+- Near the full window it can think until the window is full and never answer: with 236k
+  prompt tokens, 8 of 12 requests spent the remaining 26k tokens thinking. Keep long prompts
+  well under the window, or leave a large answer budget.
+- A 128k prompt reads in about 72 s. The cache holds about four full windows.
+- The card warns of long reasoning loops.
+
+### `llm-jp-4.1-32b-a3b`
+
+- `reasoning_effort` takes `low`, `medium` and `high`; `none` does not fully stop thinking.
+- Tool calls are sometimes malformed.
+
+### `artemis-31b`
+
+- Text only. Context is cut to 65536: the requant reads long prompts slowly (128k in 500 s)
+  and failed the 100k and 120k recall tasks.
+- Thinking follows the Gemma 4 rules below.
+
+### `apertus-v1.5-70b`
+
+- About 5 tok/s per stream; a 128k prompt reads in about 510 s.
+- Thinking is off unless asked: the model card says tools do not work in thinking mode.
+- Streamed tool calls come back empty. Use tools without streaming.
+
+### Twins
+
+A Qwen twin and an Inkling twin run at the same time, for agent swarms: Qwen executes,
+Inkling plans and reviews. The utility lane is stopped while two run. A request for any
+other main model gets a 429 until both are idle or stopped.
+
+- Qwen twins: 0.43 of memory, 8 requests at once, about 465k tokens of cache.
+- Inkling twins: 0.32 of memory, 2 requests at once, about 281k tokens of cache.
+- Measured with 4 Qwen agents and 2 Inkling agents reading documents through tool calls, up
+  to 52k tokens of context on Qwen and 108k on Inkling: every agent answered correctly, a
+  turn took about 50 s at the median, and 11.8 GiB of host memory stayed free.
+
 ### Abliterated models
 
 `huihui-qwen3.8-27b-abliterated-nvfp4` is a third-party requant, checked against the BF16
@@ -114,6 +164,10 @@ invents missing tool arguments. Start the BF16 lane by hand only to re-check the
 
 `huihui-gpt-oss-120b-mxfp4-abliterated` returns an empty tool call about 1 time in 5: it
 sends its call token without a call. Clients that need a tool call should retry.
+
+`inkling-2-mini-abliterated` is a third-party requant (heswithme): the abliteration applied
+to the official NVFP4 weights, with every other file identical to the official repository.
+It scored 0.983 on the benchmark's quality set, against 0.967 for the official lane.
 
 `glm-5.3-flash-maya-s-ablated` changes no weights. Maya loads a 17 KB refusal direction from
 the weights' own repository and projects it out of the model's activations as it answers.

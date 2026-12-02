@@ -1,17 +1,18 @@
 # Runtime baseline
 
-The four runtime images and how to build them. A model starts only if its image exists
+The five runtime images and how to build them. A model starts only if its image exists
 locally. `bash tools/download-weights.sh --list` shows which images are built.
 
 | Image | Override | Models | Build |
 |---|---|---|---|
 | `vllm-node-mxfp4` | `VLLM_TRACK_IMAGE_MXFP4` | The three GPT-OSS models | One Dockerfile, about 20 minutes |
 | `vllm-node-dflash2` | `VLLM_TRACK_IMAGE_DFLASH2` | `qwen3.8-27b-nvfp4-dflash2`, `ornith-1.5-122b-nvfp4`, both abliterated Qwen3.8 models, `lfm2.5-1.2b` | Upstream helper, from its prebuilt vLLM wheel |
-| `vllm-node-b12x` | `VLLM_TRACK_IMAGE_B12X` | `qwen3.8-flash-next-nvfp4`, `gemma4-26b-a4b`, `gemma4-31b` | Upstream helper, about 25 minutes with a cached FlashInfer wheel |
+| `vllm-node-next` | `VLLM_TRACK_IMAGE_NEXT` | The four Inkling 2 Mini models, `llm-jp-4.1-32b-a3b`, `apertus-v1.5-70b` | Upstream helper, compiles vLLM main with the Apertus patch |
+| `vllm-node-b12x` | `VLLM_TRACK_IMAGE_B12X` | `qwen3.8-flash-next-nvfp4`, `gemma4-26b-a4b`, `gemma4-31b`, `artemis-31b` | Upstream helper, about 25 minutes with a cached FlashInfer wheel |
 | `vllm-node-maya` | `VLLM_TRACK_IMAGE_MAYA` | `glm-5.3-flash-maya-s`, `glm-5.3-flash-maya-s-ablated` | One Dockerfile, about 15 minutes |
 
 The upstream helper is [eugr/spark-vllm-docker](https://github.com/eugr/spark-vllm-docker),
-pinned to a commit. The three vLLM builds need `docker login nvcr.io` first.
+pinned to a commit. The four vLLM builds need `docker login nvcr.io` first.
 
 ## `vllm-node-mxfp4`
 
@@ -21,12 +22,13 @@ From the repo root, after the tokenizer download in the [README](../README.md#2-
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-## `vllm-node-dflash2` and `vllm-node-b12x`
+## `vllm-node-dflash2`, `vllm-node-b12x` and `vllm-node-next`
 
 Steps and pinned commits:
 
 - [custom-docker-containers/vllm-node-dflash2/README.md](../custom-docker-containers/vllm-node-dflash2/README.md)
 - [custom-docker-containers/vllm-node-b12x/README.md](../custom-docker-containers/vllm-node-b12x/README.md)
+- [custom-docker-containers/vllm-node-next/README.md](../custom-docker-containers/vllm-node-next/README.md)
 
 ## `vllm-node-maya`
 

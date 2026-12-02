@@ -123,14 +123,14 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | 高速、小型 | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | ユーティリティ、常駐 | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) に全 13 モデルとその制限があります。
+[docs/models.md](docs/models.md) に全 22 モデルとその制限があります。
 
 ## ドキュメント
 
 - [アーキテクチャ](docs/architecture.md): 構成要素、リクエストの流れ、エンドポイント、ライフサイクル。
 - [設定](docs/configuration.md): 環境変数と `models.json` のフィールド。
 - [モデル](docs/models.md): カタログと各モデルの制約。
-- [ランタイムベースライン](docs/runtime-baseline.md): 4 つのイメージとそのビルド方法。
+- [ランタイムベースライン](docs/runtime-baseline.md): 5 つのイメージとそのビルド方法。
 - [連携](docs/integrations.md): Cline、OpenCode、pi。
 - [セキュリティ](docs/security.md): コンテナの堅牢化、seccomp、SSH によるリモートアクセス。
 - [トラブルシューティング](docs/troubleshooting.md): よくある障害と対処。

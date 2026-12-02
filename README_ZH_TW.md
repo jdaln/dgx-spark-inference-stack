@@ -119,14 +119,14 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | 快速，較小 | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | 輔助模型，常駐 | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) 列出全部 13 個模型及其限制。
+[docs/models.md](docs/models.md) 列出全部 22 個模型及其限制。
 
 ## 文件
 
 - [架構](docs/architecture.md)：元件、請求流程、端點、生命週期。
 - [設定](docs/configuration.md)：環境變數和 `models.json` 欄位。
 - [模型](docs/models.md)：目錄和各模型的限制。
-- [執行基線](docs/runtime-baseline.md)：四個映像及其建置方法。
+- [執行基線](docs/runtime-baseline.md)：五個映像及其建置方法。
 - [整合](docs/integrations.md)：Cline、OpenCode 和 pi。
 - [安全](docs/security.md)：容器強化、seccomp、SSH 遠端存取。
 - [疑難排解](docs/troubleshooting.md)：常見故障及處理方法。

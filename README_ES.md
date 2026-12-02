@@ -129,14 +129,14 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | rápido, más pequeño | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | auxiliar, siempre cargado | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) lista los 13 modelos y sus límites.
+[docs/models.md](docs/models.md) lista los 22 modelos y sus límites.
 
 ## Documentación
 
 - [Arquitectura](docs/architecture.md): componentes, flujo de peticiones, endpoints, ciclo de vida.
 - [Configuración](docs/configuration.md): variables de entorno y campos de `models.json`.
 - [Modelos](docs/models.md): el catálogo y las restricciones de cada modelo.
-- [Base de ejecución](docs/runtime-baseline.md): las cuatro imágenes y cómo construirlas.
+- [Base de ejecución](docs/runtime-baseline.md): las cinco imágenes y cómo construirlas.
 - [Integraciones](docs/integrations.md): Cline, OpenCode y pi.
 - [Seguridad](docs/security.md): endurecimiento de contenedores, seccomp, acceso remoto por SSH.
 - [Solución de problemas](docs/troubleshooting.md): fallos habituales y qué hacer.

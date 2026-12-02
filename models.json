@@ -109,9 +109,8 @@
     "multimodal": true,
     "sourceRecipe": "Twin of qwen3.8-27b-nvfp4-dflash2: same weights, draft and parsers at a share that lets two lanes run together",
     "speculativeDecoding": true,
-    "notes": "Executor twin: runs beside its Inkling twin, the utility lane stopped. 0.43 of memory, the parent's 262144 context, 8 sequences sharing about 465k tokens of KV. Not validated yet.",
-    "coRunShare": 0.43,
-    "experimental": true
+    "notes": "Executor twin: runs beside its Inkling twin, the utility lane stopped. 0.43 of memory, the parent's 262144 context, 8 sequences sharing about 465k tokens of KV. Swarm of 4 executors beside 2 reviewers: 6/6 agents correct, 11.8 GiB free at the lowest.",
+    "coRunShare": 0.43
   },
   "qwen3.8-flash-next-nvfp4": {
     "container": "vllm-qwen3.8-flash-next-nvfp4",
@@ -209,9 +208,8 @@
     "multimodal": true,
     "sourceRecipe": "Twin of huihui-qwen3.8-27b-abliterated-nvfp4: same weights, draft and parsers at a share that lets two lanes run together",
     "speculativeDecoding": true,
-    "notes": "Executor twin: runs beside its Inkling twin, the utility lane stopped. 0.43 of memory, the parent's 262144 context, 8 sequences sharing about 465k tokens of KV. Not validated yet.",
-    "coRunShare": 0.43,
-    "experimental": true
+    "notes": "Executor twin: runs beside its Inkling twin, the utility lane stopped. 0.43 of memory, the parent's 262144 context, 8 sequences sharing about 465k tokens of KV.",
+    "coRunShare": 0.43
   },
   "inkling-2-mini": {
     "container": "vllm-inkling-2-mini",
@@ -224,8 +222,7 @@
     "multimodal": true,
     "sourceRecipe": "thinkingmachines/Inkling-2-Mini (official, natively NVFP4) on vllm-node-next (vLLM main plus the Apertus 1.5 patch)",
     "speculativeDecoding": false,
-    "experimental": true,
-    "notes": "Not validated yet. The card warns of long reasoning loops, and minimum effort does not turn reasoning off.",
+    "notes": "Batch limit 4096: 1.06M tokens of KV at 0.70 (4.06 full windows), 128k prompt read in 72 s, quality 0.967 at 8-way, about 38 tok/s per stream. Near the full window (236k-token prompts) it can think through the whole 26k-token remaining budget without answering: 4 of 12 soak requests answered, at batch limit 4096 and 16384 alike. The card warns of long reasoning loops. Minimum effort does not turn reasoning off.",
     "requestTimeoutSeconds": 3600
   },
   "inkling-2-mini-abliterated": {
@@ -239,8 +236,7 @@
     "multimodal": true,
     "sourceRecipe": "heswithme/Inkling-2-Mini-Orca-Abliterated-NVFP4 (orcarouter's abliteration re-applied to the official NVFP4/MXFP8 tensors; other files identical to the official repository) on vllm-node-next",
     "speculativeDecoding": false,
-    "experimental": true,
-    "notes": "Not validated yet. Replaces aday777/Inkling-2-Mini-Abliterated-NVFP4, which scored 0.818 at 8-way against 0.967 for the official model. Same flags as inkling-2-mini.",
+    "notes": "Same flags as inkling-2-mini; the batch limit 4096 was measured on that lane only. Quality 0.983 at 8-way at batch limit 16384. Replaces aday777/Inkling-2-Mini-Abliterated-NVFP4, which scored 0.818 against 0.967 for the official model. Near the full window (236k-token prompts) it can think through the whole 26k-token remaining budget without answering: 4 of 12 soak requests answered, at batch limit 4096 and 16384 alike. The card warns of long reasoning loops.",
     "requestTimeoutSeconds": 3600
   },
   "inkling-2-mini-twin": {
@@ -255,8 +251,7 @@
     "sourceRecipe": "Twin of inkling-2-mini: same weights and parsers at a share that lets two lanes run together",
     "speculativeDecoding": false,
     "coRunShare": 0.32,
-    "experimental": true,
-    "notes": "Reviewer twin: runs beside its Qwen twin, the utility lane stopped. 0.32 of memory, the parent's 262144 context, 2 sequences sharing 281k tokens of KV. Prefill chunks of 4096 tokens instead of 16384 (vLLM sizes the sliding-window layers of each loop pass by the chunk): alone it reads 128k tokens in 71 s against 67 s. Not validated yet.",
+    "notes": "Reviewer twin: runs beside its Qwen twin, the utility lane stopped. 0.32 of memory, the parent's 262144 context and 4096 batch limit, 2 sequences sharing 281k tokens of KV. Near the full window (236k-token prompts) it can think through the whole 26k-token remaining budget without answering: 4 of 12 soak requests answered, at batch limit 4096 and 16384 alike. The card warns of long reasoning loops.",
     "requestTimeoutSeconds": 3600
   },
   "inkling-2-mini-abliterated-twin": {
@@ -271,8 +266,7 @@
     "sourceRecipe": "Twin of inkling-2-mini-abliterated: same weights and parsers at a share that lets it run beside its Qwen twin",
     "speculativeDecoding": false,
     "coRunShare": 0.32,
-    "experimental": true,
-    "notes": "Reviewer twin: runs beside its Qwen twin, the utility lane stopped. 0.32 of memory, the parent's 262144 context, 2 sequences sharing 281k tokens of KV. Prefill chunks of 4096 tokens instead of 16384 (vLLM sizes the sliding-window layers of each loop pass by the chunk): alone it reads 128k tokens in 71 s against 67 s. Not validated yet.",
+    "notes": "Reviewer twin: runs beside its Qwen twin, the utility lane stopped. 0.32 of memory, the parent's 262144 context and 4096 batch limit, 2 sequences sharing 281k tokens of KV. Near the full window (236k-token prompts) it can think through the whole 26k-token remaining budget without answering: 4 of 12 soak requests answered, at batch limit 4096 and 16384 alike. The card warns of long reasoning loops.",
     "requestTimeoutSeconds": 3600
   },
   "apertus-v1.5-70b": {

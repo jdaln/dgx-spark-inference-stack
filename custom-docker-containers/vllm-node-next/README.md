@@ -1,6 +1,6 @@
 # `vllm-node-next`
 
-Image for the `inkling-2-mini*` lanes and `apertus-v1.5-70b`. Both models need a newer vLLM
+Image for the `inkling-2-mini*` lanes, `apertus-v1.5-70b` and `llm-jp-4.1-32b-a3b`. Inkling and Apertus need a newer vLLM
 than the tuned `vllm-node-dflash2` and `vllm-node-b12x` images carry:
 
 - Inkling 2 Mini (`inkling2_loop`) is in vLLM `main` from v0.35 on, which is not released yet.

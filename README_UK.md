@@ -125,14 +125,14 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | швидка, менша | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | службова, лишається завантаженою | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) перелічує всі 13 моделей та їхні обмеження.
+[docs/models.md](docs/models.md) перелічує всі 22 моделі та їхні обмеження.
 
 ## Документація
 
 - [Архітектура](docs/architecture.md): компоненти, шлях запиту, ендпоінти, життєвий цикл.
 - [Конфігурація](docs/configuration.md): змінні середовища та поля `models.json`.
 - [Моделі](docs/models.md): каталог і обмеження кожної моделі.
-- [Базові образи](docs/runtime-baseline.md): чотири образи та їхня збірка.
+- [Базові образи](docs/runtime-baseline.md): п’ять образів та їхня збірка.
 - [Інтеграції](docs/integrations.md): Cline, OpenCode і pi.
 - [Безпека](docs/security.md): захист контейнерів, seccomp, віддалений доступ через SSH.
 - [Усунення несправностей](docs/troubleshooting.md): типові збої та що робити.

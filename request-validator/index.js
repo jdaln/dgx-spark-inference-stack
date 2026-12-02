@@ -92,8 +92,9 @@ function unsupportedSamplingParam(body, targetConfig) {
 }
 
 // Engines measured to answer at full length when the client omits max_tokens. Add a backend
-// only after measuring it (maya: tools/test-maya-lane.sh --token-budget).
-const BACKEND_OWNS_TOKEN_BUDGET = new Set(["vllm", "sglang", "maya"]);
+// only after measuring it (maya: tools/test-maya-lane.sh --token-budget, ds4:
+// tools/test-ds4-lane.sh --token-budget).
+const BACKEND_OWNS_TOKEN_BUDGET = new Set(["vllm", "sglang", "maya", "ds4"]);
 
 const RECOGNIZED_REASONING_EFFORTS = new Set([
   "none",

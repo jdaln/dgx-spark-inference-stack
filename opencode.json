@@ -84,6 +84,15 @@
             "output": 40960
           }
         },
+        "ernie-5.5-flash-ds4": {
+          "name": "ERNIE 5.5 Flash Preview (ds4)",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        },
         "qwen3.8-27b-nvfp4-dflash2": {
           "name": "Qwen 3.8 27B NVFP4 DFlash2",
           "reasoning": true,

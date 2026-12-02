@@ -67,7 +67,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Il modello predefinito `qwen3.8-27b-nvfp4-dflash2` e il modello di utilità richiedono
 `vllm-node-dflash2`; i modelli Gemma e `qwen3.8-flash-next-nvfp4` richiedono
-`vllm-node-b12x`; `glm-5.3-flash-maya-s` richiede `vllm-node-maya`. Queste build sono in
+`vllm-node-b12x`; `glm-5.3-flash-maya-s` richiede `vllm-node-maya`; `ernie-5.5-flash-ds4` richiede `vllm-node-ds4`. Queste build sono in
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Scarica i pesi
@@ -127,14 +127,14 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | veloce, più piccolo | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | utilità, resta caricato | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) elenca tutti i 22 modelli e i loro limiti.
+[docs/models.md](docs/models.md) elenca tutti i 23 modelli e i loro limiti.
 
 ## Documentazione
 
 - [Architettura](docs/architecture.md): componenti, flusso delle richieste, endpoint, ciclo di vita.
 - [Configurazione](docs/configuration.md): variabili d'ambiente e campi di `models.json`.
 - [Modelli](docs/models.md): il catalogo e i vincoli di ogni modello.
-- [Baseline di runtime](docs/runtime-baseline.md): le cinque immagini e come costruirle.
+- [Baseline di runtime](docs/runtime-baseline.md): le sei immagini e come costruirle.
 - [Integrazioni](docs/integrations.md): Cline, OpenCode e pi.
 - [Sicurezza](docs/security.md): hardening dei container, seccomp, accesso remoto via SSH.
 - [Risoluzione dei problemi](docs/troubleshooting.md): guasti comuni e cosa fare.
@@ -161,6 +161,7 @@ Dashboard.
   costruisce l'immagine B12X, e il checkpoint `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: i modelli draft DFlash dei modelli Qwen3.8 27B e Gemma 4.
 - **[Project Maya](https://github.com/mw00/project-maya)**: il motore e i pesi Maya-S che eseguono GLM-5.3-Flash su un solo Spark.
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): il motore che esegue un ERNIE-5.5-Flash-Preview a quantizzazione vettoriale su un solo Spark, e quei pesi.
 
 ## Licenza
 

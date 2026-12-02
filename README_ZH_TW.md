@@ -62,7 +62,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 預設模型 `qwen3.8-27b-nvfp4-dflash2` 和輔助模型需要 `vllm-node-dflash2`；Gemma 模型和
 `qwen3.8-flash-next-nvfp4` 需要 `vllm-node-b12x`；`glm-5.3-flash-maya-s` 需要
-`vllm-node-maya`。這些映像的建置見
+`vllm-node-maya`；`ernie-5.5-flash-ds4` 需要 `vllm-node-ds4`。這些映像的建置見
 [docs/runtime-baseline.md](docs/runtime-baseline.md)。
 
 ### 4. 下載權重
@@ -119,14 +119,14 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | 快速，較小 | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | 輔助模型，常駐 | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) 列出全部 22 個模型及其限制。
+[docs/models.md](docs/models.md) 列出全部 23 個模型及其限制。
 
 ## 文件
 
 - [架構](docs/architecture.md)：元件、請求流程、端點、生命週期。
 - [設定](docs/configuration.md)：環境變數和 `models.json` 欄位。
 - [模型](docs/models.md)：目錄和各模型的限制。
-- [執行基線](docs/runtime-baseline.md)：五個映像及其建置方法。
+- [執行基線](docs/runtime-baseline.md)：六個映像及其建置方法。
 - [整合](docs/integrations.md)：Cline、OpenCode 和 pi。
 - [安全](docs/security.md)：容器強化、seccomp、SSH 遠端存取。
 - [疑難排解](docs/troubleshooting.md)：常見故障及處理方法。
@@ -152,6 +152,7 @@ Renovate Dependency Dashboard issue 中核准它。
   分支，以及 `qwen3.8-flash-next-nvfp4` 檢查點。
 - **[z-lab](https://huggingface.co/z-lab)**：Qwen3.8 27B 和 Gemma 4 模型使用的 DFlash 草稿模型。
 - **[Project Maya](https://github.com/mw00/project-maya)**：讓 GLM-5.3-Flash 在單台 Spark 上執行的引擎和 Maya-S 權重。
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica)： 讓向量量化的 ERNIE-5.5-Flash-Preview 在單台 Spark 上執行的引擎及其權重。
 
 ## 授權
 

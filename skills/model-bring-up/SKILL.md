@@ -156,6 +156,22 @@ differs from the sequence above:
 - Read `memory at ready` in the lane's log before comparing two starts: see the
   `lane-tuning` skill.
 
+`ernie-5.5-flash-ds4` runs ds4-dfm-rs unpatched behind a wrapper (`backend: ds4`). The same
+differences, and:
+
+- Vet an untrusted engine before building it: read the source in a clone under `tmp/`, check
+  its lock file against RustSec, diff vendored code against upstream, and record what the
+  container must neutralise. Then build with `RUN --network=none` past the pinned fetch.
+- Probe the raw engine in a throwaway container (`--network none --read-only --cap-drop
+  ALL`, a host `MemAvailable` watchdog) before writing the wrapper: memory at ready and under
+  a long prompt, speed, error wording, thinking switches, queueing, cancel. The wrapper then
+  fixes what the probe found (`custom-docker-containers/vllm-node-ds4/ds4_lane.py`).
+- The engine maps its weights, so a cgroup limit would count them: `validate-lane.sh` starts a
+  ds4 lane without `--mem-limit`; the engine itself refuses to start short of memory.
+- Step 11's regression is `bash tools/test-ds4-lane.sh --token-budget`.
+- Test tool calls with `tool_choice: "required"` and thinking on: an engine that forces the
+  call marker at the start of the answer may put the call in the reasoning.
+
 ## Results
 
 | Check | Result file |

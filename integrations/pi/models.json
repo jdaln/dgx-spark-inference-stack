@@ -138,6 +138,22 @@
           }
         },
         {
+          "id": "ernie-5.5-flash-ds4",
+          "name": "ERNIE 5.5 Flash Preview (ds4)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
           "id": "lfm2.5-1.2b",
           "name": "LFM2.5 1.2B Instruct",
           "reasoning": false,

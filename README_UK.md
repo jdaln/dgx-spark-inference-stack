@@ -66,7 +66,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Моделі за замовчуванням `qwen3.8-27b-nvfp4-dflash2` і службовій моделі потрібен
 `vllm-node-dflash2`; моделям Gemma і `qwen3.8-flash-next-nvfp4` потрібен `vllm-node-b12x`;
-моделі `glm-5.3-flash-maya-s` потрібен `vllm-node-maya`. Ці збірки описані в
+моделі `glm-5.3-flash-maya-s` потрібен `vllm-node-maya`, моделі `ernie-5.5-flash-ds4` потрібен `vllm-node-ds4`. Ці збірки описані в
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Завантажити ваги
@@ -125,14 +125,14 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | швидка, менша | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | службова, лишається завантаженою | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) перелічує всі 22 моделі та їхні обмеження.
+[docs/models.md](docs/models.md) перелічує всі 23 моделі та їхні обмеження.
 
 ## Документація
 
 - [Архітектура](docs/architecture.md): компоненти, шлях запиту, ендпоінти, життєвий цикл.
 - [Конфігурація](docs/configuration.md): змінні середовища та поля `models.json`.
 - [Моделі](docs/models.md): каталог і обмеження кожної моделі.
-- [Базові образи](docs/runtime-baseline.md): п’ять образів та їхня збірка.
+- [Базові образи](docs/runtime-baseline.md): шість образів та їхня збірка.
 - [Інтеграції](docs/integrations.md): Cline, OpenCode і pi.
 - [Безпека](docs/security.md): захист контейнерів, seccomp, віддалений доступ через SSH.
 - [Усунення несправностей](docs/troubleshooting.md): типові збої та що робити.
@@ -158,6 +158,7 @@ Renovate щомісяця оновлює дайджести базових об�
   збирається образ B12X, і чекпоінт `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: чернеткові моделі DFlash для моделей Qwen3.8 27B і Gemma 4.
 - **[Project Maya](https://github.com/mw00/project-maya)**: рушій і ваги Maya-S, на яких GLM-5.3-Flash працює на одному Spark.
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): рушій, на якому векторно квантована ERNIE-5.5-Flash-Preview працює на одному Spark, і ці ваги.
 
 ## Ліцензія
 

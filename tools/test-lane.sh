@@ -95,7 +95,7 @@ test_lane() {
   backend="$(jq -r --arg m "$m" '.[$m].backend // "vllm"' "$MODELS_FILE")"
   extra='{}'
   # Keep the basic checks short on lanes that think long by default.
-  [[ "$effort" == graded || "$backend" == maya ]] && extra='{"reasoning_effort":"low"}'
+  [[ "$effort" == graded || "$backend" == maya || "$backend" == ds4 ]] && extra='{"reasoning_effort":"low"}'
 
   # Cold start. When the waker gives up first, wait for the container and retry once.
   body="$(jq -nc --arg m "$m" --argjson x "$extra" '{model: $m, messages: [{role: "user", content: "Reply with exactly the word: ok"}], max_tokens: 1024} + $x')"
@@ -130,7 +130,7 @@ test_lane() {
     fail "$m stream: status $st, [DONE] $(grep -cF 'data: [DONE]' "$f")"
   fi
 
-  if [[ "$backend" != sglang ]]; then
+  if [[ "$backend" != sglang && "$backend" != ds4 ]]; then
     f="$out/tokenize.json"
     st="$(post /tokenize "$(jq -nc --arg m "$m" '{model: $m, messages: [{role: "user", content: "hello"}]}')" "$f")"
     if [[ "$st" == 200 ]] && jq -e '.count > 0' "$f" >/dev/null 2>&1; then
@@ -212,7 +212,7 @@ test_lane() {
   fi
 
   # Default thinking state, where it is defined: off with thinkingDefault "off", on for graded
-  # lanes unless their default effort is "none". A Maya lane names its default in its command.
+  # lanes unless their default effort is "none". A Maya or ds4 lane names its default in its command.
   local think_default effort_default expect=""
   think_default="$(jq -r --arg m "$m" '.[$m].thinkingDefault // "template"' "$MODELS_FILE")"
   effort_default="$(jq -r --arg m "$m" '.[$m].reasoningEffortDefault // ""' "$MODELS_FILE")"
@@ -220,11 +220,11 @@ test_lane() {
     expect=off
   elif [[ "$effort" == graded && "$effort_default" != none ]]; then
     expect=on
-  elif [[ "$backend" == maya ]]; then
+  elif [[ "$backend" == maya || "$backend" == ds4 ]]; then
     case "$(docker inspect -f '{{json .Config.Cmd}}' "$container" 2>/dev/null |
       jq -r '. as $c | ($c | index("--reasoning-effort")) as $i | if $i == null then "" else $c[$i + 1] end')" in
       none) expect=off ;;
-      low | high | max) expect=on ;;
+      minimal | low | medium | high | xhigh | max) expect=on ;;
     esac
   fi
   if [[ -n "$expect" ]]; then

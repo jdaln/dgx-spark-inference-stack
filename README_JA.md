@@ -64,7 +64,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 デフォルトモデル `qwen3.8-27b-nvfp4-dflash2` とユーティリティモデルには `vllm-node-dflash2`、
 Gemma モデルと `qwen3.8-flash-next-nvfp4` には `vllm-node-b12x`、`glm-5.3-flash-maya-s` には
-`vllm-node-maya` が必要です。これらのビルド手順は
+`vllm-node-maya`、`ernie-5.5-flash-ds4` には `vllm-node-ds4` が必要です。これらのビルド手順は
 [docs/runtime-baseline.md](docs/runtime-baseline.md) にあります。
 
 ### 4. 重みをダウンロードする
@@ -123,14 +123,14 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | 高速、小型 | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | ユーティリティ、常駐 | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) に全 22 モデルとその制限があります。
+[docs/models.md](docs/models.md) に全 23 モデルとその制限があります。
 
 ## ドキュメント
 
 - [アーキテクチャ](docs/architecture.md): 構成要素、リクエストの流れ、エンドポイント、ライフサイクル。
 - [設定](docs/configuration.md): 環境変数と `models.json` のフィールド。
 - [モデル](docs/models.md): カタログと各モデルの制約。
-- [ランタイムベースライン](docs/runtime-baseline.md): 5 つのイメージとそのビルド方法。
+- [ランタイムベースライン](docs/runtime-baseline.md): 6 つのイメージとそのビルド方法。
 - [連携](docs/integrations.md): Cline、OpenCode、pi。
 - [セキュリティ](docs/security.md): コンテナの堅牢化、seccomp、SSH によるリモートアクセス。
 - [トラブルシューティング](docs/troubleshooting.md): よくある障害と対処。
@@ -156,6 +156,7 @@ Renovate が Docker ベースイメージのダイジェストと GitHub Actions
   FlashInfer のフォーク、および `qwen3.8-flash-next-nvfp4` のチェックポイント。
 - **[z-lab](https://huggingface.co/z-lab)**: Qwen3.8 27B と Gemma 4 モデルで使う DFlash ドラフトモデル。
 - **[Project Maya](https://github.com/mw00/project-maya)**: GLM-5.3-Flash を 1 台の Spark で動かすエンジンと Maya-S の重み。
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): ベクトル量子化した ERNIE-5.5-Flash-Preview を 1 台の Spark で動かすエンジンとその重み。
 
 ## ライセンス
 

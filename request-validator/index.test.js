@@ -402,6 +402,7 @@ test("a known non-vLLM backend is accepted", () => {
   assert.equal(normalizeOne({ backend: "sglang" }).backend, "sglang");
   assert.equal(normalizeOne({ backend: "llamacpp" }).backend, "llamacpp");
   assert.equal(normalizeOne({ backend: "maya" }).backend, "maya");
+  assert.equal(normalizeOne({ backend: "ds4" }).backend, "ds4");
 });
 
 test("an unknown backend is rejected rather than silently inheriting vLLM semantics", () => {
@@ -602,6 +603,23 @@ test("the Maya GLM lanes get reasoning_effort as the client sent it", () => {
     assert.equal(unsupportedSamplingParam(JSON.stringify({ model, min_p: 0.05 }), lane), null);
     assert.equal(lane.requestTimeoutSeconds, 3600);
   }
+});
+
+// ERNIE on ds4 reads the effort words itself; ds4-lane adds the lane's default (high) when a
+// request names none and maps the template's enable_thinking onto the engine's switch.
+test("the ERNIE ds4 lane gets reasoning_effort as the client sent it", () => {
+  const model = "ernie-5.5-flash-ds4";
+  const lane = MODEL_CONFIG[model];
+  assert.equal(lane.backend, "ds4");
+  assert.equal(lane.reasoningEffort, "passthrough");
+  assert.equal(lane.multimodal, false);
+  const run = (payload) => runProcess({ model, messages: [{ role: "user", content: "hi" }], ...payload }, lane);
+  for (const sent of ["none", "low", "medium", "high", "xhigh", "max"]) {
+    assert.equal(run({ reasoning_effort: sent }).reasoning_effort, sent, `reasoning_effort ${sent}`);
+  }
+  assert.equal(run({}).reasoning_effort, undefined);
+  assert.deepEqual(run({ chat_template_kwargs: { enable_thinking: false } }).chat_template_kwargs, { enable_thinking: false });
+  assert.equal(lane.requestTimeoutSeconds, 3600);
 });
 
 test("Gemma lanes map reasoning_effort onto the template's thinking switch", () => {

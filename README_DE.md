@@ -65,7 +65,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Das Standardmodell `qwen3.8-27b-nvfp4-dflash2` und das Hilfsmodell brauchen
 `vllm-node-dflash2`; die Gemma-Modelle und `qwen3.8-flash-next-nvfp4` brauchen
-`vllm-node-b12x`; `glm-5.3-flash-maya-s` braucht `vllm-node-maya`. Diese Builds stehen in
+`vllm-node-b12x`; `glm-5.3-flash-maya-s` braucht `vllm-node-maya`; `ernie-5.5-flash-ds4` braucht `vllm-node-ds4`. Diese Builds stehen in
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Gewichte herunterladen
@@ -124,14 +124,14 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | schnell, kleiner | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | Hilfsmodell, bleibt geladen | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) listet alle 22 Modelle und ihre Grenzen.
+[docs/models.md](docs/models.md) listet alle 23 Modelle und ihre Grenzen.
 
 ## Dokumentation
 
 - [Architektur](docs/architecture.md): Komponenten, Request-Flow, Endpunkte, Lebenszyklus.
 - [Konfiguration](docs/configuration.md): Umgebungsvariablen und `models.json`-Felder.
 - [Modelle](docs/models.md): der Katalog und Einschränkungen pro Modell.
-- [Runtime-Baseline](docs/runtime-baseline.md): die fünf Images und wie du sie baust.
+- [Runtime-Baseline](docs/runtime-baseline.md): die sechs Images und wie du sie baust.
 - [Integrationen](docs/integrations.md): Cline, OpenCode und pi.
 - [Sicherheit](docs/security.md): Container-Härtung, seccomp, Fernzugriff über SSH.
 - [Fehlerbehebung](docs/troubleshooting.md): Fehlerbilder und was zu tun ist.
@@ -157,6 +157,7 @@ monatlich. Für ein früheres Update bestätige es im Renovate-Dependency-Dashbo
   denen das B12X-Image gebaut wird, und der Checkpoint `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: die DFlash-Draft-Modelle für die Qwen3.8-27B- und Gemma-4-Modelle.
 - **[Project Maya](https://github.com/mw00/project-maya)**: die Engine und die Maya-S-Gewichte, mit denen GLM-5.3-Flash auf einem einzelnen Spark läuft.
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): die Engine, mit der ein vektorquantisiertes ERNIE-5.5-Flash-Preview auf einem einzelnen Spark läuft, und diese Gewichte.
 
 ## Lizenz
 

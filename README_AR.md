@@ -63,7 +63,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 يحتاج النموذج الافتراضي `qwen3.8-27b-nvfp4-dflash2` والنموذج المساعد إلى `vllm-node-dflash2`،
 وتحتاج نماذج Gemma و`qwen3.8-flash-next-nvfp4` إلى `vllm-node-b12x`، ويحتاج
-`glm-5.3-flash-maya-s` إلى `vllm-node-maya`. خطوات بنائها في
+`glm-5.3-flash-maya-s` إلى `vllm-node-maya`، و`ernie-5.5-flash-ds4` إلى `vllm-node-ds4`. خطوات بنائها في
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. تنزيل الأوزان
@@ -120,14 +120,14 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | سريع، أصغر | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | مساعد، يبقى محمّلًا | 32768 | `vllm-node-dflash2` |
 
-يسرد [docs/models.md](docs/models.md) النماذج الـ22 كلها وحدودها.
+يسرد [docs/models.md](docs/models.md) النماذج الـ23 كلها وحدودها.
 
 ## التوثيق
 
 - [البنية](docs/architecture.md): المكوّنات، مسار الطلب، نقاط النهاية، دورة الحياة.
 - [الإعداد](docs/configuration.md): متغيرات البيئة وحقول `models.json`.
 - [النماذج](docs/models.md): الكتالوج وقيود كل نموذج.
-- [أساس التشغيل](docs/runtime-baseline.md): الصور الخمس وطريقة بنائها.
+- [أساس التشغيل](docs/runtime-baseline.md): الصور الست وطريقة بنائها.
 - [التكاملات](docs/integrations.md): Cline وOpenCode وpi.
 - [الأمان](docs/security.md): تقوية الحاويات، seccomp، الوصول عن بُعد عبر SSH.
 - [استكشاف الأخطاء](docs/troubleshooting.md): الأعطال الشائعة وما العمل.
@@ -153,6 +153,7 @@ AGPL-3.0-or-later.
   B12X، ونقطة الحفظ `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: نماذج المسودة DFlash لنماذج Qwen3.8 27B وGemma 4.
 - **[Project Maya](https://github.com/mw00/project-maya)**: المحرّك وأوزان Maya-S التي تشغّل GLM-5.3-Flash على جهاز Spark واحد.
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): المحرّك الذي يشغّل نسخة مكمّمة متجهيًا من ERNIE-5.5-Flash-Preview على جهاز Spark واحد، وتلك الأوزان.
 
 ## الرخصة
 

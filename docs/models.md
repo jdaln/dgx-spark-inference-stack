@@ -13,6 +13,7 @@ Model containers run offline. Download a model's weights before its first reques
 | `ornith-1.5-122b-nvfp4` | DFlash2 | 262144 | yes | exclusive | Qwen3.5 MoE fine-tune. Thinking on. ~41 tok/s. |
 | `glm-5.3-flash-maya-s` | Maya | 131072 | | exclusive | GLM-5.3-Flash, 320B, in 2-bit weights. Not vLLM. ~16 tok/s. |
 | `glm-5.3-flash-maya-s-ablated` | Maya | 131072 | | exclusive | The lane above with the model's refusal direction removed. |
+| `ernie-5.5-flash-ds4` | ds4 | 262144 | | exclusive | ERNIE-5.5-Flash-Preview, 280B, in 2.6-bit weights. Not vLLM. One request at a time. ~17 tok/s. |
 | `gemma4-26b-a4b` | B12X | 262144 | yes | | Multilingual. ~76 tok/s. |
 | `gemma4-31b` | B12X | 180224 | yes | exclusive | Dense 31B. ~24 tok/s. |
 | `gpt-oss-20b` | MXFP4 | 131072 | | | Fast, smaller. |
@@ -109,6 +110,34 @@ Both lanes:
   limits; `--ram-headroom-gb` is the bound.
 - File cache a lane cannot drop makes it keep fewer experts in memory, and answers come
   slower: [troubleshooting.md](troubleshooting.md#glm-reads-long-prompts-slowly).
+
+### ERNIE-5.5-Flash-Preview lane
+
+ERNIE-5.5-Flash-Preview (280B parameters, 14B active) does not fit this host under vLLM.
+`ernie-5.5-flash-ds4` serves a 2.6-bit vector-quantized release of it
+(`Baekpica/ERNIE-5.5-Flash-Preview-VQ-GGUF`, 107 GB) on
+[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs):
+[runtime-baseline.md](runtime-baseline.md#vllm-node-ds4). Text only; an image part is a 400.
+
+- One request at a time; others wait in order, and past 16 waiting a request is a 503. At 8
+  concurrent the eighth request starts about 3.5 minutes after it was sent.
+- Writes about 17.5 tok/s (16 at 240K context). Reads prompts at about 1,150 tok/s: a
+  240K-token prompt takes about 3.5 minutes.
+- On the benchmark's quality set at 8 concurrent it passed 117 of 118 text cases, none cut
+  off. Both context soaks at 236K prompt tokens answered in full.
+- `reasoning_effort` takes `none`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`; the
+  engine maps `minimal` to low and anything above `medium` to high. A request that names
+  none thinks at `high`, the model's own default. `chat_template_kwargs.enable_thinking`
+  works as on vLLM lanes. The thinking text is in `message.reasoning_content`.
+- With thinking on, a `required` or named `tool_choice` is sent as `auto` (the named tool
+  only): the engine would put the call in the reasoning and return none. The model called the
+  tool every time under `auto`.
+- Without `max_tokens` an answer may run to the end of the window.
+- A client that disconnects stops the answer at once, but a prompt still being read is read
+  to the end: the lane stays busy that long.
+- A response that does not stream may take 3600 s (`requestTimeoutSeconds`).
+- The lane holds about 101 GiB and leaves 16 to 20 GiB of host memory. Loading takes about
+  50 s; the engine checks the sha256 of every weight file at each start.
 
 ### Gemma 4 models
 

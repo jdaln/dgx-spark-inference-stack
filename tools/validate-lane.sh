@@ -2,7 +2,8 @@
 # Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
 # The live part of a lane's bring-up, unattended: steps 6 to 10 of skills/model-bring-up.
 #
-#   1. first start under the memory guard (run-variant.sh --mem-limit), then the committed shape
+#   1. first start under the memory guard (run-variant.sh, with --mem-limit except on ds4), then
+#      the committed shape
 #   2. test-lane.sh: gateway capabilities per the lane's models.json flags
 #   3. smoke-errors.sh, with SPEC_MODEL for a speculative lane
 #   4. context soak near the lane's context limit at production shape: no client max_tokens
@@ -95,8 +96,12 @@ CONTAINER="$(field container)"
 save_container_log() { docker logs "$CONTAINER" > "$OUT/container-$1.log" 2>&1 || true; }
 
 if want 1; then
+  # A cgroup limit counts mapped weight files: a ds4 engine maps its 100 GB of weights, so it
+  # starts under run-variant.sh's free-memory guard alone.
+  mem_limit=(--mem-limit 100g)
+  [[ "$(field backend)" == ds4 ]] && mem_limit=()
   # Production keeps no container logs; the first start keeps a rotating one for this run.
-  if ! DOCKER_LOG_DRIVER="${DOCKER_LOG_DRIVER:-local}" run_step first-start 3900 bash "$SCRIPT_DIR/run-variant.sh" --mem-limit 100g "$MODEL" first-start '.'; then
+  if ! DOCKER_LOG_DRIVER="${DOCKER_LOG_DRIVER:-local}" run_step first-start 3900 bash "$SCRIPT_DIR/run-variant.sh" "${mem_limit[@]}" "$MODEL" first-start '.'; then
     save_container_log first-start
     bash "$SCRIPT_DIR/run-variant.sh" --restore "$MODEL" >/dev/null 2>&1 || true
     compose_cmd --profile models -f "$ROOT_COMPOSE_FILE" stop "$SERVICE" >/dev/null 2>&1 || true

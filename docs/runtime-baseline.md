@@ -1,6 +1,6 @@
 # Runtime baseline
 
-The five runtime images and how to build them. A model starts only if its image exists
+The six runtime images and how to build them. A model starts only if its image exists
 locally. `bash tools/download-weights.sh --list` shows which images are built.
 
 | Image | Override | Models | Build |
@@ -10,6 +10,7 @@ locally. `bash tools/download-weights.sh --list` shows which images are built.
 | `vllm-node-next` | `VLLM_TRACK_IMAGE_NEXT` | The four Inkling 2 Mini models, `llm-jp-4.1-32b-a3b`, `apertus-v1.5-70b` | Upstream helper, compiles vLLM main with the Apertus patch |
 | `vllm-node-b12x` | `VLLM_TRACK_IMAGE_B12X` | `qwen3.8-flash-next-nvfp4`, `gemma4-26b-a4b`, `gemma4-31b`, `artemis-31b` | Upstream helper, about 25 minutes with a cached FlashInfer wheel |
 | `vllm-node-maya` | `VLLM_TRACK_IMAGE_MAYA` | `glm-5.3-flash-maya-s`, `glm-5.3-flash-maya-s-ablated` | One Dockerfile, about 15 minutes |
+| `vllm-node-ds4` | `VLLM_TRACK_IMAGE_DS4` | `ernie-5.5-flash-ds4` | One Dockerfile, about 15 minutes |
 
 The upstream helper is [eugr/spark-vllm-docker](https://github.com/eugr/spark-vllm-docker),
 pinned to a commit. The four vLLM builds need `docker login nvcr.io` first.
@@ -42,6 +43,18 @@ docker compose --profile models build vllm-glm-5.3-flash-maya-s
 Pins, build gates and the upgrade steps:
 [custom-docker-containers/vllm-node-maya/README.md](../custom-docker-containers/vllm-node-maya/README.md).
 
+## `vllm-node-ds4`
+
+Not vLLM: [ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)'s server, unpatched, on loopback
+behind the `ds4-lane` wrapper. From the repo root:
+
+```bash
+docker compose --profile models build vllm-ernie-5.5-flash-ds4
+```
+
+Pins, build gates and what the wrapper does:
+[custom-docker-containers/vllm-node-ds4/README.md](../custom-docker-containers/vllm-node-ds4/README.md).
+
 ## Memory
 
 GPU and system RAM are one pool. The utility helper fits next to one main model; two main
@@ -50,4 +63,5 @@ image. `tools/run-model.sh` applies the waker's rules: it stops other main model
 the utility helper for an exclusive model.
 
 The Maya lane has no memory share. It takes what is available at its start, less its
-`--ram-headroom-gb`.
+`--ram-headroom-gb`. The ds4 lane has none either: its engine refuses to start short of
+what it needs, and leaves `--mem-floor-gb` free.

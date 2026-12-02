@@ -17,7 +17,7 @@ Set these in a `.env` file at the repo root, or in the shell before `docker comp
 | `DOWNLOAD_MIN_FREE_GIB` | `70` | Host side, for `tools/download-weights.sh`: a download that would leave less free disk space is refused. `0` turns the check off. |
 
 Image overrides (`VLLM_TRACK_IMAGE_MXFP4`, `VLLM_TRACK_IMAGE_DFLASH2`, `VLLM_TRACK_IMAGE_B12X`,
-`VLLM_TRACK_IMAGE_NEXT`, `VLLM_TRACK_IMAGE_MAYA`): [runtime-baseline.md](runtime-baseline.md).
+`VLLM_TRACK_IMAGE_NEXT`, `VLLM_TRACK_IMAGE_MAYA`, `VLLM_TRACK_IMAGE_DS4`): [runtime-baseline.md](runtime-baseline.md).
 
 ## Waker
 
@@ -74,7 +74,7 @@ bash tools/reload-control-plane.sh --stop-stale-utility
 | `maxModelLen` | integer | required | Served context, same as `--max-model-len`. |
 | `lifecycle` | `normal`, `utility`, `exclusive` | `normal` | `utility` stays loaded next to a main model; one lane at most. `exclusive` stops the utility lane first. |
 | `coRunShare` | number above 0, below 1 | none | `normal` lanes only. Equal to the lane's `--gpu-memory-utilization`. Lanes that carry one may run together while the shares fit `CO_RUN_BUDGET`; the utility lane is stopped first. Any other main lane still runs alone. |
-| `backend` | `vllm`, `sglang`, `llamacpp`, `maya` | `vllm` | Engine. The validator warns for engines whose default `max_tokens` it has not verified. |
+| `backend` | `vllm`, `sglang`, `llamacpp`, `maya`, `ds4` | `vllm` | Engine. The validator warns for engines whose default `max_tokens` it has not verified. |
 | `toolSupport` | `full`, `auto-only`, `force-required`, `none` | `full` | `none` strips tool fields. `force-required` sets `tool_choice=required` when tools are sent. `auto-only` passes tools through but declares that the engine does not enforce `tool_choice=required`; `test-lane.sh` checks those lanes under `auto`. |
 | `validatorProfile` | `default`, `small-no-tools`, `vl`, `coder-force-tools`, `llama-tools` | `default` | `small-no-tools` and `vl` strip tools. `coder-force-tools` forces `tool_choice=required`. `llama-tools` adds Llama tool-calling guidance. |
 | `multimodal` | boolean | `false` | Accepts image input. |
@@ -96,7 +96,8 @@ bash tools/reload-control-plane.sh --stop-stale-utility
 GPU memory share, batch sizes, sequence limits and parser flags live in each model's
 service under `compose/`. Main lanes take 0.50 to 0.80 of memory, the utility lane 0.06.
 A non-exclusive main lane must leave room for the utility lane. The Maya lane has no share:
-it leaves `--ram-headroom-gb` free (18, `GLM53_FLASH_MAYA_S_RAM_HEADROOM_GB`).
+it leaves `--ram-headroom-gb` free (18, `GLM53_FLASH_MAYA_S_RAM_HEADROOM_GB`). Neither has
+the ERNIE lane: its engine leaves `--mem-floor-gb` free (4) and takes the rest it needs.
 
 ## Networks
 

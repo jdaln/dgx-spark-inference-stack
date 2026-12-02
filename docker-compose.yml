@@ -8,6 +8,7 @@ include:
   - compose/models-inkling.yml
   - compose/models-apertus.yml
   - compose/models-llmjp.yml
+  - compose/models-ernie.yml
 
 services:
   waker:

@@ -417,6 +417,7 @@ for model_id in $(jq -r 'keys[]' "$MODELS_FILE"); do
     actual="vllm"
     case "$command_line" in
         *maya-lane*) actual="maya" ;;
+        *ds4-lane*) actual="ds4" ;;
         *sglang*) actual="sglang" ;;
         *llama-server*|*llama_cpp*) actual="llamacpp" ;;
     esac
@@ -545,6 +546,39 @@ assert_equals "$(grep -cE '^ARG (MAYA|LLAMA_CPP)_SHA=[0-9a-f]{40}$' "$REPO_DIR/$
 assert_equals "$(grep -c -- '^RUN --network=none' "$REPO_DIR/$MAYA_RECIPE/Dockerfile")" "4" "the Maya Dockerfile patches, compiles, assembles and tests with no network"
 assert_repo_file_contains "$MAYA_RECIPE/Dockerfile" 'require-hashes --only-binary :all: --no-deps' "the Maya image installs Python packages from hashed wheels only"
 assert_equals "$(grep -E '^[A-Za-z0-9_.-]+==' "$REPO_DIR/$MAYA_RECIPE/requirements.lock" | grep -vc '\\$')" "0" "every package in the Maya lock carries hashes"
+
+# ERNIE runs on ds4-dfm-rs, unpatched behind ds4-lane. The engine compiles in the hash of the
+# weights release it serves, so engine commit and snapshot are pinned together.
+DS4_RECIPE="custom-docker-containers/vllm-node-ds4"
+ERNIE_DS4_DIR="/models/models--Baekpica--ERNIE-5.5-Flash-Preview-VQ-GGUF/snapshots/ea01bb256530b6f78395cbc9cf825d1a1b5a18ac"
+ERNIE_DS4_JSON="$(resolve_service_json "$ACTIVE_JSON" "ernie-5.5-flash-ds4")"
+ERNIE_DS4_RAW="$(jq '.services["vllm-ernie-5.5-flash-ds4"]' "$ACTIVE_JSON")"
+assert_equals "$(jq -r '.image // ""' <<<"$ERNIE_DS4_JSON")" "${VLLM_TRACK_IMAGE_DS4:-vllm-node-ds4}" "ernie-5.5-flash-ds4 uses the ds4 image"
+assert_json_value "$ERNIE_DS4_JSON" '.build.dockerfile // ""' "vllm-node-ds4/Dockerfile" "ernie-5.5-flash-ds4 builds from the repo's ds4 Dockerfile"
+assert_json_value "$ERNIE_DS4_JSON" '.build.context // ""' "$REPO_DIR/custom-docker-containers" "the ds4 build sees only custom-docker-containers/"
+assert_json_value "$ERNIE_DS4_JSON" '.command[0]' "ds4-lane" "ernie-5.5-flash-ds4 starts through the wrapper; the engine is never reachable"
+assert_flag_value "$ERNIE_DS4_JSON" "--model-path" "$ERNIE_DS4_DIR" "ernie-5.5-flash-ds4 serves the pinned snapshot by path"
+assert_flag_value "$ERNIE_DS4_JSON" "--served-model-name" "ernie-5.5-flash-ds4" "ernie-5.5-flash-ds4 keeps the local served model id"
+assert_flag_value "$ERNIE_DS4_JSON" "--port" "8000" "ernie-5.5-flash-ds4 listens where the healthcheck and the tools look"
+assert_flag_value "$ERNIE_DS4_JSON" "--context-length" "262144" "ernie-5.5-flash-ds4 serves a 262,144-token context"
+assert_flag_value "$ERNIE_DS4_JSON" "--reasoning-effort" "high" "ernie-5.5-flash-ds4 thinks at the model's own default unless a request names a level"
+assert_flag_value "$ERNIE_DS4_JSON" "--draft" "off" "ernie-5.5-flash-ds4 runs without the drafter, which would leave about 3 GB free"
+assert_flag_value "$ERNIE_DS4_JSON" "--mem-floor-gb" "4" "ernie-5.5-flash-ds4 asks the engine to leave 4 GB free"
+assert_json_value "$ERNIE_DS4_RAW" '.read_only' "true" "ernie-5.5-flash-ds4 has a read-only root filesystem"
+assert_json_value "$ERNIE_DS4_RAW" '.tmpfs | sort | join(" ")' "/run/ds4:noexec,nosuid,size=16m,uid=65532,gid=65532,mode=0700 /tmp:noexec,nosuid,size=64m" "ernie-5.5-flash-ds4 writes to two small RAM-backed folders only"
+assert_json_value "$ERNIE_DS4_RAW" '[.volumes[] | select((.read_only // false) != true)] | length' "0" "ernie-5.5-flash-ds4 has no writable mount: no request data can reach the disk"
+assert_json_value "$ERNIE_DS4_RAW" '.oom_score_adj' "1000" "ernie-5.5-flash-ds4 is the first the kernel takes when memory runs out"
+assert_json_value "$ERNIE_DS4_JSON" '.security_opt | join(",")' "no-new-privileges:true" "ernie-5.5-flash-ds4 runs under Docker's default seccomp profile"
+assert_json_value "$ERNIE_DS4_JSON" '[.environment | keys[] | select(startswith("DS4_") and . != "DS4_LANE_LOGGING")] | length' "0" "ernie-5.5-flash-ds4 sets no engine variable (the wrapper passes none on)"
+assert_equals "$(jq -r '.["ernie-5.5-flash-ds4"] | "\(.backend) \(.lifecycle) \(.multimodal) \(.speculativeDecoding) \(.reasoningEffort) \(.requestTimeoutSeconds)"' "$MODELS_FILE")" "ds4 exclusive false false passthrough 3600" "ernie-5.5-flash-ds4 is declared as an exclusive, text-only ds4 lane with a one-hour limit"
+for _file in Dockerfile ds4_lane.py tests/test_ds4_lane.py tests/selftest.py tests/fake_ds4.py build-metadata.yaml README.md; do
+    assert_repo_file "$DS4_RECIPE/$_file" "the ds4 recipe keeps $_file in the repo"
+done
+assert_equals "$(sed -n 's/^ARG DS4_SHA=//p' "$REPO_DIR/$DS4_RECIPE/Dockerfile")" "$(sed -n 's/^upstream_commit: //p' "$REPO_DIR/$DS4_RECIPE/build-metadata.yaml")" "the ds4 Dockerfile and its metadata name the same upstream commit"
+assert_equals "$(grep -cE '^ARG DS4_SHA=[0-9a-f]{40}$' "$REPO_DIR/$DS4_RECIPE/Dockerfile")" "1" "the ds4 Dockerfile pins the engine by full commit"
+assert_equals "$(sed -n 's/^ARG ERNIE_RELEASE_SHA256=//p' "$REPO_DIR/$DS4_RECIPE/Dockerfile")" "$(sed -n 's/^  release_manifest_sha256: //p' "$REPO_DIR/$DS4_RECIPE/build-metadata.yaml")" "the ds4 Dockerfile and its metadata name the same weights release"
+assert_equals "$(grep -c -- '^RUN --network=none' "$REPO_DIR/$DS4_RECIPE/Dockerfile")" "3" "the ds4 Dockerfile checks, compiles and tests with no network"
+assert_repo_file_contains "$DS4_RECIPE/Dockerfile" 'cargo vendor --locked' "the ds4 image takes crates exactly as Cargo.lock pins them"
 
 # Every model lane: no egress, no capabilities, no setuid gain, Hugging Face offline from a
 # read-only ./models.

@@ -6,7 +6,7 @@ const ALLOWED_TOOL_SUPPORT = new Set(["full", "auto-only", "force-required", "no
 const ALLOWED_LIFECYCLE = new Set(["normal", "utility", "exclusive"]);
 // Serving engine. It decides whether the validator can leave an omitted max_tokens to the
 // engine (see BACKEND_OWNS_TOKEN_BUDGET in request-validator).
-const ALLOWED_BACKENDS = new Set(["vllm", "sglang", "llamacpp", "maya"]);
+const ALLOWED_BACKENDS = new Set(["vllm", "sglang", "llamacpp", "maya", "ds4"]);
 
 const ALLOWED_VALIDATOR_PROFILES = new Set([
   "default",

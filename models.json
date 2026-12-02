@@ -298,5 +298,20 @@
     "speculativeDecoding": false,
     "experimental": true,
     "notes": "Japanese and English. Quality 0.912 at 8-way, 188 tok/s aggregate at 8 streams. tool_choice=required is not enforced: the model answers without a tool call (toolSupport auto-only). reasoning_effort (low, medium, high) goes to the template as sent; none does not fully stop thinking."
+  },
+  "ernie-5.5-flash-ds4": {
+    "container": "vllm-ernie-5.5-flash-ds4",
+    "port": 8000,
+    "maxModelLen": 262144,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "backend": "ds4",
+    "reasoningEffort": "passthrough",
+    "requestTimeoutSeconds": 3600,
+    "lifecycle": "exclusive",
+    "multimodal": false,
+    "sourceRecipe": "Baekpica/ERNIE-5.5-Flash-Preview-VQ-GGUF (third-party 2.6-bit VQ of baidu/ERNIE-5.5-Flash-Preview-FP8) on ds4-dfm-rs at a pinned commit, contained (custom-docker-containers/vllm-node-ds4)",
+    "speculativeDecoding": false,
+    "notes": "ds4-dfm-rs, not vLLM, behind the ds4-lane wrapper; text only. One request at a time, others wait in order (503 past 16). ~17.5 tok/s, prompts read at ~1150 tok/s (240K tokens in ~3.5 min). reasoning_effort is passed as sent; a request naming none thinks at high, the model default. With thinking on, a required or named tool_choice goes as auto: the engine would put the call in the reasoning. Quality set at 8-way: 117/118 text cases. Soak clean at 235925 prompt tokens, 2-way, default effort (5-7K completion tokens each). A disconnect stops decoding, but a prompt being read is read to the end. Leaves 16-20 GiB of host memory; the drafter is off (it would leave ~3 GB)."
   }
 }

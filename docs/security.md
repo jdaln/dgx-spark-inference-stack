@@ -24,6 +24,11 @@ a writable cache mount. Keep relaxations in an uncommitted override file
 The two GLM lanes run Project Maya instead of vLLM. Information about Maya is available at
  [custom-docker-containers/vllm-node-maya/README.md](../custom-docker-containers/vllm-node-maya/README.md).
 
+The ERNIE lane runs ds4-dfm-rs unpatched: the engine has no authentication and serves more
+routes than the lane offers, so it listens on loopback inside the container, started with an
+allowlisted environment, and the `ds4-lane` wrapper is the only server the network reaches.
+Details: [custom-docker-containers/vllm-node-ds4/README.md](../custom-docker-containers/vllm-node-ds4/README.md).
+
 Without capabilities, root in a lane cannot write to a host directory it does not own.
 `./models` is only read, so it can belong to you. Docker creates the caches under
 `./cache/<lane>/` as root. A cache directory owned by your user makes the lane fail with
@@ -33,7 +38,7 @@ Without capabilities, root in a lane cannot write to a host directory it does no
 
 The caches under `./cache/<lane>/` hold compiled kernels and tuning tables, never request
 data. They survive container recreates, so a recreated lane starts as fast as a restarted one.
-The Maya lane keeps none: it compiles nothing at start.
+The Maya and ERNIE lanes keep none: they compile nothing at start.
 An entry that was corrupted or planted would keep running inside its lane, so the waker clears
 a lane's caches just before a start once they are older than `CACHE_MAX_AGE_DAYS` (default 14
 days; `0` turns this off). To clear them now, for example after a suspected compromise:

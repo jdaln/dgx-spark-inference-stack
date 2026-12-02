@@ -66,7 +66,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Varsayılan model `qwen3.8-27b-nvfp4-dflash2` ve yardımcı model `vllm-node-dflash2`
 gerektirir; Gemma modelleri ve `qwen3.8-flash-next-nvfp4` ise `vllm-node-b12x`,
-`glm-5.3-flash-maya-s` ise `vllm-node-maya` gerektirir. Bu derlemeler
+`glm-5.3-flash-maya-s` ise `vllm-node-maya`, `ernie-5.5-flash-ds4` ise `vllm-node-ds4` gerektirir. Bu derlemeler
 [docs/runtime-baseline.md](docs/runtime-baseline.md) içindedir.
 
 ### 4. Ağırlıkları indirin
@@ -125,14 +125,14 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | hızlı, daha küçük | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | yardımcı, yüklü kalır | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) 22 modelin tamamını ve sınırlarını listeler.
+[docs/models.md](docs/models.md) 23 modelin tamamını ve sınırlarını listeler.
 
 ## Belgeler
 
 - [Mimari](docs/architecture.md): bileşenler, istek akışı, uç noktalar, yaşam döngüsü.
 - [Yapılandırma](docs/configuration.md): ortam değişkenleri ve `models.json` alanları.
 - [Modeller](docs/models.md): katalog ve her modelin kısıtları.
-- [Çalışma temeli](docs/runtime-baseline.md): beş imaj ve nasıl derlendikleri.
+- [Çalışma temeli](docs/runtime-baseline.md): altı imaj ve nasıl derlendikleri.
 - [Entegrasyonlar](docs/integrations.md): Cline, OpenCode ve pi.
 - [Güvenlik](docs/security.md): konteyner sıkılaştırma, seccomp, SSH ile uzaktan erişim.
 - [Sorun giderme](docs/troubleshooting.md): sık arızalar ve yapılacaklar.
@@ -158,6 +158,7 @@ Bir güncellemeyi daha erken almak için Renovate Dependency Dashboard issue'sun
   FlashInfer fork'ları ile `qwen3.8-flash-next-nvfp4` checkpoint'i.
 - **[z-lab](https://huggingface.co/z-lab)**: Qwen3.8 27B ve Gemma 4 modellerinin DFlash taslak modelleri.
 - **[Project Maya](https://github.com/mw00/project-maya)**: GLM-5.3-Flash'i tek bir Spark üzerinde çalıştıran motor ve Maya-S ağırlıkları.
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): vektör nicemlenmiş ERNIE-5.5-Flash-Preview'u tek bir Spark üzerinde çalıştıran motor ve bu ağırlıklar.
 
 ## Lisans
 

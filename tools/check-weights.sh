@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
 # Offline checks on a lane's downloaded weights, for checkpoints from third parties. It loads
-# nothing: it reads file names, JSON and safetensors headers.
+# nothing: it reads file names, JSON, safetensors and GGUF headers.
 #
 #   - no pickle or archive files; script files are listed (they run only with remote code)
 #   - config.json and tokenizer_config.json name no remote code (auto_map, custom classes)
 #   - the lane's command does not pass --trust-remote-code
 #   - every safetensors header parses, and each file is exactly header plus tensor data
+#   - every GGUF header parses
 #   - with --reference <org/name>, config, tokenizer and template files are compared with the
 #     reference repository's (the official or base checkpoint) by git blob hash, through the
 #     Hub API; a differing file is printed for reading, not failed
@@ -120,7 +121,30 @@ for f in "${FILES[@]}"; do
   fi
   st_total=$((st_total + tensors))
 done
-if (( st_total == 0 )); then fail "no safetensors weights"; fi
+
+# A GGUF file: the magic "GGUF", a format version, then tensor and metadata counts.
+gguf_total=0
+gguf_bad=0
+gguf_tensors=0
+for f in "${FILES[@]}"; do
+  [[ "$f" == *.gguf ]] || continue
+  path="$SNAP/$f"
+  gguf_total=$((gguf_total + 1))
+  magic="$(head -c 4 "$path" | tr -d '\0')"
+  version="$(od -An -t u4 -j 4 -N 4 --endian=little "$path" | tr -d ' ')"
+  read -r tensors kvs < <(od -An -t u8 -j 8 -N 16 --endian=little "$path") || true
+  if [[ "$magic" == GGUF && "$version" =~ ^[23]$ && "${tensors:-0}" =~ ^[0-9]+$ && "${kvs:-x}" =~ ^[0-9]+$ ]] \
+      && (( tensors > 0 && tensors < 10000000 && kvs < 1000000 )); then
+    gguf_tensors=$((gguf_tensors + tensors))
+  else
+    gguf_bad=$((gguf_bad + 1))
+    fail "$f: not a GGUF header (magic '${magic:-}', version ${version:-?}, ${tensors:-?} tensors, ${kvs:-?} metadata keys)"
+  fi
+done
+if (( gguf_total > 0 && gguf_bad == 0 )); then
+  pass "$gguf_total GGUF files: every header parses ($gguf_tensors tensors)"
+fi
+if (( st_total == 0 && gguf_total == 0 )); then fail "no safetensors or GGUF weights"; fi
 
 if [[ -n "$REFERENCE" ]]; then
   # The host may not reach the Hub while containers do: fall back to the lane image's curl.

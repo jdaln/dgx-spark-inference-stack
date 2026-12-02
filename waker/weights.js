@@ -58,6 +58,15 @@ function snapshotComplete(dir) {
       const shards = new Set(Object.values(JSON.parse(fs.readFileSync(index, "utf8")).weight_map || {}));
       return shards.size > 0 && [...shards].every((f) => fs.existsSync(path.join(dir, f)));
     }
+    // A release with a SHA256SUMS file needs every weight file it lists (ds4 releases: GGUF
+    // parts that are not numbered splits).
+    const sums = path.join(dir, "SHA256SUMS");
+    if (fs.existsSync(sums)) {
+      const parts = fs.readFileSync(sums, "utf8").split("\n")
+        .map((line) => (line.trim().split(/\s+/)[1] || "").replace(/^\*/, ""))
+        .filter((f) => /\.(gguf|safetensors)$/.test(f));
+      return parts.length > 0 && parts.every((f) => fs.existsSync(path.join(dir, f)));
+    }
     return fs.readdirSync(dir).some((f) => WEIGHT_FILE.test(f) && fs.existsSync(path.join(dir, f)));
   } catch {
     return false;

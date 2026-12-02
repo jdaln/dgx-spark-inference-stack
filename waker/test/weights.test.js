@@ -63,6 +63,15 @@ test("missing weights are reported per target", async () => {
     assert.deepEqual(missingWeights(["vllm", "serve", "org/s", "--revision", "sss"], modelsDir), ["org/s@sss"]);
     await fs.writeFile(path.join(sharded, "model-00002-of-00002.safetensors"), "");
     assert.deepEqual(missingWeights(["vllm", "serve", "org/s", "--revision", "sss"], modelsDir), []);
+    // A release with SHA256SUMS needs every weight file it lists.
+    await snapshot(modelsDir, "models--org--r", "rrr", false);
+    const release = path.join(modelsDir, "models--org--r", "snapshots", "rrr");
+    await fs.writeFile(path.join(release, "SHA256SUMS"), `${"a".repeat(64)}  body.gguf\n${"b".repeat(64)}  layer-01.gguf\n${"c".repeat(64)}  config.json\n`);
+    await fs.writeFile(path.join(release, "body.gguf"), "");
+    const ds4 = ["ds4-lane", "--model-path", "/models/models--org--r/snapshots/rrr"];
+    assert.deepEqual(missingWeights(ds4, modelsDir), ["/models/models--org--r/snapshots/rrr"]);
+    await fs.writeFile(path.join(release, "layer-01.gguf"), "");
+    assert.deepEqual(missingWeights(ds4, modelsDir), []);
 
     // A GGUF repository: no config.json, one folder of split files per variant, served by path.
     const tierPath = "/models/models--org--g/snapshots/ggg/Tier-S";

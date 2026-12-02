@@ -77,6 +77,17 @@ expect "present: sharded, one shard missing" "no" "$(status model_weights_presen
 : > "$SHARDED/blobs/shard-2"
 ln -s ../../blobs/shard-2 "$SHARDED/snapshots/sss/model-00002-of-00002.safetensors"
 expect "present: sharded, all shards" "yes" "$(status model_weights_present "$(svc vllm serve org/sharded --revision sss)")"
+# A release whose SHA256SUMS lists two GGUF parts, one not yet downloaded.
+make_snapshot org--release rrr no
+RELEASE="$MODELS_DIR/models--org--release"
+printf '%s  body.gguf\n%s  layer-01.gguf\n%s  config.json\n' "$(printf 'a%.0s' {1..64})" "$(printf 'b%.0s' {1..64})" "$(printf 'c%.0s' {1..64})" \
+  > "$RELEASE/snapshots/rrr/SHA256SUMS"
+: > "$RELEASE/blobs/part-1"
+ln -s ../../blobs/part-1 "$RELEASE/snapshots/rrr/body.gguf"
+expect "present: SHA256SUMS release, one part missing" "no" "$(status model_weights_present "$(svc ds4-lane --model-path /models/models--org--release/snapshots/rrr)")"
+: > "$RELEASE/blobs/part-2"
+ln -s ../../blobs/part-2 "$RELEASE/snapshots/rrr/layer-01.gguf"
+expect "present: SHA256SUMS release, all parts" "yes" "$(status model_weights_present "$(svc ds4-lane --model-path /models/models--org--release/snapshots/rrr)")"
 make_snapshot org--draft ddd yes
 expect "present: with its draft" "yes" \
   "$(status model_weights_present "$(svc vllm serve org/model --revision aaa --speculative-config '{"model":"org/draft","revision":"ddd"}')")"

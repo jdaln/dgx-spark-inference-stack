@@ -449,6 +449,16 @@ snapshot_complete() {
     done <<<"$shards"
     return 0
   fi
+  # A release with a SHA256SUMS file needs every weight file it lists (ds4 releases: GGUF parts
+  # that are not numbered splits).
+  if [[ -e "$dir/SHA256SUMS" ]]; then
+    shards="$(awk '$2 ~ /\.(gguf|safetensors)$/ { sub(/^\*/, "", $2); print $2 }' "$dir/SHA256SUMS")"
+    [[ -n "$shards" ]] || return 1
+    while IFS= read -r shard; do
+      [[ -e "$dir/$shard" ]] || return 1
+    done <<<"$shards"
+    return 0
+  fi
   # `-print -quit`, not `| head -1`: under pipefail, find's SIGPIPE would read as "no weights".
   hit="$(find -L "$dir" -maxdepth 1 \( -name '*.safetensors' -o -name '*.gguf' -o -name '*.bin' \) -print -quit 2>/dev/null || true)"
   [[ -n "$hit" ]]

@@ -29,6 +29,8 @@ bash tools/check-supply-chain-pinning.sh 2>&1 | tee tmp/checks/pinning.log      
 bash tools/lib/common.test.sh 2>&1 | tee tmp/checks/common-test.log              # weight helpers
 docker run --rm -v "$PWD":/workspace:ro -w /workspace node:24-alpine \
   node tools/bench-lane.mjs --self-test 2>&1 | tee tmp/checks/bench-self-test.log
+docker run --rm --network none -v "$PWD":/workspace:ro -w /workspace node:24-alpine \
+  node tools/bench-swarm.mjs --self-test 2>&1 | tee tmp/checks/bench-swarm-self-test.log
 docker run --rm -v "$PWD":/workspace -w /workspace/request-validator node:24-alpine \
   sh -lc "npm ci && npm test" 2>&1 | tee tmp/checks/validator-tests.log
 docker run --rm -v "$PWD":/workspace -w /workspace/waker node:24-alpine \

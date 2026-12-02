@@ -109,8 +109,8 @@
     "multimodal": true,
     "sourceRecipe": "Twin of qwen3.8-27b-nvfp4-dflash2: same weights, draft and parsers at a share that lets two lanes run together",
     "speculativeDecoding": true,
-    "notes": "Runs beside its Inkling twin, the utility lane stopped: 0.40 of memory, the parent's full 262144 context, 8 sequences. Not validated yet.",
-    "coRunShare": 0.40,
+    "notes": "Executor twin: runs beside its Inkling twin, the utility lane stopped. 0.43 of memory, the parent's 262144 context, 8 sequences sharing about 465k tokens of KV. Not validated yet.",
+    "coRunShare": 0.43,
     "experimental": true
   },
   "qwen3.8-flash-next-nvfp4": {
@@ -209,8 +209,8 @@
     "multimodal": true,
     "sourceRecipe": "Twin of huihui-qwen3.8-27b-abliterated-nvfp4: same weights, draft and parsers at a share that lets two lanes run together",
     "speculativeDecoding": true,
-    "notes": "Runs beside its Inkling twin, the utility lane stopped: 0.40 of memory, the parent's full 262144 context, 8 sequences. Not validated yet.",
-    "coRunShare": 0.40,
+    "notes": "Executor twin: runs beside its Inkling twin, the utility lane stopped. 0.43 of memory, the parent's 262144 context, 8 sequences sharing about 465k tokens of KV. Not validated yet.",
+    "coRunShare": 0.43,
     "experimental": true
   },
   "inkling-2-mini": {
@@ -246,7 +246,7 @@
   "inkling-2-mini-twin": {
     "container": "vllm-inkling-2-mini-twin",
     "port": 8000,
-    "maxModelLen": 98304,
+    "maxModelLen": 262144,
     "toolSupport": "full",
     "validatorProfile": "default",
     "reasoningEffort": "passthrough",
@@ -254,15 +254,15 @@
     "multimodal": true,
     "sourceRecipe": "Twin of inkling-2-mini: same weights and parsers at a share that lets two lanes run together",
     "speculativeDecoding": false,
-    "coRunShare": 0.30,
+    "coRunShare": 0.32,
     "experimental": true,
-    "notes": "Runs beside its Qwen twin, the utility lane stopped. Shape not settled: at 0.30 most of the KV cache is a fixed cost (90112 tokens need 31.9 GiB, 262144 need 37.2 GiB), so 98304 does not start yet.",
+    "notes": "Reviewer twin: runs beside its Qwen twin, the utility lane stopped. 0.32 of memory, the parent's 262144 context, 2 sequences sharing 281k tokens of KV. Prefill chunks of 4096 tokens instead of 16384 (vLLM sizes the sliding-window layers of each loop pass by the chunk): alone it reads 128k tokens in 71 s against 67 s. Not validated yet.",
     "requestTimeoutSeconds": 3600
   },
   "inkling-2-mini-abliterated-twin": {
     "container": "vllm-inkling-2-mini-abliterated-twin",
     "port": 8000,
-    "maxModelLen": 98304,
+    "maxModelLen": 262144,
     "toolSupport": "full",
     "validatorProfile": "default",
     "reasoningEffort": "passthrough",
@@ -270,9 +270,9 @@
     "multimodal": true,
     "sourceRecipe": "Twin of inkling-2-mini-abliterated: same weights and parsers at a share that lets it run beside its Qwen twin",
     "speculativeDecoding": false,
-    "coRunShare": 0.30,
+    "coRunShare": 0.32,
     "experimental": true,
-    "notes": "Runs beside its Qwen twin, the utility lane stopped. Shape not settled: at 0.30 most of the KV cache is a fixed cost (90112 tokens need 31.9 GiB, 262144 need 37.2 GiB), so 98304 does not start yet.",
+    "notes": "Reviewer twin: runs beside its Qwen twin, the utility lane stopped. 0.32 of memory, the parent's 262144 context, 2 sequences sharing 281k tokens of KV. Prefill chunks of 4096 tokens instead of 16384 (vLLM sizes the sliding-window layers of each loop pass by the chunk): alone it reads 128k tokens in 71 s against 67 s. Not validated yet.",
     "requestTimeoutSeconds": 3600
   },
   "apertus-v1.5-70b": {

@@ -123,6 +123,14 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
     ```bash
     bash tools/test-corun.sh <model-a> <model-b>   # summary in tmp/test-corun/summary-<time>.txt
     ```
+
+    Then the load the pair is for, with the memory floor watched: agents on both lanes at once.
+
+    ```bash
+    docker run --rm --network host -u "$(id -u):$(id -g)" -e VLLM_API_KEY -v "$PWD":/workspace \
+      -w /workspace node:24-alpine node tools/bench-swarm.mjs --models <model-a>,<model-b> \
+      --agents 4 --context-tokens 65536
+    ```
 11. A custom parser, template or wrapper gets its own live gateway regression under `tools/`,
     which also writes its result to `tmp/`.
 12. Commit the production shape (access, request and stats logs off). Record limits, the
@@ -155,6 +163,7 @@ differs from the sequence above:
 | `test-lane.sh` | `tmp/test-lane/summary-<time>.txt`, bodies in `tmp/test-lane/<model-id>/` |
 | `soak-context.mjs` | `tmp/soak/<model-id>-<tokens>-<time>.json` |
 | `bench-lane.mjs` | `tmp/bench/<model-id>-<label>-<time>.json` |
+| `bench-swarm.mjs` | `tmp/bench-swarm/<label or models>-<time>.json` |
 | everything else | `tmp/checks/*.log`, through `tee` |
 
 Report the files changed, the runtime shape, the checks that passed with their result files,

@@ -9,14 +9,13 @@
 //               quality is measured under load, not just in isolation
 // Speculative-decoding acceptance and preemptions are read from the lane container's
 // /metrics when the engine exposes them (vLLM drops engine stats with --disable-log-stats).
-import http from "node:http";
-import https from "node:https";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildQualityCases, selfTest } from "./lib/bench-quality.mjs";
+import { errorText, request } from "./lib/gateway-client.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_DIR = resolve(SCRIPT_DIR, "..");
@@ -117,70 +116,6 @@ function buildBody(config, lane, request) {
   return body;
 }
 
-// node:http, not fetch: undici's 300 s headers timeout would cut off long requests.
-function request(config, path, body, { onEvent } = {}) {
-  return new Promise((resolvePromise) => {
-    const url = new URL(path, config.url);
-    const payload = JSON.stringify(body);
-    const started = performance.now();
-    const lib = url.protocol === "https:" ? https : http;
-    let settled = false;
-    const finish = (value) => {
-      if (settled) return;
-      settled = true;
-      resolvePromise({ ...value, elapsedMs: performance.now() - started });
-    };
-    const req = lib.request(url, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${config.apiKey}`,
-        "content-length": Buffer.byteLength(payload),
-      },
-    }, (res) => {
-      let raw = "";
-      let buffer = "";
-      res.setEncoding("utf8");
-      res.on("data", (chunk) => {
-        if (!onEvent || res.statusCode !== 200) {
-          raw += chunk;
-          return;
-        }
-        buffer += chunk;
-        let index;
-        while ((index = buffer.indexOf("\n")) >= 0) {
-          const line = buffer.slice(0, index).trim();
-          buffer = buffer.slice(index + 1);
-          if (!line.startsWith("data:")) continue;
-          const data = line.slice(5).trim();
-          if (!data || data === "[DONE]") continue;
-          try {
-            onEvent(JSON.parse(data), performance.now());
-          } catch {
-            // ignore keep-alive or malformed lines
-          }
-        }
-      });
-      res.on("end", () => {
-        let json = null;
-        if (raw) {
-          try {
-            json = JSON.parse(raw);
-          } catch {
-            json = null;
-          }
-        }
-        finish({ status: res.statusCode, json, raw: json ? undefined : raw.slice(0, 300) });
-      });
-      res.on("error", (error) => finish({ status: 0, error: String(error) }));
-    });
-    req.setTimeout(config.requestTimeoutMs, () => req.destroy(new Error("client timeout")));
-    req.on("error", (error) => finish({ status: 0, error: String(error) }));
-    req.end(payload);
-  });
-}
-
-const errorText = (res) => res.error ?? res.json?.error?.message ?? res.raw ?? `HTTP ${res.status}`;
 
 async function timedStream(config, body) {
   const t0 = performance.now();

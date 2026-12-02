@@ -918,8 +918,9 @@ const EXTERNAL_BUSY_RETRY_AFTER_SECONDS = Number(process.env.EXTERNAL_BUSY_RETRY
 const ENSURE_ERROR_TTL_MS = Number(process.env.ENSURE_ERROR_TTL_MS || 30_000);
 const MAX_STARTUP_SECONDS = Number(process.env.MAX_STARTUP_SECONDS || 3_600);
 // The most memory share that lanes running together may book; the utility lane is stopped
-// meanwhile. The rest is for what each engine uses above its share.
-const CO_RUN_BUDGET = Number(process.env.CO_RUN_BUDGET ?? 0.70);
+// meanwhile. The rest is for what each engine uses above its share: at 0.77 two twins under
+// agent load left 9 GiB free.
+const CO_RUN_BUDGET = Number(process.env.CO_RUN_BUDGET ?? 0.75);
 
 const DOCKER_HOST = process.env.DOCKER_HOST || "unix:///var/run/docker.sock";
 const DOCKER_API_VERSION = process.env.DOCKER_API_VERSION || "";

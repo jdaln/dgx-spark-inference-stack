@@ -13,6 +13,7 @@ bash tools/test-lane.sh <model>              # the model's capabilities through 
 bash tools/smoke-gateway.sh                  # shared gateway matrix
 node tools/soak-context.mjs --model <model> --target-prompt-tokens <n>
 node tools/bench-lane.mjs --model <model>    # speed, prefill, throughput, quality under load
+node tools/bench-swarm.mjs --models <a>,<b>  # tool-calling agents on lanes that run together
 ```
 
 A model with a custom parser, chat template or wrapper also needs its own live regression,
@@ -39,6 +40,7 @@ run after `test-lane.sh`.
 | `build-soak-bundle.sh` | Regenerates the soak filler from the control-plane source. `--check` fails if it is stale. |
 | `run-variant.sh` | Starts a model with an edited copy of its command, as a compose override in `tmp/variants/`, for A/B tests with `bench-lane.mjs`. `--restore <model>` returns to the committed shape. Refuses to run next to another main model and stops the variant when free memory drops under `VARIANT_MIN_FREE_GIB` (10). |
 | `bench-lane.mjs` | Benchmarks a model through the gateway: single-stream decode, prefill, throughput at several concurrency levels, and a graded quality battery under load. `--self-test` checks the graders offline. Reports go to `tmp/bench/`. |
+| `bench-swarm.mjs` | Agent swarm load through the gateway: `--agents` tool-calling agents on each of `--models` at once (e.g. two twins). Each streams turns, reads a document one section per tool call up to `--context-tokens`, then answers a recall question. Reports agents correct, tool-call faults, turn latency, decode speed and the host's memory floor. Runs in a container with `--network host`; `--self-test` runs the agent loop against a fake gateway. Reports go to `tmp/bench-swarm/`. |
 
 ## Manual probes
 

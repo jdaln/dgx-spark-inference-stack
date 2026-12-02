@@ -446,10 +446,10 @@ services:
       - --kv-cache-dtype
       - fp8
       # A Qwen twin runs beside an Inkling twin (the abliterated one beside the abliterated
-      # Inkling), the utility lane stopped. 0.40 keeps the parent's full window: ~16.9 GiB of KV
-      # (~290k tokens) beside weights and draft. The Inkling twin gets the rest of CO_RUN_BUDGET.
+      # Inkling), the utility lane stopped. 0.43 holds about 465k tokens of KV (1.77 full windows) for several executor agents; the
+      # Inkling twin takes 0.32. At 0.45 a swarm of 4 executors and 2 reviewers left 9 GiB free.
       - --gpu-memory-utilization
-      - "${QWEN38_27B_NVFP4_DFLASH2_TWIN_GPU_MEMORY_UTILIZATION:-0.40}"
+      - "${QWEN38_27B_NVFP4_DFLASH2_TWIN_GPU_MEMORY_UTILIZATION:-0.43}"
       - --max-model-len
       - "${QWEN38_27B_NVFP4_DFLASH2_TWIN_MAX_MODEL_LEN:-262144}"
       - --max-num-seqs
@@ -517,7 +517,7 @@ services:
       - --kv-cache-dtype
       - fp8
       - --gpu-memory-utilization
-      - "${HUIHUI_QWEN38_27B_NVFP4_TWIN_GPU_MEMORY_UTILIZATION:-0.40}"
+      - "${HUIHUI_QWEN38_27B_NVFP4_TWIN_GPU_MEMORY_UTILIZATION:-0.43}"
       - --max-model-len
       - "${HUIHUI_QWEN38_27B_NVFP4_TWIN_MAX_MODEL_LEN:-262144}"
       - --max-num-seqs

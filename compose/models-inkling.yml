@@ -193,13 +193,17 @@ services:
       - --served-model-name
       - inkling-2-mini-twin
       - --gpu-memory-utilization
-      - "${INKLING_2_MINI_TWIN_GPU_MEMORY_UTILIZATION:-0.30}"
+      - "${INKLING_2_MINI_TWIN_GPU_MEMORY_UTILIZATION:-0.32}"
       - --max-model-len
-      - "${INKLING_2_MINI_TWIN_MAX_MODEL_LEN:-98304}"
+      - "${INKLING_2_MINI_TWIN_MAX_MODEL_LEN:-262144}"
       - --max-num-seqs
-      - "${INKLING_2_MINI_TWIN_MAX_NUM_SEQS:-4}"
+      - "${INKLING_2_MINI_TWIN_MAX_NUM_SEQS:-2}"
+      # 4096, not the parent's 16384: vLLM sizes the sliding-window layers of all three loop
+      # passes by the prefill chunk, so 16384 needs 37.2 GiB of KV for one 262144 window, 4096
+      # needs 15.4 GiB. Alone it reads 128k tokens in 71 s, against 67 s at 16384. Two
+      # sequences: the twin is a reviewer, and each sequence books its own sliding-window cache.
       - --max-num-batched-tokens
-      - "16384"
+      - "4096"
       - --enable-chunked-prefill
       - --async-scheduling
       - --enable-prefix-caching
@@ -253,13 +257,17 @@ services:
       - --served-model-name
       - inkling-2-mini-abliterated-twin
       - --gpu-memory-utilization
-      - "${INKLING_2_MINI_ABLITERATED_TWIN_GPU_MEMORY_UTILIZATION:-0.30}"
+      - "${INKLING_2_MINI_ABLITERATED_TWIN_GPU_MEMORY_UTILIZATION:-0.32}"
       - --max-model-len
-      - "${INKLING_2_MINI_ABLITERATED_TWIN_MAX_MODEL_LEN:-98304}"
+      - "${INKLING_2_MINI_ABLITERATED_TWIN_MAX_MODEL_LEN:-262144}"
       - --max-num-seqs
-      - "${INKLING_2_MINI_ABLITERATED_TWIN_MAX_NUM_SEQS:-4}"
+      - "${INKLING_2_MINI_ABLITERATED_TWIN_MAX_NUM_SEQS:-2}"
+      # 4096, not the parent's 16384: vLLM sizes the sliding-window layers of all three loop
+      # passes by the prefill chunk, so 16384 needs 37.2 GiB of KV for one 262144 window, 4096
+      # needs 15.4 GiB. Alone it reads 128k tokens in 71 s, against 67 s at 16384. Two
+      # sequences: the twin is a reviewer, and each sequence books its own sliding-window cache.
       - --max-num-batched-tokens
-      - "16384"
+      - "4096"
       - --enable-chunked-prefill
       - --async-scheduling
       - --enable-prefix-caching

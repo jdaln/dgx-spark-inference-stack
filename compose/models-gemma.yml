@@ -8,15 +8,16 @@ x-model-common: &model-common
             count: "all"
             capabilities: ["gpu"]
   shm_size: "16g"
+  # Scratch in RAM: what an engine or library leaves in /tmp never reaches the disk.
+  tmpfs:
+    - /tmp:noexec,nosuid,size=8g
   ulimits:
     memlock: -1
     stack: 67108864
   restart: "no"
+  # No logs in production. While testing, DOCKER_LOG_DRIVER=local keeps rotating logs.
   logging:
-    driver: ${DOCKER_LOG_DRIVER:-json-file}
-    options:
-      max-size: "10m"
-      max-file: "3"
+    driver: ${DOCKER_LOG_DRIVER:-none}
   # No egress, no capabilities, no setuid gain; weights come from ./models (docs/security.md).
   cap_drop:
     - ALL
@@ -91,6 +92,8 @@ services:
       # No Ray: it cannot find the node IP on the internal network.
       - --distributed-executor-backend
       - mp
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
       # Depth 8: deeper or load-scaled drafts were no faster.
       - --speculative-config
       - '{"method":"dflash","model":"z-lab/gemma-4-26B-A4B-it-DFlash","revision":"77d4202772dfe50b2396ec7bac9cfffc7b9e7057","num_speculative_tokens":8}'
@@ -168,6 +171,8 @@ services:
       # No Ray: it cannot find the node IP on the internal network.
       - --distributed-executor-backend
       - mp
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
       - --speculative-config
       - '{"method":"dflash","model":"z-lab/gemma-4-31B-it-DFlash","revision":"eabd648301ce28583cc14757912e5e0f84e152e1","num_speculative_tokens":8}'
       # Validated snapshot. Re-validate before changing it.
@@ -246,6 +251,8 @@ services:
       # No Ray: it cannot find the node IP on the internal network.
       - --distributed-executor-backend
       - mp
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
       - --speculative-config
       - '{"method":"dflash","model":"z-lab/gemma-4-31B-it-DFlash","revision":"eabd648301ce28583cc14757912e5e0f84e152e1","num_speculative_tokens":8}'
       # Validated snapshot. Re-validate before changing it.

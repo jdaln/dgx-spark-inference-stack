@@ -7,7 +7,8 @@ import path from 'node:path';
 
 const execAsync = promisify(exec);
 
-const STATS_FILE = process.env.STATS_FILE || '/stats/gpu_memory_stats.csv';
+// Off unless set (e.g. /stats/gpu_memory_stats.csv): each row records when a model ran.
+const STATS_FILE = process.env.STATS_FILE || '';
 const MONITOR_INTERVAL_MS = Number(process.env.MONITOR_INTERVAL_MS || 5000);
 
 async function ensureStatsDir() {
@@ -126,6 +127,7 @@ async function appendStats(stats) {
 }
 
 export async function startMonitoring(dockerode, { isMainModel }) {
+  if (!STATS_FILE) return;
   console.log(`[gpu-monitor] Starting GPU memory monitoring (interval: ${MONITOR_INTERVAL_MS}ms)`);
   console.log(`[gpu-monitor] Stats file: ${STATS_FILE}`);
 

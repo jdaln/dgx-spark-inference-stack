@@ -11,7 +11,8 @@ Set these in a `.env` file at the repo root, or in the shell before `docker comp
 | `VLLM_API_KEY` | `63TestTOKEN0REPLACEME` | API key clients must send. Change it. |
 | `VLLM_LOGGING` | `0` | `1` turns on the engine's normal log output. `0` logs warnings and tracebacks only. |
 | `WAKER_VERBOSE` | `0` | `1` logs every request in the waker and the validator. |
-| `DOCKER_LOG_DRIVER` | `json-file` | `none` turns Docker logging off. |
+| `DOCKER_LOG_DRIVER` | `none` | No container logs are kept. Set `local` (rotating) while testing; recreate the containers after to drop it. |
+| `WAKER_STATS_FILE` | empty | Path in the waker, e.g. `/stats/gpu_memory_stats.csv`, to record GPU memory per lane run (with timestamps). Empty records nothing. |
 | `CACHE_MAX_AGE_DAYS` | `14` | Age at which the waker clears a lane's compile and JIT caches, just before its next start. `0` never clears them. See [security.md](security.md#lane-caches). |
 
 Image overrides (`VLLM_TRACK_IMAGE_MXFP4`, `VLLM_TRACK_IMAGE_DFLASH2`, `VLLM_TRACK_IMAGE_B12X`,

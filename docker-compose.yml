@@ -36,11 +36,11 @@ services:
       TICK_MS: "1000"
       BUSY_STATUS_CODE: "429"
       VERBOSE: ${WAKER_VERBOSE:-0}
+      # GPU memory per lane run, with timestamps; off unless set (/stats/gpu_memory_stats.csv).
+      STATS_FILE: ${WAKER_STATS_FILE:-}
+    # No logs in production. While testing, DOCKER_LOG_DRIVER=local keeps rotating logs.
     logging:
-      driver: ${DOCKER_LOG_DRIVER:-json-file}
-      options:
-        max-size: "10m"
-        max-file: "3"
+      driver: ${DOCKER_LOG_DRIVER:-none}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./stats:/stats
@@ -74,11 +74,9 @@ services:
       PORT: "18081"
       VERBOSE: ${WAKER_VERBOSE:-0}
       VLLM_API_KEY: ${VLLM_API_KEY:-63TestTOKEN0REPLACEME}
+    # No logs in production. While testing, DOCKER_LOG_DRIVER=local keeps rotating logs.
     logging:
-      driver: ${DOCKER_LOG_DRIVER:-json-file}
-      options:
-        max-size: "10m"
-        max-file: "3"
+      driver: ${DOCKER_LOG_DRIVER:-none}
     restart: unless-stopped
     networks:
       - vllm_internal
@@ -106,11 +104,9 @@ services:
       request-validator:
         condition: service_healthy
     ports: ["127.0.0.1:8009:8080"]
+    # No logs in production. While testing, DOCKER_LOG_DRIVER=local keeps rotating logs.
     logging:
-      driver: ${DOCKER_LOG_DRIVER:-json-file}
-      options:
-        max-size: "10m"
-        max-file: "3"
+      driver: ${DOCKER_LOG_DRIVER:-none}
     volumes:
       - ./gateway.conf:/etc/nginx/conf.d/gateway.conf:ro 
     restart: unless-stopped

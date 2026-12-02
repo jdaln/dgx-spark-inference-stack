@@ -870,7 +870,8 @@ if (isMainModule()) {
 // ===================== waker/index.js =====================
 
 // Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
-// Waker: starts and stops model containers on demand, one main model at a time.
+// Waker: starts and stops model containers on demand. One main model runs at a time, except
+// lanes with a coRunShare, which run together while their shares fit CO_RUN_BUDGET.
 
 import fs from "node:fs";
 import http from "node:http";
@@ -916,6 +917,9 @@ const EXTERNAL_WORKLOAD_PROBE_TIMEOUT_MS = Number(process.env.EXTERNAL_WORKLOAD_
 const EXTERNAL_BUSY_RETRY_AFTER_SECONDS = Number(process.env.EXTERNAL_BUSY_RETRY_AFTER_SECONDS || 30);
 const ENSURE_ERROR_TTL_MS = Number(process.env.ENSURE_ERROR_TTL_MS || 30_000);
 const MAX_STARTUP_SECONDS = Number(process.env.MAX_STARTUP_SECONDS || 3_600);
+// The most memory share that lanes running together may book; the utility lane is stopped
+// meanwhile. The rest is for what each engine uses above its share.
+const CO_RUN_BUDGET = Number(process.env.CO_RUN_BUDGET ?? 0.70);
 
 const DOCKER_HOST = process.env.DOCKER_HOST || "unix:///var/run/docker.sock";
 const DOCKER_API_VERSION = process.env.DOCKER_API_VERSION || "";
@@ -935,6 +939,12 @@ const WORKLOADS_CONFIG = loadWorkloadsConfig(WORKLOADS_CONFIG_PATH);
 const MODELS_MAP = MODELS_CONFIG.modelMap;
 const UTILITY_CONTAINER = MODELS_CONFIG.utilityContainer;
 const EXCLUSIVE_CONTAINERS = new Set(MODELS_CONFIG.exclusiveContainers);
+// Lanes that run without the utility helper: exclusive lanes, and lanes that may run together,
+// whose pair leaves too little memory for it.
+const UTILITY_FREE_CONTAINERS = new Set([
+  ...EXCLUSIVE_CONTAINERS,
+  ...MODELS_CONFIG.entries.filter((entry) => entry.coRunShare !== null).map((entry) => entry.container)
+]);
 const IGNORE = new Set(
   (process.env.IGNORE_NAMES || "vllm-gateway,vllm-waker,vllm-request-validator")
     .split(",").map(s => s.trim()).filter(Boolean)
@@ -1211,6 +1221,63 @@ async function getRunningManagedExcept(exceptName) {
   return [...names];
 }
 
+const coRunShareOf = (container) => MODELS_CONFIG.byModel[MODELS_CONFIG.byContainer[container]]?.coRunShare ?? null;
+
+// The running lanes that keep `name` from starting, the one that frees last first. None when
+// every lane involved has a coRunShare and together they fit CO_RUN_BUDGET. A container that
+// models.json does not know has no share, so it blocks. Same fail-closed contract as
+// getRunningManagedExcept.
+async function getBlockingManaged(name) {
+  const others = await getRunningManagedExcept(name);
+  if (others.length === 0) return [];
+  const shares = [name, ...others].map(coRunShareOf);
+  // In hundredths: 0.3 + 0.3 must fit 0.6.
+  const booked = shares.reduce((sum, share) => sum + Math.round((share ?? 0) * 100), 0);
+  if (shares.every((share) => share !== null) && booked <= Math.round(CO_RUN_BUDGET * 100)) return [];
+  const summaries = await Promise.all(others.map(getContainerSummary));
+  return summaries.sort((a, b) => (b.timeUntilReleaseSec ?? Infinity) - (a.timeUntilReleaseSec ?? Infinity));
+}
+
+// Two engines that start at once each count the other's growing memory as their own and find
+// no room for their KV cache. So a co-run lane that is not running yet starts only once every
+// other running lane has left Docker's "starting" health state. Runs under the ensure lock,
+// which serializes the starts; the lane being waited on finishes its health wait outside it.
+async function waitForCoRunStarts(modelKey, name) {
+  try {
+    if ((await inspectContainer(name))?.State?.Running) return;
+  } catch { /* the start path reports Docker errors */ }
+  const deadline = now() + HEALTH_TIMEOUT_MS;
+  let logged = false;
+  for (;;) {
+    const settling = [];
+    for (const other of await getRunningManagedExcept(name)) {
+      let insp;
+      try { insp = await inspectContainer(other); } catch { continue; }
+      if (insp?.State?.Health?.Status === "starting") settling.push(other);
+    }
+    if (settling.length === 0) return;
+    if (now() >= deadline) {
+      const busyModelId = MODELS_CONFIG.byContainer[settling[0]] || settling[0];
+      throw new BusyError({
+        message: `Model '${modelKey}' can run beside '${busyModelId}', but waits for it to finish starting. Retry shortly.`,
+        code: "model_busy",
+        headers: {
+          "Retry-After": "30",
+          "X-DGX-Busy-Container": settling[0],
+          "X-DGX-Busy-Model": busyModelId,
+          "X-Busy-Model": busyModelId
+        },
+        info: { busy: true, starting: settling }
+      });
+    }
+    if (!logged) {
+      log(`[waker] ${name} waits for ${settling.join(", ")} to finish starting`);
+      logged = true;
+    }
+    await sleep(2000);
+  }
+}
+
 // Same fail-closed contract as getRunningManagedExcept.
 async function getRunningExternalWorkloads() {
   let cs;
@@ -1346,10 +1413,11 @@ async function ensureModel(modelKey) {
   }
 }
 
-// Name of an exclusive container that is running or starting, else null. Pass the running
+// Name of a lane that runs without the utility helper and is running or starting, else null.
+// Pass the running
 // names from a fresh container list to skip the per-container inspect.
 async function activeExclusiveContainer(runningNames = null) {
-  for (const name of EXCLUSIVE_CONTAINERS) {
+  for (const name of UTILITY_FREE_CONTAINERS) {
     if (starting.has(name)) return name;
     if (runningNames) {
       if (runningNames.has(name)) return name;
@@ -1398,11 +1466,11 @@ async function prepareModelLocked(modelKey) {
     }
   }
 
-  // single-tenant guard
+  // single-tenant guard, except lanes that may run together
   if (isManaged(name)) {
-    const others = await getRunningManagedExcept(name);
-    if (others.length > 0) {
-      const current = await getContainerSummary(others[0]);
+    const blockers = await getBlockingManaged(name);
+    if (blockers.length > 0) {
+      const current = blockers[0];
       const retryAfterSec = current.timeUntilReleaseSec ?? Math.max(1, Math.ceil(HEALTH_TIMEOUT_MS / 1000));
       const busyModelId = MODELS_CONFIG.byContainer[current.name] || current.name;
       const releaseHint = current.willAutoStop && current.timeUntilReleaseSec !== null
@@ -1425,11 +1493,12 @@ async function prepareModelLocked(modelKey) {
         info: {
           busy: true,
           currentModel: current,
-          running: await Promise.all(others.map(getContainerSummary)),
+          running: blockers,
           retryAfterSec
         }
       });
     }
+    if (coRunShareOf(name) !== null) await waitForCoRunStarts(modelKey, name);
   }
 
   if (entry.lifecycle !== "utility") {
@@ -1465,8 +1534,8 @@ async function prepareModelLocked(modelKey) {
     }
   }
 
-  // An exclusive lane starts without the utility helper.
-  if (EXCLUSIVE_CONTAINERS.has(name)) {
+  // Exclusive and co-run lanes start without the utility helper.
+  if (UTILITY_FREE_CONTAINERS.has(name)) {
     try {
       const utilInsp = await inspectContainer(UTILITY_CONTAINER);
       if (utilInsp?.State?.Running) {
@@ -1506,13 +1575,13 @@ async function prepareModelLocked(modelKey) {
 
   const running = !!insp?.State?.Running;
   if (!running) {
-    // An exclusive lane owns the GPU, possibly still loading; don't bring the utility back under it.
+    // A lane that runs without the utility may still be loading; don't bring the utility back under it.
     const exclusive = entry.lifecycle === "utility" ? await activeExclusiveContainer() : null;
     if (exclusive) {
       const exclusiveModel = MODELS_CONFIG.byContainer[exclusive] || exclusive;
       const current = await getContainerSummary(exclusive);
       throw new BusyError({
-        message: `Model '${modelKey}' cannot start while exclusive model '${exclusiveModel}' holds the GPU.`,
+        message: `Model '${modelKey}' cannot start while '${exclusiveModel}', which runs without it, holds the GPU.`,
         headers: {
           "Retry-After": String(current.timeUntilReleaseSec ?? Math.ceil(HEALTH_TIMEOUT_MS / 1000)),
           "X-DGX-Busy-Container": exclusive,
@@ -1625,9 +1694,9 @@ async function checkModel(modelKey) {
   const name = entry.container || resolveContainerName(modelKey);
   log(`[waker] check request for model key: ${modelKey} -> container: ${name}`);
 
-  let others;
+  let blockers;
   try {
-    others = await getRunningManagedExcept(name);
+    blockers = await getBlockingManaged(name);
   } catch (e) {
     return {
       status: "error",
@@ -1638,8 +1707,8 @@ async function checkModel(modelKey) {
       code: e.code || "docker_unavailable"
     };
   }
-  if (others.length > 0) {
-    const current = await getContainerSummary(others[0]);
+  if (blockers.length > 0) {
+    const current = blockers[0];
     log(`[waker] BUSY on check: ${current.name} is running.`);
     return { status: "busy", ...current };
   }
@@ -1782,11 +1851,11 @@ async function tick() {
       }
     }
 
-    // Bring the utility back once no exclusive container is running or starting.
+    // Bring the utility back once no exclusive or co-run lane is running or starting.
     if (utilityRestartPending && !(await activeExclusiveContainer(running))) {
       utilityRestartPending = false;
       if (!running.has(UTILITY_CONTAINER)) {
-        log(`[waker] starting ${UTILITY_CONTAINER} (no exclusive models are active)`);
+        log(`[waker] starting ${UTILITY_CONTAINER} (no exclusive or co-run lanes are active)`);
         startContainer(UTILITY_CONTAINER).catch(e => warn(`[waker] failed to start ${UTILITY_CONTAINER}:`, e.message));
       }
     }
@@ -1862,7 +1931,7 @@ const server = http.createServer(async (req, res) => {
           PORT, MANAGE_PREFIX, IGNORE: [...IGNORE],
           IDLE_STOP_SECONDS, NO_STOP_BEFORE_SECONDS,
           HEALTH_TIMEOUT_MS, DOCKER_STOP_TIMEOUT_SECONDS,
-          TICK_MS, STOP_DEBOUNCE_MS, MODELS_CONFIG_PATH,
+          TICK_MS, STOP_DEBOUNCE_MS, CO_RUN_BUDGET, MODELS_CONFIG_PATH,
           DOCKER_HOST, DOCKER_API_VERSION,
           EXTERNAL_GPU_POLICY,
           EXTERNAL_GPU_CONTAINER_NAMES: [...EXTERNAL_GPU_CONTAINER_NAMES],
@@ -2027,7 +2096,8 @@ process.on("uncaughtException", (e) => err("[waker] uncaughtException:", e?.mess
 // Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
 import { readFileSync } from "node:fs";
 
-const ALLOWED_TOOL_SUPPORT = new Set(["full", "force-required", "none"]);
+// auto-only: tool calls work under tool_choice auto, but the engine does not enforce "required".
+const ALLOWED_TOOL_SUPPORT = new Set(["full", "auto-only", "force-required", "none"]);
 const ALLOWED_LIFECYCLE = new Set(["normal", "utility", "exclusive"]);
 // Serving engine. It decides whether the validator can leave an omitted max_tokens to the
 // engine (see BACKEND_OWNS_TOKEN_BUDGET in request-validator).
@@ -2121,6 +2191,18 @@ export function normalizeModelsConfig(raw, filePath) {
     const sourceRecipe = value.sourceRecipe ?? null;
     const notes = value.notes ?? null;
     const requestTimeoutSeconds = value.requestTimeoutSeconds ?? DEFAULT_REQUEST_TIMEOUT_SECONDS;
+    // The lane's --gpu-memory-utilization. A lane that has one may run beside other such lanes
+    // while their shares fit the waker's CO_RUN_BUDGET; every other lane runs alone.
+    const coRunShare = value.coRunShare ?? null;
+
+    if (coRunShare !== null) {
+      if (typeof coRunShare !== "number" || !(coRunShare > 0 && coRunShare < 1)) {
+        fail(filePath, `model '${modelId}' has invalid coRunShare '${coRunShare}' (a number above 0 and below 1)`);
+      }
+      if (lifecycle !== "normal") {
+        fail(filePath, `model '${modelId}' sets coRunShare but its lifecycle is '${lifecycle}', not 'normal'`);
+      }
+    }
 
     assertPositiveInteger(filePath, modelId, "port", port);
     assertPositiveInteger(filePath, modelId, "maxModelLen", maxModelLen);
@@ -2172,6 +2254,13 @@ export function normalizeModelsConfig(raw, filePath) {
     }
 
     const upstream = `http://${container}:${port}`;
+    // A host whose last dot-separated label is a number parses as an IPv4 address, so a
+    // container named like "vllm-model-v1.1" is not a valid URL host and never reports healthy.
+    try {
+      new URL(upstream);
+    } catch {
+      fail(filePath, `model '${modelId}' has container '${container}', which is not a valid URL host (a name must not end in "." and a number)`);
+    }
     const health = `${upstream}/health`;
     const entry = {
       model: modelId,
@@ -2193,6 +2282,7 @@ export function normalizeModelsConfig(raw, filePath) {
       sourceRecipe,
       notes,
       requestTimeoutSeconds,
+      coRunShare,
       upstream,
       health
     };
@@ -2251,6 +2341,9 @@ export function loadModelsConfig(filePath) {
 # Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
 # API gateway. /v1/ and the tokenizer routes go to the request validator.
 
+# No access log: production keeps no request records (AGENTS.md). Errors still go to stderr.
+access_log off;
+
 map $http_authorization $auth_header {
   default $http_authorization;
 }
@@ -2286,7 +2379,7 @@ server {
   listen 8080;
   server_name localhost 127.0.0.1 host.docker.internal;
 
-  access_log /dev/stdout;
+  access_log off;
   error_log /dev/stderr;
   client_max_body_size 64m;
   add_header X-Request-Id $dgx_request_id always;

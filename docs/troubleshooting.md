@@ -9,20 +9,21 @@ Scripts: [tools/README.md](../tools/README.md).
 # What the waker sees: running models, idle and uptime counters
 curl -s http://localhost:8009/debug/state | jq
 
-# Memory use per model: sessions, min/mean/max MB, last use
+# Memory use per model: sessions, min/mean/max MB, last use (needs WAKER_STATS_FILE)
 curl -s http://localhost:8009/debug/gpu-stats | jq
 curl -s http://localhost:8009/debug/gpu-stats/vllm-oss120b | jq
 
 docker compose ps
-docker logs -f vllm-oss20b
 ```
 
-Logs rotate at 10 MB, 3 files. vLLM request and stats logging is off. nginx does not log
-request bodies.
+No logs by default: Docker keeps no container output, nginx has no access log, and vLLM
+request, access and stats logging is off. To read logs while testing, recreate the
+containers with a log driver, then recreate them without it:
 
 ```bash
-DOCKER_LOG_DRIVER=none docker compose up -d          # no logs
-VLLM_LOGGING=1 WAKER_VERBOSE=1 docker compose up -d  # verbose
+DOCKER_LOG_DRIVER=local VLLM_LOGGING=1 WAKER_VERBOSE=1 docker compose up -d --force-recreate
+docker logs -f vllm-gateway
+docker compose up -d --force-recreate                  # back to no logs
 ```
 
 ## HTTP 429: another model holds the GPU

@@ -612,6 +612,25 @@ RAY_LANES_WITHOUT_HOST_IP="$(jq -r '.services | to_entries[]
   | .value.container_name' "$ACTIVE_JSON" | tr '\n' ' ')"
 assert_equals "${RAY_LANES_WITHOUT_HOST_IP% }" "" "every Ray-executor lane pins VLLM_HOST_IP for the internal network"
 
+# Production keeps no logs: rendered without the testing variables, nothing logs requests.
+PROD_JSON="$TMP_DIR/prod.json"
+(unset DOCKER_LOG_DRIVER VLLM_LOGGING WAKER_VERBOSE WAKER_STATS_FILE; render_active_compose_json "$PROD_JSON")
+LOGGED_SERVICES="$(jq -r '.services | to_entries[] | select((.value.logging.driver // "") != "none") | .key' "$PROD_JSON" | tr '\n' ' ')"
+assert_equals "${LOGGED_SERVICES% }" "" "every service runs with the none log driver by default"
+VLLM_LANES_LOGGING="$(jq -r '.services | to_entries[]
+  | select((.value.command // []) | type == "array" and index(["serve"]) != null)
+  | select(((.value.command | index("--disable-uvicorn-access-log")) == null) or ((.value.command | index("--disable-log-stats")) == null)
+      or ((.value.command | index("--enable-log-requests")) != null) or ((.value.environment.VLLM_CONFIGURE_LOGGING // "") != "0"))
+  | .key' "$PROD_JSON" | tr '\n' ' ')"
+assert_equals "${VLLM_LANES_LOGGING% }" "" "every vLLM lane turns off access, stats and request logs and the engine log config"
+assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.STATS_FILE // ""' "" "the waker records no GPU stats file by default"
+assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.VERBOSE' "0" "the waker logs no requests by default"
+assert_json_value "$(jq -c '.services["request-validator"]' "$PROD_JSON")" '.environment.VERBOSE' "0" "the validator logs no requests by default"
+assert_repo_file_contains "gateway.conf" '^access_log off;' "nginx keeps no access log"
+LANES_DISK_TMP="$(jq -r '.services | to_entries[] | select(.key | startswith("vllm-"))
+  | select([(.value.tmpfs // [])[] | select(test("^/tmp(:|$)"))] | length == 0) | .key' "$PROD_JSON" | tr '\n' ' ')"
+assert_equals "${LANES_DISK_TMP% }" "" "every lane keeps /tmp in RAM"
+
 if [[ "$FAILURES" -ne 0 ]]; then
   echo
   echo "Validation failed: $FAILURES of $CHECKS checks failed" >&2

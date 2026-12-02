@@ -95,13 +95,15 @@ CONTAINER="$(field container)"
 save_container_log() { docker logs "$CONTAINER" > "$OUT/container-$1.log" 2>&1 || true; }
 
 if want 1; then
-  if ! run_step first-start 3900 bash "$SCRIPT_DIR/run-variant.sh" --mem-limit 100g "$MODEL" first-start '.'; then
+  # Production keeps no container logs; the first start keeps a rotating one for this run.
+  if ! DOCKER_LOG_DRIVER="${DOCKER_LOG_DRIVER:-local}" run_step first-start 3900 bash "$SCRIPT_DIR/run-variant.sh" --mem-limit 100g "$MODEL" first-start '.'; then
     save_container_log first-start
     bash "$SCRIPT_DIR/run-variant.sh" --restore "$MODEL" >/dev/null 2>&1 || true
     compose_cmd --profile models -f "$ROOT_COMPOSE_FILE" stop "$SERVICE" >/dev/null 2>&1 || true
     echo "First start failed; the other steps are skipped. Log: $OUT/first-start.log" >&2
     exit 1
   fi
+  save_container_log first-start
   bash "$SCRIPT_DIR/run-variant.sh" --restore "$MODEL" >/dev/null 2>&1 || true
 fi
 

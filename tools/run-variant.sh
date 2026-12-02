@@ -58,7 +58,8 @@ UTILITY_MARK="$WORKSPACE_TMP_DIR/run-variant-utility-stopped"
 
 if [[ "$1" == --restore ]]; then
   service="$(resolve_service_json "$TMP_DIR/compose.json" "$2" | jq -r .serviceName)"
-  compose_cmd --profile models -f "$ROOT_COMPOSE_FILE" up --no-start --no-deps --force-recreate "$service"
+  # The committed shape, whatever the testing shell sets: no container log, engine logging off.
+  (unset DOCKER_LOG_DRIVER VLLM_LOGGING; compose_cmd --profile models -f "$ROOT_COMPOSE_FILE" up --no-start --no-deps --force-recreate "$service")
   if [[ -f "$UTILITY_MARK" ]]; then
     utility="$(cat "$UTILITY_MARK")"
     blocker=""

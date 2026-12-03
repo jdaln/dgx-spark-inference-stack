@@ -131,6 +131,39 @@ docker compose -f docker-compose.yml -f tmp/lane-override.yml --profile models \
 docker compose --profile models up --no-start --force-recreate vllm-gemma4-26b-a4b
 ```
 
+## Admin API
+
+Frees the GPU early, for someone who needs it: stops lanes and holds them off for a while.
+Off unless `ADMIN_API_KEY` is set (32 characters or more; use a random one, not the clients'
+key); off, its routes answer 404. It goes through the gateway, so whoever reaches the gateway,
+tunnel users included, reaches it: the key is the barrier. The waker checks it in constant
+time, and after 10 wrong keys in 10 minutes refuses every admin call for 15 minutes, the right
+key too. The gateway allows 10 admin requests a minute beyond a burst of 5, forwards these
+three routes and no other waker route, and sends no CORS headers. No route or key is logged.
+
+```bash
+K="Authorization: Bearer $ADMIN_API_KEY"
+curl -s -H "$K" http://localhost:8009/admin/status        # running lanes, open requests, holds
+curl -s -H "$K" -H 'Content-Type: application/json' http://localhost:8009/admin/stop \
+  -d '{"model": "qwen3.8-27b-nvfp4-dflash2"}'             # or {"all": true}
+curl -s -H "$K" -H 'Content-Type: application/json' http://localhost:8009/admin/release \
+  -d '{"all": true}'                                      # or {"model": "..."}
+```
+
+A stop:
+
+1. holds the model at once: a new request to it is a 503 `model_held` with `Retry-After`;
+2. lets the requests already open finish, for `drain_seconds` (120 unless set, 900 at most);
+   past that, they are cut;
+3. stops the lane, and answers with what it stopped and how many requests it cut;
+4. keeps the hold for `hold_seconds` from there (300 unless set, 60 to 3600), then the model
+   starts again on its next request.
+
+`{"all": true}` stops and holds every model but the utility lane, which keeps running. A hold
+covers the models it names: another model may still start, and take the GPU. To keep longer,
+stop again. `bash tools/test-admin.sh [<model-id>]` checks all of this on a running stack
+(it stops and restarts that lane).
+
 ## Remote access
 
 The gateway binds to `127.0.0.1:8009`. Remote clients reach it through an SSH tunnel. The

@@ -15,6 +15,7 @@ Set these in a `.env` file at the repo root, or in the shell before `docker comp
 | `WAKER_STATS_FILE` | empty | Path in the waker, e.g. `/stats/gpu_memory_stats.csv`, to record GPU memory per lane run (with timestamps). Empty records nothing. |
 | `CACHE_MAX_AGE_DAYS` | `14` | Age at which the waker clears a lane's compile and JIT caches, just before its next start. `0` never clears them. See [security.md](security.md#lane-caches). |
 | `DOWNLOAD_MIN_FREE_GIB` | `70` | Host side, for `tools/download-weights.sh`: a download that would leave less free disk space is refused. `0` turns the check off. |
+| `ADMIN_API_KEY` | empty | Key for the admin API, which stops lanes to free the GPU and holds them off for a while. Empty, or under 32 characters, leaves the API off: its routes answer 404. Not the clients' key. See [security.md](security.md#admin-api). |
 
 Image overrides (`VLLM_TRACK_IMAGE_MXFP4`, `VLLM_TRACK_IMAGE_DFLASH2`, `VLLM_TRACK_IMAGE_B12X`,
 `VLLM_TRACK_IMAGE_NEXT`, `VLLM_TRACK_IMAGE_MAYA`, `VLLM_TRACK_IMAGE_DS4`): [runtime-baseline.md](runtime-baseline.md).

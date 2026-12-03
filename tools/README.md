@@ -1,3 +1,4 @@
+| `test-admin.sh` | Checks the admin API through the gateway (needs `ADMIN_API_KEY` as the waker has it): key required, only its routes, a stop that lets an open request finish, the 503 `model_held` while held, release, a short drain that cuts a request, no key in any log. Stops and restarts one lane. Results in `tmp/test-admin/`. |
 # Tools
 
 Validation, smoke, soak and benchmark scripts. They need bash, jq, Node and Docker on the

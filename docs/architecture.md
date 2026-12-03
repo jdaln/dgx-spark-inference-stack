@@ -24,6 +24,8 @@ the next request for it.
 - `GET /healthz`: gateway health.
 - `POST /v1/*`: chat, completions, responses.
 - `GET /debug/*`: the waker's debug endpoints, read-only.
+- `GET /admin/status`, `POST /admin/stop`, `POST /admin/release`: the admin API, which frees
+  the GPU. Off unless `ADMIN_API_KEY` is set: [security.md](security.md#admin-api).
 - `POST /tokenize`, `POST /detokenize`: the engine's tokenizer endpoints. They pass through
   the validator, so the model wakes on demand and the count covers the normalized body.
   Same body as `/v1/chat/completions`, chat template applied. Returns
@@ -37,6 +39,9 @@ the next request for it.
 - `POST /check/<model>`: non-blocking. 200 ready, 202 initializing, 429 busy, or a stored
   start failure.
 - `POST /touch/<container>`: reset the idle timer. Internal network only.
+- `POST /inflight/<container>?delta=1|-1`: the validator reports a request opening and
+  ending, so an admin stop can let open requests finish. Internal network only.
+- `/admin/status`, `/admin/stop`, `/admin/release`: as at the gateway, with the admin key.
 
 ## Request flow
 

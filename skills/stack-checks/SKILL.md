@@ -53,6 +53,7 @@ bash tools/test-lane.sh <model-id>                                      # summar
 bash tools/test-maya-lane.sh                                            # the Maya lane: privacy, containment, prompt speed; tmp/test-maya-lane/
 bash tools/test-ds4-lane.sh [--token-budget] [<model-id>]               # a ds4 lane: privacy, containment, routes, media, queue, resend; tmp/test-ds4-lane/
 bash tools/test-corun.sh <model-a> <model-b>                            # two coRunShare lanes up together; tmp/test-corun/
+ADMIN_API_KEY=... bash tools/test-admin.sh [<model-id>]                 # the admin API: key, drain, hold, release; stops that lane; tmp/test-admin/
 bash tools/smoke-gateway.sh 2>&1 | tee tmp/checks/smoke-gateway.log    # shared matrix; needs the GPU free
 ```
 

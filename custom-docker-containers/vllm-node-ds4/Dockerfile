@@ -52,8 +52,15 @@ ARG BUILD_JOBS
 ENV CUDA_HOME=/usr/local/cuda LIBRARY_PATH=/usr/local/cuda/lib64/stubs CARGO_NET_OFFLINE=true
 # The weights release this commit pins must be ours. Three x86-64 test executables are
 # committed beside their C source; nothing runs them, and they do not go into the build.
+# The one change to upstream: MiMo shrinks images over 1280x1280 to it, not over 8.4 megapixels.
+# Reading an image costs about the square of its size, so one at upstream's cap held the
+# one-request lane for 21 minutes; at 1280x1280 it takes under a minute.
 RUN --network=none set -eu; cd /src; \
     grep -q "const RELEASE: &str = \"$ERNIE_RELEASE_SHA256\"" crates/ds4-core/src/ernie55_vq.rs; \
+    grep -qx 'pub const IMAGE_MAX_PIXELS: u32 = 8_388_608;' crates/ds4-core/src/mimo2.rs; \
+    sed -i 's/^pub const IMAGE_MAX_PIXELS: u32 = 8_388_608;$/pub const IMAGE_MAX_PIXELS: u32 = 1_638_400;/' crates/ds4-core/src/mimo2.rs; \
+    test "$(git diff --stat | tail -1 | tr -s ' ')" = " 1 file changed, 1 insertion(+), 1 deletion(-)"; \
+    grep -qx 'pub const IMAGE_MAX_PIXELS: u32 = 1_638_400;' crates/ds4-core/src/mimo2.rs; \
     for f in crates/ds4-core/tests/fixtures/engram/gen_engram_ref \
              crates/ds4-core/tests/fixtures/sidecar/gen_fp4_ref \
              crates/ds4-core/tests/fixtures/vq/gen_v2_ref; do test -f "$f"; rm "$f"; done; \

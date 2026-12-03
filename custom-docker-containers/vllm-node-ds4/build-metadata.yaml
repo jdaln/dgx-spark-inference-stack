@@ -13,6 +13,7 @@ engine_targets:
   - ds4-server
 local_delta:
   - three committed x86-64 test executables removed before the build   # nothing runs them
+  - crates/ds4-core/src/mimo2.rs IMAGE_MAX_PIXELS 8_388_608 -> 1_638_400   # MiMo shrinks images to 1280x1280: reading one at 8.4 Mpx took 21 min
 not_shipped:
   - ds4, ds4-bench, ds4-eval, the deprecated C hosts                   # CLI, benchmark, old server with an update check
   - install.sh, download_model.sh, docker/                             # upstream's installer, downloader, image

@@ -547,7 +547,7 @@ assert_equals "$(grep -c -- '^RUN --network=none' "$REPO_DIR/$MAYA_RECIPE/Docker
 assert_repo_file_contains "$MAYA_RECIPE/Dockerfile" 'require-hashes --only-binary :all: --no-deps' "the Maya image installs Python packages from hashed wheels only"
 assert_equals "$(grep -E '^[A-Za-z0-9_.-]+==' "$REPO_DIR/$MAYA_RECIPE/requirements.lock" | grep -vc '\\$')" "0" "every package in the Maya lock carries hashes"
 
-# ERNIE runs on ds4-dfm-rs, unpatched behind ds4-lane. The engine compiles in the hash of the
+# ERNIE runs on ds4-dfm-rs behind ds4-lane. The engine compiles in the hash of the
 # weights release it serves, so engine commit and snapshot are pinned together.
 DS4_RECIPE="custom-docker-containers/vllm-node-ds4"
 ERNIE_DS4_DIR="/models/models--Baekpica--ERNIE-5.5-Flash-Preview-VQ-GGUF/snapshots/ea01bb256530b6f78395cbc9cf825d1a1b5a18ac"
@@ -579,6 +579,8 @@ assert_equals "$(grep -cE '^ARG DS4_SHA=[0-9a-f]{40}$' "$REPO_DIR/$DS4_RECIPE/Do
 assert_equals "$(sed -n 's/^ARG ERNIE_RELEASE_SHA256=//p' "$REPO_DIR/$DS4_RECIPE/Dockerfile")" "$(sed -n 's/^  release_manifest_sha256: //p' "$REPO_DIR/$DS4_RECIPE/build-metadata.yaml")" "the ds4 Dockerfile and its metadata name the same weights release"
 assert_equals "$(grep -c -- '^RUN --network=none' "$REPO_DIR/$DS4_RECIPE/Dockerfile")" "3" "the ds4 Dockerfile checks, compiles and tests with no network"
 assert_repo_file_contains "$DS4_RECIPE/Dockerfile" 'cargo vendor --locked' "the ds4 image takes crates exactly as Cargo.lock pins them"
+assert_repo_file_contains "$DS4_RECIPE/Dockerfile" "IMAGE_MAX_PIXELS: u32 = 1_638_400;" "the ds4 image shrinks MiMo images to 1280x1280 (21 minutes at upstream's 8.4 Mpx)"
+assert_equals "$(grep -c '^  - ' <(sed -n '/^local_delta:/,/^[a-z_]*:$/p' "$REPO_DIR/$DS4_RECIPE/build-metadata.yaml"))" "2" "the ds4 metadata lists the two local changes, the image cap among them"
 
 # MiMo-V2.6-Flash runs on the same image. The engine admits a release by the source checkpoint it
 # was converted from and checks every part against the release's hashes; the snapshot is pinned here.

@@ -313,5 +313,36 @@
     "sourceRecipe": "Baekpica/ERNIE-5.5-Flash-Preview-VQ-GGUF (third-party 2.6-bit VQ of baidu/ERNIE-5.5-Flash-Preview-FP8) on ds4-dfm-rs at a pinned commit, contained (custom-docker-containers/vllm-node-ds4)",
     "speculativeDecoding": false,
     "notes": "ds4-dfm-rs, not vLLM, behind the ds4-lane wrapper; text only. One request at a time, others wait in order (503 past 16). ~17.5 tok/s, prompts read at ~1150 tok/s (240K tokens in ~3.5 min). reasoning_effort is passed as sent; a request naming none thinks at high, the model default. With thinking on, a required or named tool_choice goes as auto: the engine would put the call in the reasoning. Quality set at 8-way: 117/118 text cases. Soak clean at 235925 prompt tokens, 2-way, default effort (5-7K completion tokens each). A disconnect stops decoding, but a prompt being read is read to the end. Leaves 16-20 GiB of host memory; the drafter is off (it would leave ~3 GB)."
+  },
+  "mimo-v2.6-flash-ds4": {
+    "container": "vllm-mimo-v2.6-flash-ds4",
+    "port": 8000,
+    "maxModelLen": 262144,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "backend": "ds4",
+    "reasoningEffort": "passthrough",
+    "requestTimeoutSeconds": 3600,
+    "lifecycle": "exclusive",
+    "multimodal": true,
+    "sourceRecipe": "Baekpica/MiMo-V2.6-Flash-RL-VQ-GGUF (third-party VQ of XiaomiMiMo/MiMo-V2.6-Flash-RL) on ds4-dfm-rs at a pinned commit, contained (custom-docker-containers/vllm-node-ds4)",
+    "speculativeDecoding": false,
+    "notes": "ds4-dfm-rs, not vLLM, behind the ds4-lane wrapper. Text, PNG or JPEG images and WAV audio as base64 data URLs; the wrapper checks each header first (at most 8192 px a side, 16.8 Mpx; WAV 16-bit PCM or float, 16-48 kHz, up to 290 s; 4 items, 20 MiB a conversation); no video. One request at a time, others wait in order (503 past 16). Two MTP drafts: ~23 tok/s on prose, 29-33 on code and math; prompts read at ~1200 tok/s (107K tokens in 90 s, 236K in ~4.8 min). Thinking is on or off only: reasoning_effort none turns it off, every other level thinks the same; a request naming none thinks. A request without max_tokens runs to the context (the release default stops at 2048). Quality set at 8-way: 114/121 (misses: two instruction-following, two code, two long-context recalls, one hard math cut at its limit). Soak clean at 235880 prompt tokens, 2-way. A disconnect stops decoding, but a prompt being read is read to the end. Leaves 16 GiB of host memory under load; the first image allocates ~6 GiB of media buffers."
+  },
+  "mimo-v2.6-flash-uncensored-ds4": {
+    "container": "vllm-mimo-v2.6-flash-uncensored-ds4",
+    "port": 8000,
+    "maxModelLen": 262144,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "backend": "ds4",
+    "reasoningEffort": "passthrough",
+    "requestTimeoutSeconds": 3600,
+    "lifecycle": "exclusive",
+    "multimodal": true,
+    "sourceRecipe": "Baekpica/MiMo-V2.6-Flash-RL-UNCENSORED-VQ-GGUF (third-party VQ of dealignai/MiMo-V2.6-Flash-RL-UNCENSORED, a fine-tune of XiaomiMiMo/MiMo-V2.6-Flash-RL) on ds4-dfm-rs at a pinned commit, contained (custom-docker-containers/vllm-node-ds4)",
+    "speculativeDecoding": false,
+    "experimental": true,
+    "notes": "As mimo-v2.6-flash-ds4 (same engine, shape, limits and speed), on dealignai's uncensored fine-tune; 15 of its 53 parts differ from RL. Its chat template opens every thinking turn with a steer to answer rather than weigh whether to; with thinking off it does not apply. Quality set at 8-way: 109/121. Weaker than RL at tools and instructions: it missed tool calls (wrote the call as text, or ran out of budget) and once reasoned off-topic over an image and answered nothing. Soak clean at 235834 prompt tokens, 2-way."
   }
 }

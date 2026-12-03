@@ -580,6 +580,34 @@ assert_equals "$(sed -n 's/^ARG ERNIE_RELEASE_SHA256=//p' "$REPO_DIR/$DS4_RECIPE
 assert_equals "$(grep -c -- '^RUN --network=none' "$REPO_DIR/$DS4_RECIPE/Dockerfile")" "3" "the ds4 Dockerfile checks, compiles and tests with no network"
 assert_repo_file_contains "$DS4_RECIPE/Dockerfile" 'cargo vendor --locked' "the ds4 image takes crates exactly as Cargo.lock pins them"
 
+# MiMo-V2.6-Flash runs on the same image. The engine admits a release by the source checkpoint it
+# was converted from and checks every part against the release's hashes; the snapshot is pinned here.
+for _mimo in "mimo-v2.6-flash-ds4 Baekpica--MiMo-V2.6-Flash-RL-VQ-GGUF/snapshots/6bc285f47088db59af9ed028402ac7d20bc4e1b6" \
+             "mimo-v2.6-flash-uncensored-ds4 Baekpica--MiMo-V2.6-Flash-RL-UNCENSORED-VQ-GGUF/snapshots/2b65148d9a95a7768ef2e553823c39149ee18c6b"; do
+    _id="${_mimo%% *}"
+    _json="$(resolve_service_json "$ACTIVE_JSON" "$_id")"
+    _raw="$(jq --arg c "vllm-$_id" '.services[$c]' "$ACTIVE_JSON")"
+    assert_equals "$(jq -r '.image // ""' <<<"$_json")" "${VLLM_TRACK_IMAGE_DS4:-vllm-node-ds4}" "$_id uses the ds4 image"
+    assert_json_value "$_json" '.build.dockerfile // ""' "vllm-node-ds4/Dockerfile" "$_id builds from the repo's ds4 Dockerfile"
+    assert_json_value "$_json" '.command[0]' "ds4-lane" "$_id starts through the wrapper; the engine is never reachable"
+    assert_flag_value "$_json" "--model-path" "/models/models--${_mimo#* }" "$_id serves the pinned snapshot by path"
+    assert_flag_value "$_json" "--served-model-name" "$_id" "$_id keeps the local served model id"
+    assert_flag_value "$_json" "--port" "8000" "$_id listens where the healthcheck and the tools look"
+    assert_flag_value "$_json" "--context-length" "262144" "$_id serves a 262,144-token context (1M would leave about 3 GB free)"
+    assert_flag_value "$_json" "--reasoning-effort" "high" "$_id thinks unless a request turns thinking off"
+    assert_flag_value "$_json" "--draft" "on" "$_id drafts with the release's MTP blocks"
+    assert_flag_value "$_json" "--media" "on" "$_id takes images and audio, checked by the wrapper first"
+    assert_equals "$(jq -r '.command | index("--keep-tool-choice") != null' <<<"$_json")" "true" "$_id sends a forced tool_choice as given (MiMo calls the tool while thinking)"
+    assert_flag_value "$_json" "--mem-floor-gb" "4" "$_id asks the engine to leave 4 GB free"
+    assert_json_value "$_raw" '.read_only' "true" "$_id has a read-only root filesystem"
+    assert_json_value "$_raw" '.tmpfs | sort | join(" ")' "/run/ds4:noexec,nosuid,size=16m,uid=65532,gid=65532,mode=0700 /tmp:noexec,nosuid,size=64m" "$_id writes to two small RAM-backed folders only"
+    assert_json_value "$_raw" '[.volumes[] | select((.read_only // false) != true)] | length' "0" "$_id has no writable mount: no request data can reach the disk"
+    assert_json_value "$_raw" '.oom_score_adj' "1000" "$_id is the first the kernel takes when memory runs out"
+    assert_json_value "$_json" '.security_opt | join(",")' "no-new-privileges:true" "$_id runs under Docker's default seccomp profile"
+    assert_json_value "$_json" '[.environment | keys[] | select(startswith("DS4_") and . != "DS4_LANE_LOGGING")] | length' "0" "$_id sets no engine variable (the wrapper passes none on)"
+    assert_equals "$(jq -r --arg m "$_id" '.[$m] | "\(.backend) \(.lifecycle) \(.multimodal) \(.speculativeDecoding) \(.reasoningEffort) \(.requestTimeoutSeconds)"' "$MODELS_FILE")" "ds4 exclusive true false passthrough 3600" "$_id is declared as an exclusive, multimodal ds4 lane with a one-hour limit"
+done
+
 # Every model lane: no egress, no capabilities, no setuid gain, Hugging Face offline from a
 # read-only ./models.
 UNHARDENED_LANES="$(jq -r '.services | to_entries[]

@@ -9,6 +9,7 @@ include:
   - compose/models-apertus.yml
   - compose/models-llmjp.yml
   - compose/models-ernie.yml
+  - compose/models-mimo.yml
 
 services:
   waker:

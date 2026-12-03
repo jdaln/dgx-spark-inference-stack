@@ -1,0 +1,112 @@
+# Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
+x-model-common: &model-common
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: "all"
+            capabilities: ["gpu"]
+  ulimits:
+    memlock: -1
+    stack: 67108864
+  restart: "no"
+  # No logs in production. While testing, DOCKER_LOG_DRIVER=local keeps rotating logs.
+  logging:
+    driver: ${DOCKER_LOG_DRIVER:-none}
+  # No egress, no capabilities, no setuid gain; weights come from ./models (docs/security.md).
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  networks:
+    - vllm_internal
+
+# MiMo-V2.6-Flash on ds4-dfm-rs, as the ERNIE lane (compose/models-ernie.yml): ds4-lane is the
+# only server the network reaches, the engine runs on loopback, only RAM is writable.
+x-mimo-ds4: &mimo-ds4
+  <<: *model-common
+  profiles: ["models"]
+  image: ${VLLM_TRACK_IMAGE_DS4:-vllm-node-ds4}
+  build:
+    context: ../custom-docker-containers
+    dockerfile: vllm-node-ds4/Dockerfile
+  read_only: true
+  tmpfs:
+    - /tmp:noexec,nosuid,size=64m
+    - /run/ds4:noexec,nosuid,size=16m,uid=65532,gid=65532,mode=0700
+  # The engine maps its weights and sizes itself from free memory; a cgroup limit would evict
+  # them. If the host runs out, the kernel takes this lane first.
+  oom_score_adj: 1000
+  volumes:
+    - ../models:/models:ro
+  environment:
+    HF_HUB_OFFLINE: "1"
+    TRANSFORMERS_OFFLINE: "1"
+    HF_HUB_CACHE: /models
+    VLLM_API_KEY: ${VLLM_API_KEY:-63TestTOKEN0REPLACEME}
+    DS4_LANE_LOGGING: ${VLLM_LOGGING:-0}
+  healthcheck:
+    test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
+    interval: 30s
+    timeout: 5s
+    retries: 5
+    start_period: 1800s
+
+services:
+  vllm-mimo-v2.6-flash-ds4:
+    <<: *mimo-ds4
+    container_name: vllm-mimo-v2.6-flash-ds4
+    command:
+      - ds4-lane
+      # Pinned snapshot, served by path. The engine admits only releases converted from the
+      # source revisions it names, and checks every part against the release's hashes.
+      - --model-path
+      - /models/models--Baekpica--MiMo-V2.6-Flash-RL-VQ-GGUF/snapshots/6bc285f47088db59af9ed028402ac7d20bc4e1b6
+      - --served-model-name
+      - mimo-v2.6-flash-ds4
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --context-length
+      - "${MIMO26_FLASH_DS4_MAX_MODEL_LEN:-262144}"
+      # The template switches thinking on or off only: every effort but none thinks the same.
+      - --reasoning-effort
+      - high
+      # Two MTP drafts; also the serial route, which media share with text. 11 GiB stays free.
+      - --draft
+      - "on"
+      - --mem-floor-gb
+      - "4"
+      - --media
+      - "on"
+      - --keep-tool-choice
+
+  # dealignai's uncensored fine-tune of the same checkpoint; 38 of its 53 parts are RL's.
+  vllm-mimo-v2.6-flash-uncensored-ds4:
+    <<: *mimo-ds4
+    container_name: vllm-mimo-v2.6-flash-uncensored-ds4
+    command:
+      - ds4-lane
+      - --model-path
+      - /models/models--Baekpica--MiMo-V2.6-Flash-RL-UNCENSORED-VQ-GGUF/snapshots/2b65148d9a95a7768ef2e553823c39149ee18c6b
+      - --served-model-name
+      - mimo-v2.6-flash-uncensored-ds4
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --context-length
+      - "${MIMO26_FLASH_DS4_MAX_MODEL_LEN:-262144}"
+      # The template switches thinking on or off only: every effort but none thinks the same.
+      - --reasoning-effort
+      - high
+      # Two MTP drafts; also the serial route, which media share with text. 11 GiB stays free.
+      - --draft
+      - "on"
+      - --mem-floor-gb
+      - "4"
+      - --media
+      - "on"
+      - --keep-tool-choice

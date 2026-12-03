@@ -154,6 +154,40 @@
           }
         },
         {
+          "id": "mimo-v2.6-flash-ds4",
+          "name": "MiMo V2.6 Flash (ds4)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
+          "id": "mimo-v2.6-flash-uncensored-ds4",
+          "name": "MiMo V2.6 Flash Uncensored (ds4)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
           "id": "lfm2.5-1.2b",
           "name": "LFM2.5 1.2B Instruct",
           "reasoning": false,

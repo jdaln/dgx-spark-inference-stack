@@ -66,7 +66,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Модели по умолчанию `qwen3.8-27b-nvfp4-dflash2` и служебной модели нужен
 `vllm-node-dflash2`; моделям Gemma и `qwen3.8-flash-next-nvfp4` нужен `vllm-node-b12x`;
-модели `glm-5.3-flash-maya-s` нужен `vllm-node-maya`, модели `ernie-5.5-flash-ds4` нужен `vllm-node-ds4`. Эти сборки описаны в
+модели `glm-5.3-flash-maya-s` нужен `vllm-node-maya`, моделям `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` и `mimo-v2.6-flash-uncensored-ds4` нужен `vllm-node-ds4`. Эти сборки описаны в
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Скачать веса
@@ -125,7 +125,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | быстрая, меньше | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | служебная, остаётся загруженной | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) перечисляет все 23 модели и их ограничения.
+[docs/models.md](docs/models.md) перечисляет все 25 модели и их ограничения.
 
 ## Документация
 
@@ -158,7 +158,7 @@ Renovate раз в месяц обновляет дайджесты базовы
   собирается образ B12X, и чекпоинт `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: черновые модели DFlash для моделей Qwen3.8 27B и Gemma 4.
 - **[Project Maya](https://github.com/mw00/project-maya)**: движок и веса Maya-S, на которых GLM-5.3-Flash работает на одном Spark.
-- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): движок, на котором векторно квантованная ERNIE-5.5-Flash-Preview работает на одном Spark, и эти веса.
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): движок, на котором векторно квантованная ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash работает на одном Spark, и эти веса.
 
 ## Лицензия
 

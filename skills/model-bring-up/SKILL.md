@@ -159,7 +159,7 @@ differs from the sequence above:
 `ernie-5.5-flash-ds4` runs ds4-dfm-rs unpatched behind a wrapper (`backend: ds4`). The same
 differences, and:
 
-- Vet an untrusted engine before building it: read the source in a clone under `tmp/`, check
+- Vet a new engine before building it: read the source in a clone under `tmp/`, check
   its lock file against RustSec, diff vendored code against upstream, and record what the
   container must neutralise. Then build with `RUN --network=none` past the pinned fetch.
 - Probe the raw engine in a throwaway container (`--network none --read-only --cap-drop
@@ -168,7 +168,18 @@ differences, and:
   fixes what the probe found (`custom-docker-containers/vllm-node-ds4/ds4_lane.py`).
 - The engine maps its weights, so a cgroup limit would count them: `validate-lane.sh` starts a
   ds4 lane without `--mem-limit`; the engine itself refuses to start short of memory.
-- Step 11's regression is `bash tools/test-ds4-lane.sh --token-budget`.
+- Step 11's regression is `bash tools/test-ds4-lane.sh --token-budget <model-id>`.
+- Send the raw engine the same long prompt twice: it answers an exact repeat from its live
+  context whatever `--prefix-reuse` says. The wrapper's clearing prompt covers it;
+  `test-ds4-lane.sh` checks that a resend is read again.
+- Read the release's `generation_config.json`: the engine's default `max_tokens` is its
+  `max_new_tokens` (MiMo: 2,048). The wrapper sends the context when a request names none.
+- Plan memory with `ds4-server --check-config` before a first start, in the mode the lane will
+  run: the default route prices a second full context for media; the wrapper runs the serial one.
+- A multimodal release: read the engine's media decode path, then have the wrapper check every
+  header against limits the engine does not enforce (`--media on`, `check_image`, `check_wav`).
+- Read what the model's template does with each effort level: MiMo's switches thinking on or
+  off only, so every level but `none` thinks the same.
 - Test tool calls with `tool_choice: "required"` and thinking on: an engine that forces the
   call marker at the start of the answer may put the call in the reasoning.
 

@@ -93,6 +93,24 @@
             "output": 32768
           }
         },
+        "mimo-v2.6-flash-ds4": {
+          "name": "MiMo V2.6 Flash (ds4)",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        },
+        "mimo-v2.6-flash-uncensored-ds4": {
+          "name": "MiMo V2.6 Flash Uncensored (ds4)",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        },
         "qwen3.8-27b-nvfp4-dflash2": {
           "name": "Qwen 3.8 27B NVFP4 DFlash2",
           "reasoning": true,

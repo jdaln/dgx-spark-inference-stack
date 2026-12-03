@@ -68,7 +68,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Le modèle par défaut `qwen3.8-27b-nvfp4-dflash2` et l'utilitaire demandent
 `vllm-node-dflash2` ; les modèles Gemma et `qwen3.8-flash-next-nvfp4` demandent
-`vllm-node-b12x` ; `glm-5.3-flash-maya-s` demande `vllm-node-maya` ; `ernie-5.5-flash-ds4` demande `vllm-node-ds4`. Ces constructions sont
+`vllm-node-b12x` ; `glm-5.3-flash-maya-s` demande `vllm-node-maya` ; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` et `mimo-v2.6-flash-uncensored-ds4` demandent `vllm-node-ds4`. Ces constructions sont
 décrites dans [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Télécharger les poids
@@ -127,7 +127,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | rapide, plus petit | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | utilitaire, reste chargé | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) liste les 23 modèles et leurs limites.
+[docs/models.md](docs/models.md) liste les 25 modèles et leurs limites.
 
 ## Documentation
 
@@ -161,7 +161,7 @@ Dashboard.
   desquels l'image B12X est construite, et le checkpoint `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)** : les modèles brouillons DFlash des modèles Qwen3.8 27B et Gemma 4.
 - **[Project Maya](https://github.com/mw00/project-maya)** : le moteur et les poids Maya-S qui font tourner GLM-5.3-Flash sur un seul Spark.
-- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica) : le moteur qui fait tourner un ERNIE-5.5-Flash-Preview quantifié vectoriellement sur un seul Spark, et ces poids.
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica) : le moteur qui fait tourner un ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash quantifié vectoriellement sur un seul Spark, et ces poids.
 
 ## Licence
 

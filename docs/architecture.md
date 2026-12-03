@@ -7,7 +7,7 @@ Components, endpoints, request flow and model lifecycle.
 | API gateway (nginx) | 8009 | Single entry point. Routes `/v1/` traffic to the validator. |
 | Request validator | 18081 | Checks the key, reads `model`, normalizes the request, asks the waker for the model, proxies to it. |
 | Waker | 18080 | Starts and stops model containers, tracks health and idle time, allows one main model at a time. |
-| Model containers | 8000 | vLLM, one model each, Compose profile `models`. The two GLM lanes run Project Maya, the ERNIE lane ds4-dfm-rs. |
+| Model containers | 8000 | vLLM, one model each, Compose profile `models`. The two GLM lanes run Project Maya, the ERNIE and MiMo lanes ds4-dfm-rs. |
 
 The first three run all the time. Model containers start and stop on demand.
 

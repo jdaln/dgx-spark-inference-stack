@@ -65,7 +65,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Mô hình mặc định `qwen3.8-27b-nvfp4-dflash2` và mô hình tiện ích cần `vllm-node-dflash2`;
 các mô hình Gemma và `qwen3.8-flash-next-nvfp4` cần `vllm-node-b12x`;
-`glm-5.3-flash-maya-s` cần `vllm-node-maya`; `ernie-5.5-flash-ds4` cần `vllm-node-ds4`. Cách build các image này nằm trong
+`glm-5.3-flash-maya-s` cần `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` và `mimo-v2.6-flash-uncensored-ds4` cần `vllm-node-ds4`. Cách build các image này nằm trong
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Tải trọng số
@@ -124,7 +124,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | nhanh, nhỏ hơn | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | tiện ích, luôn được nạp | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) liệt kê cả 23 mô hình và giới hạn của chúng.
+[docs/models.md](docs/models.md) liệt kê cả 25 mô hình và giới hạn của chúng.
 
 ## Tài liệu
 
@@ -157,7 +157,7 @@ nhận bản cập nhật sớm hơn, hãy duyệt nó trong issue Renovate Depe
   B12X được build từ đó, cùng checkpoint `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: các mô hình nháp DFlash cho các mô hình Qwen3.8 27B và Gemma 4.
 - **[Project Maya](https://github.com/mw00/project-maya)**: engine và bộ trọng số Maya-S chạy GLM-5.3-Flash trên một máy Spark.
-- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): engine chạy ERNIE-5.5-Flash-Preview lượng tử hóa vector trên một máy Spark, và bộ trọng số đó.
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): engine chạy ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash lượng tử hóa vector trên một máy Spark, và bộ trọng số đó.
 
 ## Giấy phép
 

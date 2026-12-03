@@ -63,7 +63,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 The default model `qwen3.8-27b-nvfp4-dflash2` and the utility helper need
 `vllm-node-dflash2`; the Gemma models and `qwen3.8-flash-next-nvfp4` need `vllm-node-b12x`;
-`glm-5.3-flash-maya-s` needs `vllm-node-maya`; `ernie-5.5-flash-ds4` needs `vllm-node-ds4`. These builds are in
+`glm-5.3-flash-maya-s` needs `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` and `mimo-v2.6-flash-uncensored-ds4` need `vllm-node-ds4`. These builds are in
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Download the weights
@@ -122,7 +122,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | `gpt-oss-20b` | fast, smaller | 131072 | `vllm-node-mxfp4` |
 | `lfm2.5-1.2b` | utility helper, stays loaded | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) lists all 23 models and their limits.
+[docs/models.md](docs/models.md) lists all 25 models and their limits.
 
 ## Documentation
 
@@ -158,7 +158,7 @@ earlier, approve it in the Renovate Dependency Dashboard issue.
   and Gemma 4 models.
 - **[Project Maya](https://github.com/mw00/project-maya)**: the engine and the Maya-S weights
   that run GLM-5.3-Flash on one Spark.
-- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): the engine that runs a vector-quantized ERNIE-5.5-Flash-Preview on one Spark, and those weights.
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): the engine that runs a vector-quantized ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash on one Spark, and those weights.
 
 ## License
 

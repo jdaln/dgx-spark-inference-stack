@@ -3,8 +3,8 @@
 # ds4-dfm-rs's server for one hardened lane on a DGX Spark (aarch64, GB10, sm_121).
 # Build context: custom-docker-containers/. README.md has the command.
 #
-# Upstream is not trusted. Pinned inputs are fetched first: the source by commit, the crates
-# by the checksums in its Cargo.lock. Every step that runs upstream code or builds from it has
+# Pinned inputs are fetched first: the source by commit, the crates by the checksums in its
+# Cargo.lock. Every step that runs upstream code or builds from it has
 # no network (RUN --network=none). The image is built only if the gates at the end pass.
 
 ARG CUDA_DEVEL_IMAGE=nvidia/cuda:13.0.2-devel-ubuntu24.04@sha256:5dc1bca23d05bd37b011be68ec470c03b403a5da07ec3a86e41af9470e9d0cc6

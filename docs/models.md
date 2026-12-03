@@ -14,6 +14,8 @@ Model containers run offline. Download a model's weights before its first reques
 | `glm-5.3-flash-maya-s` | Maya | 131072 | | exclusive | GLM-5.3-Flash, 320B, in 2-bit weights. Not vLLM. ~16 tok/s. |
 | `glm-5.3-flash-maya-s-ablated` | Maya | 131072 | | exclusive | The lane above with the model's refusal direction removed. |
 | `ernie-5.5-flash-ds4` | ds4 | 262144 | | exclusive | ERNIE-5.5-Flash-Preview, 280B, in 2.6-bit weights. Not vLLM. One request at a time. ~17 tok/s. |
+| `mimo-v2.6-flash-ds4` | ds4 | 262144 | yes, audio | exclusive | MiMo-V2.6-Flash RL, vector-quantized. Not vLLM. One request at a time. 23-33 tok/s. |
+| `mimo-v2.6-flash-uncensored-ds4` | ds4 | 262144 | yes, audio | exclusive | The lane above on an uncensored fine-tune. Experimental. |
 | `gemma4-26b-a4b` | B12X | 262144 | yes | | Multilingual. ~76 tok/s. |
 | `gemma4-31b` | B12X | 180224 | yes | exclusive | Dense 31B. ~24 tok/s. |
 | `gpt-oss-20b` | MXFP4 | 131072 | | | Fast, smaller. |
@@ -138,6 +140,38 @@ ERNIE-5.5-Flash-Preview (280B parameters, 14B active) does not fit this host und
 - A response that does not stream may take 3600 s (`requestTimeoutSeconds`).
 - The lane holds about 101 GiB and leaves 16 to 20 GiB of host memory. Loading takes about
   50 s; the engine checks the sha256 of every weight file at each start.
+
+### MiMo-V2.6-Flash lanes
+
+`mimo-v2.6-flash-ds4` serves Xiaomi's MiMo-V2.6-Flash RL checkpoint in a vector-quantized
+release (`Baekpica/MiMo-V2.6-Flash-RL-VQ-GGUF`, 98.5 GB) on the same engine and wrapper as
+the ERNIE lane. `mimo-v2.6-flash-uncensored-ds4` serves dealignai's uncensored fine-tune of
+it (`Baekpica/MiMo-V2.6-Flash-RL-UNCENSORED-VQ-GGUF`; 38 of its 53 weight files are RL's
+and are stored once). It stays experimental: see its limits below.
+
+- Text, images and audio. Images are PNG or JPEG and audio is WAV, both as base64 data URLs
+  in user messages; the wrapper reads each header before the engine decodes it and refuses
+  the rest with a 400: images up to 8192 px a side and 16.8 megapixels, WAV 16-bit PCM or
+  32-bit float at 16 to 48 kHz and up to 290 s, at most 4 items and 20 MiB a conversation.
+  No video, no URLs.
+- One request at a time; others wait in order, and past 16 waiting a request is a 503.
+- Two MTP drafts: about 23 tok/s on prose, 29 to 33 on code and math. Reads prompts at about
+  1,200 tok/s: 107K tokens in 90 s, 236K in about 5 minutes.
+- On the benchmark's quality set at 8 concurrent RL passed 114 of 121 cases; its misses were
+  two instruction-following, two code, two long-context recalls and one hard math cut at its
+  limit. The uncensored lane passed 109 and missed tool calls: it wrote one as text, ran out
+  of budget on another, and once reasoned off-topic over an image and answered nothing. Its
+  chat template opens every thinking turn with a steer to answer rather than weigh whether to.
+  Both context soaks at 236K prompt tokens answered in full.
+- Thinking is on or off only; the model has no effort levels. `reasoning_effort: none`,
+  `enable_thinking: false` or `chat_template_kwargs.enable_thinking: false` turn it off; every
+  other level thinks the same, and so does a request that names none.
+- `tool_choice` `required` or named is sent as given: the model calls the tool while thinking.
+- Without `max_tokens` an answer may run to the end of the window (the release's own default
+  would stop it at 2,048 tokens).
+- The lane leaves about 16 GiB of host memory under load; the first image allocates about
+  6 GiB of media buffers. 1M context would leave about 3 GiB, so it serves 262K. Loading takes
+  under a minute.
 
 ### Gemma 4 models
 

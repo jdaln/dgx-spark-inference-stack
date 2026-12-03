@@ -96,8 +96,10 @@ bash tools/reload-control-plane.sh --stop-stale-utility
 GPU memory share, batch sizes, sequence limits and parser flags live in each model's
 service under `compose/`. Main lanes take 0.50 to 0.80 of memory, the utility lane 0.06.
 A non-exclusive main lane must leave room for the utility lane. The Maya lane has no share:
-it leaves `--ram-headroom-gb` free (18, `GLM53_FLASH_MAYA_S_RAM_HEADROOM_GB`). Neither has
-the ERNIE lane: its engine leaves `--mem-floor-gb` free (4) and takes the rest it needs.
+it leaves `--ram-headroom-gb` free (18, `GLM53_FLASH_MAYA_S_RAM_HEADROOM_GB`). Neither have
+the ERNIE and MiMo lanes: their engine leaves `--mem-floor-gb` free (4) and takes the rest it
+needs. `MIMO26_FLASH_DS4_MAX_MODEL_LEN` sets the MiMo lanes' context (262144); 1M would leave
+about 3 GiB.
 
 ## Networks
 

@@ -39,7 +39,7 @@ docker run --rm --network none -v "$PWD":/workspace:ro -w /workspace/custom-dock
   python:3.12-slim python -B -m unittest test_maya_lane 2>&1 | tee tmp/checks/maya-lane-tests.log   # the Maya lane's entrypoint
 docker run --rm --network none -v "$PWD":/workspace:ro -w /workspace/custom-docker-containers/vllm-node-ds4 \
   python:3.12-slim sh -c 'python -I -m unittest discover -s tests && python -I tests/selftest.py ds4_lane.py tests/fake_ds4.py' \
-  2>&1 | tee tmp/checks/ds4-lane-tests.log                                # the ERNIE lane's wrapper, before a fake engine
+  2>&1 | tee tmp/checks/ds4-lane-tests.log                                # the ds4 lanes' wrapper, before a fake engine
 ```
 
 `validate-stack.sh` also runs `check-models.sh` and the soak bundle check.
@@ -51,7 +51,7 @@ docker compose build waker request-validator && bash tools/reload-control-plane.
 bash tools/smoke-errors.sh 2>&1 | tee tmp/checks/smoke-errors.log      # error envelope; starts no model
 bash tools/test-lane.sh <model-id>                                      # summary in tmp/test-lane/summary-<time>.txt
 bash tools/test-maya-lane.sh                                            # the Maya lane: privacy, containment, prompt speed; tmp/test-maya-lane/
-bash tools/test-ds4-lane.sh [--token-budget]                            # the ERNIE lane: privacy, containment, routes, queue; tmp/test-ds4-lane/
+bash tools/test-ds4-lane.sh [--token-budget] [<model-id>]               # a ds4 lane: privacy, containment, routes, media, queue, resend; tmp/test-ds4-lane/
 bash tools/test-corun.sh <model-a> <model-b>                            # two coRunShare lanes up together; tmp/test-corun/
 bash tools/smoke-gateway.sh 2>&1 | tee tmp/checks/smoke-gateway.log    # shared matrix; needs the GPU free
 ```

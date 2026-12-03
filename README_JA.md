@@ -115,13 +115,17 @@ bash tools/test-lane.sh gpt-oss-20b
 
 ## モデル
 
-| モデル | 役割 | コンテキスト | イメージ |
-|---|---|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | デフォルト、思考オン | 262144 | `vllm-node-dflash2` |
-| `qwen3.8-flash-next-nvfp4` | 最も難しい質問、GPU を単独で使用 | 262144 | `vllm-node-b12x` |
-| `gemma4-26b-a4b` | 多言語チャット、画像 | 262144 | `vllm-node-b12x` |
-| `gpt-oss-20b` | 高速、小型 | 131072 | `vllm-node-mxfp4` |
-| `lfm2.5-1.2b` | ユーティリティ、常駐 | 32768 | `vllm-node-dflash2` |
+| モデル | 役割 | 品質 | コンテキスト | イメージ |
+|---|---|---:|---:|---|
+| `qwen3.8-27b-nvfp4-dflash2` | デフォルト、思考オン、画像と動画、約 30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-flash-next-nvfp4` | 最も難しい質問、約 49 tok/s、GPU を単独で使用 | 1.00 | 262144 | `vllm-node-b12x` |
+| `ernie-5.5-flash-ds4` | 280B、テキスト、約 17 tok/s、1 リクエストずつ | 0.99 | 262144 | `vllm-node-ds4` |
+| `gemma4-26b-a4b` | 多言語チャット、画像と動画、約 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
+| `inkling-2-mini` | 思考は常にオン、画像、約 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `mimo-v2.6-flash-ds4` | 画像と音声、23-33 tok/s、1 リクエストずつ | 0.94 | 262144 | `vllm-node-ds4` |
+| `lfm2.5-1.2b` | ユーティリティ、常駐 |  | 32768 | `vllm-node-dflash2` |
+
+品質: 8 並列リクエストでベンチマークの品質セットを通過した割合。
 
 [docs/models.md](docs/models.md) に全 25 モデルとその制限があります。
 

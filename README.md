@@ -114,13 +114,17 @@ bash tools/test-lane.sh gpt-oss-20b
 
 ## Models
 
-| Model | Role | Context | Image |
-|---|---|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | default, thinking on | 262144 | `vllm-node-dflash2` |
-| `qwen3.8-flash-next-nvfp4` | hardest questions, takes the GPU alone | 262144 | `vllm-node-b12x` |
-| `gemma4-26b-a4b` | multilingual chat, images | 262144 | `vllm-node-b12x` |
-| `gpt-oss-20b` | fast, smaller | 131072 | `vllm-node-mxfp4` |
-| `lfm2.5-1.2b` | utility helper, stays loaded | 32768 | `vllm-node-dflash2` |
+| Model | Role | Quality | Context | Image |
+|---|---|---:|---:|---|
+| `qwen3.8-27b-nvfp4-dflash2` | default, thinking on, images and video, ~30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-flash-next-nvfp4` | hardest questions, ~49 tok/s, takes the GPU alone | 1.00 | 262144 | `vllm-node-b12x` |
+| `ernie-5.5-flash-ds4` | 280B, text, ~17 tok/s, one request at a time | 0.99 | 262144 | `vllm-node-ds4` |
+| `gemma4-26b-a4b` | multilingual chat, images and video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
+| `inkling-2-mini` | thinking always on, images, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `mimo-v2.6-flash-ds4` | images and audio, 23-33 tok/s, one request at a time | 0.94 | 262144 | `vllm-node-ds4` |
+| `lfm2.5-1.2b` | utility helper, stays loaded |  | 32768 | `vllm-node-dflash2` |
+
+Quality: the share of the benchmark's quality set passed at 8 concurrent requests.
 
 [docs/models.md](docs/models.md) lists all 25 models and their limits.
 

@@ -119,13 +119,17 @@ bash tools/test-lane.sh gpt-oss-20b
 
 ## Modèles
 
-| Modèle | Rôle | Contexte | Image |
-|---|---|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | par défaut, raisonnement actif | 262144 | `vllm-node-dflash2` |
-| `qwen3.8-flash-next-nvfp4` | questions les plus difficiles, occupe seul le GPU | 262144 | `vllm-node-b12x` |
-| `gemma4-26b-a4b` | chat multilingue, images | 262144 | `vllm-node-b12x` |
-| `gpt-oss-20b` | rapide, plus petit | 131072 | `vllm-node-mxfp4` |
-| `lfm2.5-1.2b` | utilitaire, reste chargé | 32768 | `vllm-node-dflash2` |
+| Modèle | Rôle | Qualité | Contexte | Image |
+|---|---|---:|---:|---|
+| `qwen3.8-27b-nvfp4-dflash2` | par défaut, réflexion activée, images et vidéo, ~30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-flash-next-nvfp4` | questions les plus difficiles, ~49 tok/s, occupe le GPU seul | 1.00 | 262144 | `vllm-node-b12x` |
+| `ernie-5.5-flash-ds4` | 280B, texte, ~17 tok/s, une requête à la fois | 0.99 | 262144 | `vllm-node-ds4` |
+| `gemma4-26b-a4b` | chat multilingue, images et vidéo, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
+| `inkling-2-mini` | réflexion toujours activée, images, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `mimo-v2.6-flash-ds4` | images et audio, 23-33 tok/s, une requête à la fois | 0.94 | 262144 | `vllm-node-ds4` |
+| `lfm2.5-1.2b` | modèle utilitaire, reste chargé |  | 32768 | `vllm-node-dflash2` |
+
+Qualité : la part du jeu de qualité du benchmark réussie à 8 requêtes simultanées.
 
 [docs/models.md](docs/models.md) liste les 25 modèles et leurs limites.
 

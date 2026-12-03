@@ -115,13 +115,17 @@ bash tools/test-lane.sh gpt-oss-20b
 
 ## 모델
 
-| 모델 | 역할 | 컨텍스트 | 이미지 |
-|---|---|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | 기본, 사고 켜짐 | 262144 | `vllm-node-dflash2` |
-| `qwen3.8-flash-next-nvfp4` | 가장 어려운 질문, GPU를 혼자 사용 | 262144 | `vllm-node-b12x` |
-| `gemma4-26b-a4b` | 다국어 대화, 이미지 | 262144 | `vllm-node-b12x` |
-| `gpt-oss-20b` | 빠름, 작음 | 131072 | `vllm-node-mxfp4` |
-| `lfm2.5-1.2b` | 유틸리티, 상주 | 32768 | `vllm-node-dflash2` |
+| 모델 | 역할 | 품질 | 컨텍스트 | 이미지 |
+|---|---|---:|---:|---|
+| `qwen3.8-27b-nvfp4-dflash2` | 기본, 사고 켜짐, 이미지와 동영상, 약 30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-flash-next-nvfp4` | 가장 어려운 질문, 약 49 tok/s, GPU를 단독 사용 | 1.00 | 262144 | `vllm-node-b12x` |
+| `ernie-5.5-flash-ds4` | 280B, 텍스트, 약 17 tok/s, 한 번에 요청 하나 | 0.99 | 262144 | `vllm-node-ds4` |
+| `gemma4-26b-a4b` | 다국어 채팅, 이미지와 동영상, 약 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
+| `inkling-2-mini` | 사고 항상 켜짐, 이미지, 약 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `mimo-v2.6-flash-ds4` | 이미지와 오디오, 23-33 tok/s, 한 번에 요청 하나 | 0.94 | 262144 | `vllm-node-ds4` |
+| `lfm2.5-1.2b` | 유틸리티, 상주 |  | 32768 | `vllm-node-dflash2` |
+
+품질: 동시 요청 8개에서 벤치마크 품질 세트를 통과한 비율.
 
 [docs/models.md](docs/models.md)에 25개 모델 전체와 한계가 있습니다.
 

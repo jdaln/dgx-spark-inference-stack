@@ -111,13 +111,17 @@ bash tools/test-lane.sh gpt-oss-20b
 
 ## 模型
 
-| 模型 | 角色 | 上下文 | 映像 |
-|---|---|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | 預設，開啟思考 | 262144 | `vllm-node-dflash2` |
-| `qwen3.8-flash-next-nvfp4` | 最難的問題，獨佔 GPU | 262144 | `vllm-node-b12x` |
-| `gemma4-26b-a4b` | 多語言對話，影像 | 262144 | `vllm-node-b12x` |
-| `gpt-oss-20b` | 快速，較小 | 131072 | `vllm-node-mxfp4` |
-| `lfm2.5-1.2b` | 輔助模型，常駐 | 32768 | `vllm-node-dflash2` |
+| 模型 | 角色 | 品質 | 上下文 | 映像 |
+|---|---|---:|---:|---|
+| `qwen3.8-27b-nvfp4-dflash2` | 預設，開啟思考，影像與影片，約 30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-flash-next-nvfp4` | 最難的問題，約 49 tok/s，獨占 GPU | 1.00 | 262144 | `vllm-node-b12x` |
+| `ernie-5.5-flash-ds4` | 280B，文字，約 17 tok/s，一次一個請求 | 0.99 | 262144 | `vllm-node-ds4` |
+| `gemma4-26b-a4b` | 多語言對話，影像與影片，約 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
+| `inkling-2-mini` | 思考始終開啟，影像，約 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `mimo-v2.6-flash-ds4` | 影像與音訊，23-33 tok/s，一次一個請求 | 0.94 | 262144 | `vllm-node-ds4` |
+| `lfm2.5-1.2b` | 輔助模型，常駐 |  | 32768 | `vllm-node-dflash2` |
+
+品質：在 8 個並行請求下通過基準品質集的比例。
 
 [docs/models.md](docs/models.md) 列出全部 25 個模型及其限制。
 

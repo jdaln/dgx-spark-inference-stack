@@ -116,13 +116,17 @@ bash tools/test-lane.sh gpt-oss-20b
 
 ## Mô hình
 
-| Mô hình | Vai trò | Ngữ cảnh | Image |
-|---|---|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | mặc định, bật suy luận | 262144 | `vllm-node-dflash2` |
-| `qwen3.8-flash-next-nvfp4` | câu hỏi khó nhất, dùng GPU một mình | 262144 | `vllm-node-b12x` |
-| `gemma4-26b-a4b` | trò chuyện đa ngôn ngữ, hình ảnh | 262144 | `vllm-node-b12x` |
-| `gpt-oss-20b` | nhanh, nhỏ hơn | 131072 | `vllm-node-mxfp4` |
-| `lfm2.5-1.2b` | tiện ích, luôn được nạp | 32768 | `vllm-node-dflash2` |
+| Mô hình | Vai trò | Chất lượng | Ngữ cảnh | Image |
+|---|---|---:|---:|---|
+| `qwen3.8-27b-nvfp4-dflash2` | mặc định, bật suy luận, ảnh và video, ~30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-flash-next-nvfp4` | câu hỏi khó nhất, ~49 tok/s, dùng GPU một mình | 1.00 | 262144 | `vllm-node-b12x` |
+| `ernie-5.5-flash-ds4` | 280B, văn bản, ~17 tok/s, mỗi lần một yêu cầu | 0.99 | 262144 | `vllm-node-ds4` |
+| `gemma4-26b-a4b` | trò chuyện đa ngôn ngữ, ảnh và video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
+| `inkling-2-mini` | luôn bật suy luận, ảnh, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `mimo-v2.6-flash-ds4` | ảnh và âm thanh, 23-33 tok/s, mỗi lần một yêu cầu | 0.94 | 262144 | `vllm-node-ds4` |
+| `lfm2.5-1.2b` | mô hình tiện ích, luôn được nạp |  | 32768 | `vllm-node-dflash2` |
+
+Chất lượng: tỉ lệ bộ chất lượng của benchmark vượt qua với 8 yêu cầu đồng thời.
 
 [docs/models.md](docs/models.md) liệt kê cả 25 mô hình và giới hạn của chúng.
 

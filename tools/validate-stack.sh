@@ -687,6 +687,11 @@ VLLM_LANES_LOGGING="$(jq -r '.services | to_entries[]
 assert_equals "${VLLM_LANES_LOGGING% }" "" "every vLLM lane turns off access, stats and request logs and the engine log config"
 assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.STATS_FILE // ""' "" "the waker records no GPU stats file by default"
 assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.VERBOSE' "0" "the waker logs no requests by default"
+assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.ADMIN_API_KEY // ""' "${ADMIN_API_KEY:-}" "the admin API is off unless ADMIN_API_KEY is set"
+assert_repo_file_contains "gateway.conf" '^\s*location ~ \^/admin/\(status\|stop\|release\)\$ \{' "the gateway forwards three admin routes and no other waker route"
+assert_repo_file_contains "gateway.conf" '^limit_req_zone \$binary_remote_addr zone=admin:' "the gateway rate-limits the admin API"
+assert_equals "$(awk '/location ~ \^\/admin\//,/^  }/' "$REPO_DIR/gateway.conf" | grep -c 'Access-Control')" "0" "the admin routes send no CORS headers"
+assert_repo_file_contains "waker/Dockerfile" 'waker/admin\.js' "the waker image carries admin.js"
 assert_json_value "$(jq -c '.services["request-validator"]' "$PROD_JSON")" '.environment.VERBOSE' "0" "the validator logs no requests by default"
 assert_repo_file_contains "gateway.conf" '^access_log off;' "nginx keeps no access log"
 LANES_DISK_TMP="$(jq -r '.services | to_entries[] | select(.key | startswith("vllm-"))

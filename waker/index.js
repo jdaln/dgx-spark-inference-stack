@@ -20,6 +20,7 @@ import {
 import { startMonitoring, getModelStats, getAllStats } from "./gpu-monitor.js";
 import { missingWeights } from "./weights.js";
 import { expireLaneCaches } from "./caches.js";
+import { AdminError, createAdminAuth, createHolds, parseAdminRequest } from "./admin.js";
 
 // -------- config --------
 const PORT = Number(process.env.PORT || 18080);
@@ -292,6 +293,31 @@ const healthyOnce = new Set();
 // The utility is started once at boot and again only after the waker stopped it for an
 // exclusive lane, so a manual `docker stop` sticks and a crashing utility is not restarted forever.
 let utilityRestartPending = Boolean(UTILITY_CONTAINER);
+// Requests open on each lane, as the validator reports them (/inflight). Reset when a lane is
+// not running, so a validator restart cannot leave a count behind.
+const inflight = new Map();
+// The admin API (admin.js): off unless ADMIN_API_KEY is set. Holds keep models off the GPU.
+const ADMIN = createAdminAuth(process.env.ADMIN_API_KEY);
+const HOLDS = createHolds({ now });
+const ADMIN_MODELS = MODELS_CONFIG.entries.filter((e) => e.lifecycle !== "utility").map((e) => e.model);
+let adminBusy = false;
+let lastAdminAction = null;
+if (process.env.ADMIN_API_KEY && !ADMIN.enabled) {
+  warn("[waker] ADMIN_API_KEY is shorter than 32 characters: the admin API stays off");
+}
+
+function heldError(modelKey) {
+  const retryAfterSec = HOLDS.retryAfter(modelKey);
+  if (retryAfterSec === null) return null;
+  return new WakerHttpError({
+    statusCode: 503,
+    message: `Model '${modelKey}' is held off the GPU by an administrator. Retry in ${retryAfterSec} s.`,
+    type: "service_unavailable_error",
+    param: "model",
+    code: "model_held",
+    headers: { "Retry-After": String(retryAfterSec) }
+  });
+}
 
 // -------- busy helper --------
 class WakerHttpError extends Error {
@@ -577,6 +603,10 @@ async function prepareModelLocked(modelKey) {
   const name = entry.container || resolveContainerName(modelKey);
   log(`[waker] ensure request for model key: ${modelKey} -> container: ${name}`);
 
+  // Held by the admin API: draining, stopped, or kept off until the hold ends.
+  const held = heldError(entry.model || modelKey);
+  if (held) throw held;
+
   // Missing weights can only fail: report them before the busy checks and before stopping anything.
   if (fs.existsSync(MODELS_DIR)) {
     let insp = null;
@@ -824,6 +854,12 @@ async function checkModel(modelKey) {
   const name = entry.container || resolveContainerName(modelKey);
   log(`[waker] check request for model key: ${modelKey} -> container: ${name}`);
 
+  const held = heldError(entry.model || modelKey);
+  if (held) {
+    return { status: "error", statusCode: 503, message: held.message, type: held.type, param: held.param,
+      code: held.code, headers: held.headers };
+  }
+
   let blockers;
   try {
     blockers = await getBlockingManaged(name);
@@ -934,6 +970,10 @@ async function tick() {
       }
     }
 
+    for (const name of inflight.keys()) {
+      if (!running.has(name)) inflight.delete(name);
+    }
+
     for (const name of managed) {
       let insp;
       try { insp = await inspectContainer(name); }
@@ -991,6 +1031,97 @@ async function tick() {
     }
   } finally {
     ticking = false;
+  }
+}
+
+// -------- admin: drain, stop, hold --------
+// New requests to the models are refused at once (the hold); requests already open may finish
+// for drainMs; then their lanes stop, and the hold runs holdMs from there.
+async function adminStop({ models, drainMs, holdMs }) {
+  HOLDS.drain(models, drainMs, holdMs);
+  const containers = [...new Set(models.map((m) => MODELS_CONFIG.byModel[m]?.container).filter(Boolean))];
+  const deadline = now() + drainMs;
+  const open = () => containers.reduce((sum, c) => sum + (inflight.get(c) || 0), 0);
+  while (open() > 0 && now() < deadline) await sleep(500);
+  const cut = open();
+
+  const stopped = [];
+  try {
+    // Lanes running now, including any that started while draining.
+    let running;
+    try {
+      running = new Set((await listContainers(false)).flatMap((c) => (c.Names || []).map((n) => n.replace(/^\//, ""))));
+    } catch {
+      throw dockerUnavailableError("stop lanes");
+    }
+    for (const name of containers) {
+      if (!running.has(name) && !starting.has(name)) continue;
+      log(`[waker] admin: stopping ${name}`);
+      await stopContainer(name, DOCKER_STOP_TIMEOUT_SECONDS);
+      lastStopMs.set(name, now());
+      inflight.delete(name);
+      stopped.push(MODELS_CONFIG.byContainer[name] || name);
+    }
+  } finally {
+    // The hold runs from here even when a stop failed: it must never outlive holdMs.
+    HOLDS.start(models);
+  }
+  return { stopped, requestsCut: cut, held: HOLDS.list() };
+}
+
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > limit) {
+        reject(new AdminError(413, "The admin request is too large.", "invalid_admin_request"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+async function handleAdmin(req, res, pathname) {
+  ADMIN.check(req.headers.authorization);
+  if (req.method === "GET" && pathname === "/admin/status") {
+    let lanes = [];
+    try { lanes = await getRunningManagedSummaries(); } catch { /* status degrades without Docker */ }
+    return json(res, 200, {
+      running: lanes.map((l) => ({ model: MODELS_CONFIG.byContainer[l.name] || l.name, uptimeSec: l.uptimeSec,
+        idleSec: l.idleSec, openRequests: inflight.get(l.name) || 0 })),
+      held: HOLDS.list(),
+      busy: adminBusy,
+      lastAction: lastAdminAction
+    });
+  }
+  if (req.method !== "POST" || !["/admin/stop", "/admin/release"].includes(pathname)) {
+    throw new AdminError(404, "Not an admin route.", "route_not_found");
+  }
+  if (!/^application\/json\b/i.test(req.headers["content-type"] || "")) {
+    throw new AdminError(415, "Send the admin request as application/json.", "invalid_admin_request");
+  }
+  const stop = pathname === "/admin/stop";
+  const request = parseAdminRequest(await readBody(req, 4096), ADMIN_MODELS, { stop });
+  if (!stop) {
+    const released = HOLDS.release(request.models);
+    lastAdminAction = { action: "release", models: request.all ? "all" : request.models, atISO: new Date(now()).toISOString() };
+    return json(res, 200, { released, held: HOLDS.list() });
+  }
+  if (adminBusy) throw new AdminError(409, "Another admin stop is running.", "admin_busy");
+  adminBusy = true;
+  try {
+    const out = await adminStop(request);
+    lastAdminAction = { action: "stop", models: request.all ? "all" : request.models, stopped: out.stopped,
+      requestsCut: out.requestsCut, atISO: new Date(now()).toISOString() };
+    return json(res, 200, out);
+  } finally {
+    adminBusy = false;
   }
 }
 
@@ -1115,6 +1246,35 @@ const server = http.createServer(async (req, res) => {
       }
       lastSeenMs.set(name, now());
       return json(res, 200, { ok: true, name, lastSeen: lastSeenMs.get(name) });
+    }
+
+    // Requests the validator has open on a lane: +1 when it proxies one, -1 when it ends.
+    if (method === "POST" && u.pathname.startsWith("/inflight/")) {
+      const name = decodeURIComponent(u.pathname.split("/").pop());
+      const delta = Number(u.searchParams.get("delta"));
+      if (!isManaged(name) || (delta !== 1 && delta !== -1)) {
+        return writeOpenAIError(res, 400, {
+          message: "Name a managed container and delta 1 or -1.",
+          type: "invalid_request_error",
+          param: null,
+          code: "invalid_inflight"
+        });
+      }
+      const count = Math.max(0, (inflight.get(name) || 0) + delta);
+      if (count) inflight.set(name, count);
+      else inflight.delete(name);
+      return json(res, 200, { ok: true, name, open: count });
+    }
+
+    // The admin API: only routes that exist once ADMIN_API_KEY is set; the gateway forwards
+    // these three paths and no other waker route.
+    if (ADMIN.enabled && ["/admin/status", "/admin/stop", "/admin/release"].includes(u.pathname)) {
+      try {
+        return await handleAdmin(req, res, u.pathname);
+      } catch (e) {
+        if (e instanceof AdminError || e instanceof WakerHttpError) return writeWakerError(res, e);
+        throw e;
+      }
     }
 
     if (method === "POST" && (u.pathname === "/ensure" || u.pathname.startsWith("/ensure/"))) {

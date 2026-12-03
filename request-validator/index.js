@@ -549,6 +549,17 @@ function touchWaker(container) {
     .catch((err) => log(`Waker touch failed for ${container}:`, err.message));
 }
 
+// The waker counts the requests open on each lane, so an admin stop can let them finish first.
+// Reports for one lane go in order: a quick request's end must not arrive before its start.
+const inflightReports = new Map();
+function reportInflight(container, delta) {
+  const send = () => fetch(`${WAKER_URL}/inflight/${encodeURIComponent(container)}?delta=${delta}`, { method: "POST" })
+    .then((r) => r.arrayBuffer())
+    .catch((err) => log(`Waker in-flight report failed for ${container}:`, err.message));
+  const next = (inflightReports.get(container) || Promise.resolve()).then(send);
+  inflightReports.set(container, next);
+}
+
 const MAX_UPSTREAM_ERROR_BYTES = 1024 * 1024;
 
 function upstreamErrorType(status) {
@@ -653,8 +664,10 @@ function proxyRequest(req, res, body, target) {
   const keepAlive = target.lifecycle === "utility"
     ? null
     : setInterval(() => touchWaker(target.host), TOUCH_INTERVAL_MS);
+  reportInflight(target.host, 1);
   // Stop upstream generation when the client disconnects mid-response.
   res.on("close", () => {
+    reportInflight(target.host, -1);
     if (!res.writableEnded) proxyReq.destroy();
     if (keepAlive) {
       clearInterval(keepAlive);

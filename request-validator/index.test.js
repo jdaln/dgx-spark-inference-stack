@@ -10,6 +10,16 @@ const __dirname = path.dirname(__filename);
 process.env.MODELS_CONFIG_PATH = path.resolve(__dirname, "../models.json");
 process.env.VERBOSE = "0";
 
+// A stand-in waker that records what the validator tells it.
+const wakerCalls = [];
+{
+  const http = await import("node:http");
+  const fakeWaker = http.createServer((req, res) => { wakerCalls.push(`${req.method} ${req.url}`); res.end("{}"); });
+  await new Promise((resolve) => fakeWaker.listen(0, "127.0.0.1", resolve));
+  fakeWaker.unref();
+  process.env.WAKER_URL = `http://127.0.0.1:${fakeWaker.address().port}`;
+}
+
 const { processBody, proxyRequest, unsupportedSamplingParam, MODEL_CONFIG } = await import("./index.js");
 
 // A lane shape the stack supports but no current model uses.
@@ -647,4 +657,15 @@ test("Gemma lanes map reasoning_effort onto the template's thinking switch", () 
       assert.equal(run({ chat_template_kwargs: { enable_thinking: flag }, reasoning_effort: flag ? "none" : "high" }).chat_template_kwargs.enable_thinking, flag);
     }
   }
+});
+
+test("a proxied request is reported open to the waker, then closed, in that order", async () => {
+  wakerCalls.length = 0;
+  const lane = syntheticLane({ lifecycle: "utility" });
+  const quick = await throughProxy(lane, (req, res) => { res.writeHead(200, { "content-type": "application/json" }); res.end("{}"); });
+  assert.equal(quick.status, 200);
+  // The tests before share the host; a report of theirs may land first. This one's are the last two.
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.deepEqual(wakerCalls.filter((c) => c.includes("/inflight/")).slice(-2),
+    ["POST /inflight/127.0.0.1?delta=1", "POST /inflight/127.0.0.1?delta=-1"]);
 });

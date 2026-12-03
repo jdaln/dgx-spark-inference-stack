@@ -40,6 +40,8 @@ services:
       VERBOSE: ${WAKER_VERBOSE:-0}
       # GPU memory per lane run, with timestamps; off unless set (/stats/gpu_memory_stats.csv).
       STATS_FILE: ${WAKER_STATS_FILE:-}
+      # The admin API (docs/security.md#admin-api): off unless set, 32 characters at least.
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
     # No logs in production. While testing, DOCKER_LOG_DRIVER=local keeps rotating logs.
     logging:
       driver: ${DOCKER_LOG_DRIVER:-none}

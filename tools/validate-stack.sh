@@ -691,6 +691,8 @@ assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.STATS_
 assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.VERBOSE' "0" "the waker logs no requests by default"
 assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.ADMIN_API_KEY // ""' "${ADMIN_API_KEY:-}" "the admin API is off unless ADMIN_API_KEY is set"
 assert_repo_file_contains "gateway.conf" '^\s*location ~ \^/admin/\(status\|stop\|release\)\$ \{' "the gateway forwards three admin routes and no other waker route"
+assert_json_value "$(jq -c '.services["api-gateway"]' "$PROD_JSON")" '.user // ""' "101:101" "the gateway runs as nginx's uid, not root"
+assert_json_value "$(jq -c '.services["api-gateway"]' "$PROD_JSON")" '(.cap_add // []) | length' "0" "the gateway adds no capability back"
 assert_repo_file_contains "gateway.conf" '^limit_req_zone \$binary_remote_addr zone=admin:' "the gateway rate-limits the admin API"
 assert_equals "$(awk '/location ~ \^\/admin\//,/^  }/' "$REPO_DIR/gateway.conf" | grep -c 'Access-Control')" "0" "the admin routes send no CORS headers"
 assert_repo_file_contains "waker/Dockerfile" 'waker/admin\.js' "the waker image carries admin.js"

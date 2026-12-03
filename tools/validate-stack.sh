@@ -480,12 +480,12 @@ assert_equals "$(jq -r '.quantization_config | (.quant_algo + "/" + ((.kv_cache_
 assert_repo_file "shared/gemma4-31b-nvfp4-config/generation_config.json" "gemma4-31b config copy keeps the checkpoint's sampling defaults"
 assert_command_has_flag "$GEMMA4_31B_JSON" "--no-scheduler-reserve-full-isl" "gemma4-31b turns off the full-prompt admission gate that stalls long prompts"
 
-# Artemis is a third-party requant of a Gemma 4 31B fine-tune, served like gemma4-31b, text only.
+# Artemis is a third-party requant of a Gemma 4 31B fine-tune, served like gemma4-31b, images included.
 ARTEMIS_31B_JSON="$(resolve_service_json "$ACTIVE_JSON" "artemis-31b")"
 assert_equals "$(jq -r '.image // ""' <<<"$ARTEMIS_31B_JSON")" "$EXPECTED_FLASHNEXT_IMAGE" "artemis-31b runs the B12X image, as gemma4-31b"
 assert_json_value "$ARTEMIS_31B_JSON" '.command[2] // ""' "Dirys/Artemis-31B-v1.1-NVFP4A16" "artemis-31b serves the weight-only NVFP4 requant"
 assert_flag_value "$ARTEMIS_31B_JSON" "--revision" "f121254a13b8acdd5233b0a0ee2db60b0f538780" "artemis-31b pins the reviewed snapshot"
-assert_command_has_flag "$ARTEMIS_31B_JSON" "--language-model-only" "artemis-31b does not load the vision and audio towers"
+assert_command_lacks_flag "$ARTEMIS_31B_JSON" "--language-model-only" "artemis-31b loads its vision tower, as gemma4-31b"
 assert_command_lacks_flag "$ARTEMIS_31B_JSON" "--trust-remote-code" "artemis-31b runs no code from the third-party repository"
 assert_command_lacks_flag "$ARTEMIS_31B_JSON" "--quantization" "artemis-31b takes its quantization from the checkpoint"
 assert_flag_value "$ARTEMIS_31B_JSON" "--kv-cache-dtype" "auto" "artemis-31b keeps BF16 KV: fp8 KV breaks Gemma system turns, and the checkpoint declares none"

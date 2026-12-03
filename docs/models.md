@@ -26,7 +26,7 @@ Model containers run offline. Download a model's weights before its first reques
 | `inkling-2-mini` | Next | 262144 | yes | | Thinking always on. ~38 tok/s. |
 | `inkling-2-mini-abliterated` | Next | 262144 | yes | | Abliterated Inkling 2 Mini. ~38 tok/s. |
 | `llm-jp-4.1-32b-a3b` | Next | 65536 | | | Japanese and English. Experimental. ~66 tok/s. |
-| `artemis-31b` | B12X | 65536 | | exclusive | Roleplay, Gemma 4 31B fine-tune. Experimental. 15-35 tok/s. |
+| `artemis-31b` | B12X | 65536 | yes | exclusive | Roleplay, Gemma 4 31B fine-tune. Experimental. 15-35 tok/s. |
 | `apertus-v1.5-70b` | Next | 196608 | | exclusive | Multilingual. Experimental. ~5 tok/s. |
 | `qwen3.8-27b-nvfp4-dflash2-twin` | DFlash2 | 262144 | yes | twin | Executor, beside an Inkling twin. |
 | `huihui-qwen3.8-27b-abliterated-nvfp4-twin` | DFlash2 | 262144 | yes | twin | Executor, beside an Inkling twin. |
@@ -201,8 +201,11 @@ and are stored once). It stays experimental: see its limits below.
 
 ### `artemis-31b`
 
-- Text only. Context is cut to 65536: the requant reads long prompts slowly (128k in 500 s)
-  and failed the 100k and 120k recall tasks.
+- Text and images, as `gemma4-31b`; no audio (the base model has no audio tower). Quality 0.94
+  at 8 concurrent, images 3 of 3.
+- Context is cut to 65536: the requant reads long prompts slowly (128k in 500 s) and failed
+  the 100k and 120k recall tasks. At 59K prompt tokens the context soak falls into repeating
+  one word, with or without the vision tower loaded: long prompts are not reliable.
 - Thinking follows the Gemma 4 rules below.
 
 ### `apertus-v1.5-70b`

@@ -213,10 +213,9 @@ services:
       - vllm
       - serve
       # Roleplay fine-tune of Gemma 4 31B (TheDrummer/Artemis-31B-v1.1), third-party weight-only
-      # NVFP4 (compressed-tensors NVFP4A16); lm_head, embeddings and the vision and audio towers
-      # stay BF16. The towers are not loaded: text only.
+      # NVFP4 (compressed-tensors NVFP4A16); lm_head, embeddings and the vision tower stay BF16.
+      # Images as on vllm-gemma4-31b; the base model has no audio tower.
       - Dirys/Artemis-31B-v1.1-NVFP4A16
-      - --language-model-only
       - --host
       - 0.0.0.0
       - --port

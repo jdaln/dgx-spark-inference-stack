@@ -45,7 +45,7 @@ Pins, build gates and the upgrade steps:
 
 ## `vllm-node-ds4`
 
-Not vLLM: [ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)'s server, unpatched, on loopback
+Not vLLM: [ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)'s server, on loopback
 behind the `ds4-lane` wrapper. From the repo root:
 
 ```bash

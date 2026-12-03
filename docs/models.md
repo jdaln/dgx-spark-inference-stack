@@ -169,9 +169,13 @@ and are stored once). It stays experimental: see its limits below.
 - `tool_choice` `required` or named is sent as given: the model calls the tool while thinking.
 - Without `max_tokens` an answer may run to the end of the window (the release's own default
   would stop it at 2,048 tokens).
+- Images larger than 1280x1280 are shrunk to that size, by the engine: upstream shrinks only
+  past 8.4 megapixels, and an image that size held the lane for 21 minutes. A 16-megapixel image
+  now takes about 10 s. Text in images is read and speech transcribed; an image and a clip in
+  one message are both answered.
 - The lane leaves about 16 GiB of host memory under load; the first image allocates about
-  6 GiB of media buffers. 1M context would leave about 3 GiB, so it serves 262K. Loading takes
-  under a minute.
+  6 GiB of media buffers and takes about 45 s more. 1M context would leave about 3 GiB, so it
+  serves 262K. Loading takes under a minute.
 
 ### Gemma 4 models
 

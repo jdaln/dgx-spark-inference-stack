@@ -1,6 +1,6 @@
 # vllm-node-ds4
 
-[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)'s server, unpatched and contained, for
+[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)'s server, contained, for
 `ernie-5.5-flash-ds4` and the two MiMo-V2.6-Flash lanes. ERNIE-5.5-Flash-Preview (280B parameters,
 14B active) does not fit in this host's memory under vLLM; ds4-dfm-rs serves a 2.6-bit
 vector-quantized release of it (`Baekpica/ERNIE-5.5-Flash-Preview-VQ-GGUF`, 107 GB), and
@@ -34,7 +34,8 @@ step that reaches crates.io). Checks, compiling and the gates then run with
 | `tests/test_ds4_lane.py` | The wrapper: engine flags and environment, request normalising, error mapping, auth, queue. |
 | `tests/selftest.py` | The wrapper before a fake engine: only `/health` and chat answer, the key is required, streams are relayed as they come, a client that leaves stops the engine's work, one request at a time with a bound, each followed by the clearing prompt, checked media reach the engine and a lying WAV or a video does not, nothing about a request is printed. |
 
-Built: `ds4-server` only. Not in the image: the `ds4` CLI, bench and eval tools, the
+Built: `ds4-server` only, with one constant changed (see [Media](#media)). Not in the image: the
+`ds4` CLI, bench and eval tools, the
 deprecated C hosts (one has an update check), upstream's installer, downloader and Docker
 files, and the wrapper's tests.
 
@@ -106,7 +107,15 @@ wrapper reads each header first and refuses with a 400:
 - more than 4 items or 20 MiB in a conversation, media outside user messages, images by URL,
   and video (the engine would start `ffmpeg`, which the image does not have) or any other part.
 
-The first image allocates about 6 GiB of media buffers, kept for the life of the lane.
+The first image allocates about 6 GiB of media buffers, kept for the life of the lane, and takes
+about 45 s more.
+
+The one change to upstream's code: the engine shrinks an image larger than 1280x1280 to that
+size, where upstream shrinks only past 8.4 megapixels (`IMAGE_MAX_PIXELS` in
+`crates/ds4-core/src/mimo2.rs`, edited by the `Dockerfile`, which checks the edit). Reading an
+image costs about the square of its size: 2 s at 0.3 megapixels, 21 minutes at upstream's cap,
+with every other request waiting. A photo or a large screenshot still works, at most 1,600 image
+tokens.
 
 ## Memory
 

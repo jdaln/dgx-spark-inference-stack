@@ -156,7 +156,8 @@ differs from the sequence above:
 - Read `memory at ready` in the lane's log before comparing two starts: see the
   `lane-tuning` skill.
 
-`ernie-5.5-flash-ds4` runs ds4-dfm-rs unpatched behind a wrapper (`backend: ds4`). The same
+`ernie-5.5-flash-ds4` runs ds4-dfm-rs behind a wrapper (`backend: ds4`), changed only where a
+measurement forced it (MiMo's image size cap, a guarded one-line edit in the Dockerfile). The same
 differences, and:
 
 - Vet a new engine before building it: read the source in a clone under `tmp/`, check
@@ -178,6 +179,7 @@ differences, and:
   run: the default route prices a second full context for media; the wrapper runs the serial one.
 - A multimodal release: read the engine's media decode path, then have the wrapper check every
   header against limits the engine does not enforce (`--media on`, `check_image`, `check_wav`).
+  Time the largest image the engine accepts: MiMo's took 21 minutes at upstream's cap.
 - Read what the model's template does with each effort level: MiMo's switches thinking on or
   off only, so every level but `none` thinks the same.
 - Test tool calls with `tool_choice: "required"` and thinking on: an engine that forces the

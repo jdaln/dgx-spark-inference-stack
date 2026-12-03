@@ -24,8 +24,8 @@ a writable cache mount. Keep relaxations in an uncommitted override file
 The two GLM lanes run Project Maya instead of vLLM. Information about Maya is available at
  [custom-docker-containers/vllm-node-maya/README.md](../custom-docker-containers/vllm-node-maya/README.md).
 
-The ERNIE and MiMo lanes run ds4-dfm-rs unpatched: the engine has no authentication and serves
-more routes than the lanes offer, so it listens on loopback inside the container, started with
+The ERNIE and MiMo lanes run ds4-dfm-rs, changed in one constant (MiMo's image size cap). The
+engine has no authentication and serves more routes than the lanes offer, so it listens on loopback inside the container, started with
 an allowlisted environment, and the `ds4-lane` wrapper is the only server the network reaches.
 The wrapper reads the header of every image and audio clip before the engine decodes it,
 and after each request clears the engine's live context, which would otherwise answer an exact

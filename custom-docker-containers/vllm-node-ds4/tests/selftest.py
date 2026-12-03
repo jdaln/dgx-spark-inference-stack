@@ -9,6 +9,7 @@ work, requests queue one at a time with a bound, and nothing about a request is 
 
     python3 -I tests/selftest.py <ds4_lane.py> <fake_ds4.py>
 """
+import base64
 import json
 import os
 import shutil
@@ -71,14 +72,14 @@ def records(home):
         return []
 
 
-def start(home, model_dir, logging="0", context="8192", extra_env=None):
+def start(home, model_dir, logging="0", context="8192", extra_env=None, extra_args=()):
     env = {"PATH": os.environ["PATH"], "VLLM_API_KEY": KEY, "DS4_LANE_LOGGING": logging,
            "DS4_LANE_ENGINE": FAKE, "DS4_LANE_RUN_DIR": home,
            # Settings the engine must never see.
            "DS4_TRACE_TOP": "1", "DS4_KV_OFFLOAD_DIR": "/tmp/x", "DS4_TOKEN_TRACE": "1", **(extra_env or {})}
     return subprocess.Popen([sys.executable, "-I", LANE, "--model-path", model_dir, "--served-model-name", "selftest",
                              "--host", "127.0.0.1", "--port", str(PORT), "--engine-port", str(ENGINE_PORT),
-                             "--context-length", context, "--max-queue", "1"],
+                             "--context-length", context, "--max-queue", "1", *extra_args],
                             env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
 
@@ -118,6 +119,7 @@ def main():
     check("the engine gets no trace or offload setting, nor the API key",
           not {"DS4_TRACE_TOP", "DS4_KV_OFFLOAD_DIR", "DS4_TOKEN_TRACE", "VLLM_API_KEY"} & env, sorted(env))
     check("the engine's lock file is in the run folder", "DS4_LOCK_FILE" in env)
+    check("the engine runs its serial route", "DS4_SERVER_CONTINUOUS" in env)
     check("the engine listens on loopback, prefix reuse off, one sequence",
           argv[argv.index("--host") + 1] == "127.0.0.1" and argv[argv.index("--prefix-reuse") + 1] == "off"
           and argv[argv.index("--max-seqs") + 1] == "1" and "--trace" not in argv and "--kv-disk-dir" not in argv, argv)
@@ -186,11 +188,14 @@ def main():
         pass
     a.close()
     b.join()
+    time.sleep(0.5)
     for r in records(home):
         if r["kind"] in ("request", "finished"):
             order.append(f"{r['kind']}:{r['label']}")
-    tail = order[-3:]
-    check("a second request waits for the first", results.get("b", (0,))[0] == 200 and tail == ["request:SLOW", "finished:SLOW", "request:plain"], tail)
+    tail = order[-5:]
+    check("a second request waits for the first, and each leaves a cleared context",
+          results.get("b", (0,))[0] == 200
+          and tail == ["request:SLOW", "finished:SLOW", "request:CLEAR", "request:plain", "request:CLEAR"], tail)
 
     out, err = stop(lane)
     check("nothing on stdout", out == "", out[:200])
@@ -216,6 +221,41 @@ def main():
     except subprocess.TimeoutExpired:
         lane.kill()
     check("the lane exits non-zero when the engine dies", lane.returncode not in (0, None), lane.returncode)
+
+    # --media on: checked images and audio reach the engine; others are a 400 before it.
+    lane = start(home, model_dir, extra_args=("--media", "on", "--keep-tool-choice"))
+    wait_health(lane)
+    png = base64.b64encode(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + (64).to_bytes(4, "big") * 2
+                           + b"\x08\x02\x00\x00\x00" + b"\x00" * 8).decode()
+    pcm = b"\x00\x00" * 16000
+    wav = base64.b64encode(b"RIFF" + (36 + len(pcm)).to_bytes(4, "little") + b"WAVEfmt " + (16).to_bytes(4, "little")
+                           + (1).to_bytes(2, "little") + (1).to_bytes(2, "little") + (16000).to_bytes(4, "little")
+                           + (32000).to_bytes(4, "little") + (2).to_bytes(2, "little") + (16).to_bytes(2, "little")
+                           + b"data" + len(pcm).to_bytes(4, "little") + pcm).decode()
+    media = {"model": "x", "messages": [{"role": "user", "content": [
+        {"type": "text", "text": "what is this"}, {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{png}"}},
+        {"type": "input_audio", "input_audio": {"data": wav, "format": "wav"}}]}]}
+    status, body, _ = call("POST", "/v1/chat/completions", media)
+    seen = json.loads(json.loads(body)["choices"][0]["message"]["content"]) if status == 200 else {}
+    check("with --media on, a PNG and a WAV reach the engine", seen.get("parts") == ["text", "image_url", "input_audio"],
+          f"{status} {body[:160]}")
+    lie = media["messages"][0]["content"][2]["input_audio"]["data"]
+    raw = bytearray(base64.b64decode(lie))
+    raw[40:44] = (1 << 30).to_bytes(4, "little")
+    bad = json.loads(json.dumps(media))
+    bad["messages"][0]["content"][2]["input_audio"]["data"] = base64.b64encode(bytes(raw)).decode()
+    status, body, _ = call("POST", "/v1/chat/completions", bad)
+    check("a WAV whose header claims more data than it holds is a 400", status == 400 and "longer than the file" in body,
+          f"{status} {body[:160]}")
+    video = {"model": "x", "messages": [{"role": "user", "content": [
+        {"type": "video_url", "video_url": {"url": "data:video/mp4;base64,AAAA"}}]}]}
+    status, body, _ = call("POST", "/v1/chat/completions", video)
+    check("a video part is a 400", status == 400, f"{status} {body[:160]}")
+    tools = {"tools": [{"type": "function", "function": {"name": "f"}}], "tool_choice": "required"}
+    status, body, _ = call("POST", "/v1/chat/completions", chat_body("Hi", **tools))
+    seen = json.loads(json.loads(body)["choices"][0]["message"]["content"]) if status == 200 else {}
+    check("--keep-tool-choice sends a required choice as given", seen.get("tool_choice") == "required", seen)
+    stop(lane, "stops on SIGTERM with media on")
 
     lane = start(home, model_dir, context="4097")
     try:

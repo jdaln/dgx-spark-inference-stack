@@ -8,18 +8,24 @@ unpatched on loopback, started with an allowlisted environment, and this wrapper
 server the network reaches:
 
     GET  /health                 200 once the engine is ready and while it runs, else 503
-    POST /v1/chat/completions    bearer key required; text only; one request at a time, FIFO
+    POST /v1/chat/completions    bearer key required; one request at a time, FIFO
     anything else                404
 
 Requests are normalised to what the engine reads (see normalise), the engine's errors to the
 stack's contract (a prompt over the context is a 400 that says "maximum context"), and a client
-that goes away closes the engine's connection, which stops its decoding. Nothing about a request
+that goes away closes the engine's connection, which stops its decoding. With --media on, PNG
+and JPEG images and WAV audio are checked from their headers before the engine decodes them
+(see check_image, check_wav); otherwise parts are text only. After each request a one-token
+request clears the engine's live context: the engine answers an exact repeat of the previous
+prompt from it, which would tell a client what the one before it sent. Nothing about a request
 is printed: the engine's output is kept in memory until it is ready, then dropped, unless
 DS4_LANE_LOGGING=1. Standard library only.
 """
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import collections
 import hmac
 import http.client
@@ -41,13 +47,32 @@ MAX_BODY = 64 << 20               # what the request validator forwards at most
 HEADER_TIMEOUT_S = 60             # a client has this long to send its request
 ENGINE_TIMEOUT_S = 7200           # longest wait for engine bytes (a 240k prefill is about 4 min)
 EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
+# The one-token request that clears the live context waits behind a prompt the engine is still
+# reading for a client that left, so it gets as long as any request.
+CLEAR_TIMEOUT_S = ENGINE_TIMEOUT_S
+
+# Media limits (--media on). The engine bounds decoded images by bytes only and trusts a WAV
+# header's data length and sample rate, so a small file can make it allocate gigabytes: the
+# wrapper reads each header first and refuses what is outside these.
+MEDIA_ITEMS_MAX = 4               # images and clips across the whole conversation
+MEDIA_BYTES_MAX = 20 << 20        # decoded bytes of all media in a request
+IMAGE_BYTES_MAX = 8 << 20
+IMAGE_SIDE_MAX = 8192
+IMAGE_PIXELS_MAX = 4096 * 4096
+IMAGE_ASPECT_MAX = 200
+AUDIO_BYTES_MAX = 10 << 20
+AUDIO_RATES = (16000, 48000)      # Hz, inclusive
+AUDIO_SECONDS_MAX = 290           # the engine's own cap is 300 s, applied after resampling
+MEDIA_HELP = "this model accepts text, PNG or JPEG images (base64 data URLs) and WAV audio"
 
 # The engine's environment, whatever the container's says: these names and nothing else.
 ENV_ALLOW = ("PATH", "LANG", "LC_ALL", "TZ", "LD_LIBRARY_PATH", "CUDA_VISIBLE_DEVICES",
              "NVIDIA_VISIBLE_DEVICES", "NVIDIA_DRIVER_CAPABILITIES", "CUDA_DEVICE_ORDER")
 # Set on every start. The lock file is RAM; CUDA's kernel cache would be RAM emptied at each
-# start, so it is off.
-ENV_FORCED = {"HOME": str(RUN_DIR), "DS4_LOCK_FILE": str(RUN_DIR / "ds4.lock"), "CUDA_CACHE_DISABLE": "1"}
+# start, so it is off. One request at a time runs on the engine's serial route: its default
+# route keeps a second context of the full length for media prompts.
+ENV_FORCED = {"HOME": str(RUN_DIR), "DS4_LOCK_FILE": str(RUN_DIR / "ds4.lock"), "CUDA_CACHE_DISABLE": "1",
+              "DS4_SERVER_CONTINUOUS": "0"}
 
 
 def say(text: str) -> None:
@@ -65,8 +90,12 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--reasoning-effort", choices=EFFORTS, default="high",
                    help="effort when a request names none (the model's own default is high)")
     p.add_argument("--mem-floor-gb", type=int, default=4, help="memory the engine leaves free")
-    p.add_argument("--draft", choices=("on", "off"), default="off", help="the DSpark drafter")
+    p.add_argument("--draft", choices=("on", "off"), default="off", help="the release's drafter (MTP)")
     p.add_argument("--max-queue", type=int, default=16, help="requests waiting; more are a 503")
+    p.add_argument("--media", choices=("on", "off"), default="off",
+                   help="accept PNG/JPEG images and WAV audio, checked first (off: text only)")
+    p.add_argument("--keep-tool-choice", action="store_true",
+                   help="send a required or named tool_choice as given, also with thinking on")
     return p
 
 
@@ -89,7 +118,136 @@ class RequestError(Exception):
         self.status, self.message, self.code = status, message, code
 
 
-def normalise(body: dict, served: str, default_effort: str) -> dict:
+def b64(data, what: str) -> bytes:
+    try:
+        return base64.b64decode(data, validate=True) if isinstance(data, str) else b""
+    except (binascii.Error, ValueError):
+        raise RequestError(400, f"the {what} is not valid base64") from None
+
+
+def check_image(raw: bytes, mime: str) -> None:
+    """Refuse an image whose header is not a plain PNG or JPEG within the limits."""
+    if len(raw) > IMAGE_BYTES_MAX:
+        raise RequestError(400, f"an image is larger than {IMAGE_BYTES_MAX >> 20} MiB")
+    if mime == "image/png":
+        if raw[:8] != b"\x89PNG\r\n\x1a\n" or raw[12:16] != b"IHDR" or len(raw) < 33:
+            raise RequestError(400, "the image is not a PNG")
+        width, height = int.from_bytes(raw[16:20], "big"), int.from_bytes(raw[20:24], "big")
+        depth, colour = raw[24], raw[25]
+        if depth not in (1, 2, 4, 8, 16) or colour not in (0, 2, 3, 4, 6):
+            raise RequestError(400, "the PNG header is not valid")
+    elif mime == "image/jpeg":
+        width, height = jpeg_size(raw)
+    else:
+        raise RequestError(400, MEDIA_HELP)
+    if (not 1 <= width <= IMAGE_SIDE_MAX or not 1 <= height <= IMAGE_SIDE_MAX
+            or width * height > IMAGE_PIXELS_MAX or max(width, height) > IMAGE_ASPECT_MAX * min(width, height)):
+        raise RequestError(400, f"an image is {width}x{height}: at most {IMAGE_SIDE_MAX} per side, "
+                                f"{IMAGE_PIXELS_MAX} pixels and an aspect of {IMAGE_ASPECT_MAX}:1")
+
+
+def jpeg_size(raw: bytes) -> tuple[int, int]:
+    """Width and height from a baseline or progressive JPEG with one or three components."""
+    if raw[:2] != b"\xff\xd8":
+        raise RequestError(400, "the image is not a JPEG")
+    i = 2
+    while i + 4 <= len(raw):
+        if raw[i] != 0xFF:
+            break
+        marker = raw[i + 1]
+        if marker == 0xFF:          # fill byte
+            i += 1
+            continue
+        if marker in (0x01,) or 0xD0 <= marker <= 0xD7:
+            i += 2
+            continue
+        length = int.from_bytes(raw[i + 2:i + 4], "big")
+        if length < 2:
+            break
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            if marker not in (0xC0, 0xC1, 0xC2) or i + 10 > len(raw) or raw[i + 9] not in (1, 3):
+                raise RequestError(400, "the JPEG is not baseline or progressive, grey or colour")
+            return int.from_bytes(raw[i + 7:i + 9], "big"), int.from_bytes(raw[i + 5:i + 7], "big")
+        if marker in (0xD9, 0xDA):  # end of image, or scan data before any frame header
+            break
+        i += 2 + length
+    raise RequestError(400, "the JPEG has no frame header")
+
+
+def check_wav(raw: bytes) -> None:
+    """Refuse a WAV that is not PCM16 or float32, 1-2 channels, 16-48 kHz, within the limits,
+    or whose data chunk claims more bytes than were sent."""
+    if len(raw) > AUDIO_BYTES_MAX:
+        raise RequestError(400, f"an audio clip is larger than {AUDIO_BYTES_MAX >> 20} MiB")
+    if raw[:4] != b"RIFF" or raw[8:12] != b"WAVE":
+        raise RequestError(400, "the audio is not a WAV file")
+    fmt = None
+    i = 12
+    while i + 8 <= len(raw):
+        chunk, size = raw[i:i + 4], int.from_bytes(raw[i + 4:i + 8], "little")
+        start = i + 8
+        if chunk == b"fmt ":
+            if size < 16 or start + 16 > len(raw):
+                break
+            tag, channels = int.from_bytes(raw[start:start + 2], "little"), int.from_bytes(raw[start + 2:start + 4], "little")
+            rate = int.from_bytes(raw[start + 4:start + 8], "little")
+            align, bits = int.from_bytes(raw[start + 12:start + 14], "little"), int.from_bytes(raw[start + 14:start + 16], "little")
+            if (tag, bits) not in ((1, 16), (3, 32)) or channels not in (1, 2) \
+                    or not AUDIO_RATES[0] <= rate <= AUDIO_RATES[1] or align != channels * bits // 8:
+                raise RequestError(400, "the WAV must be 16-bit PCM or 32-bit float, 1-2 channels, 16-48 kHz")
+            fmt = (rate, align)
+        elif chunk == b"data":
+            if fmt is None:
+                break
+            if size > len(raw) - start:
+                raise RequestError(400, "the WAV's data chunk is longer than the file")
+            if size / (fmt[0] * fmt[1]) > AUDIO_SECONDS_MAX:
+                raise RequestError(400, f"an audio clip is longer than {AUDIO_SECONDS_MAX} s")
+            return
+        i = start + size + (size & 1)
+    raise RequestError(400, "the WAV has no valid format and data chunks")
+
+
+def check_media(messages: list) -> None:
+    """With --media on: text, image and audio parts only, media only from the user, bounded."""
+    items, total = 0, 0
+    for message in messages:
+        content = message.get("content")
+        if not isinstance(content, list):
+            continue
+        for part in content:
+            kind = part.get("type") if isinstance(part, dict) else None
+            if kind == "text":
+                continue
+            if kind not in ("image_url", "input_audio"):
+                raise RequestError(400, MEDIA_HELP)
+            if message.get("role") != "user":
+                raise RequestError(400, "images and audio are accepted in user messages only")
+            if kind == "image_url":
+                url = part.get("image_url")
+                url = url.get("url") if isinstance(url, dict) else url
+                head, sep, data = url.partition(",") if isinstance(url, str) else ("", "", "")
+                mime = head.removeprefix("data:").removesuffix(";base64")
+                if not sep or not head.startswith("data:") or not head.endswith(";base64"):
+                    raise RequestError(400, "images are accepted as base64 data URLs only")
+                raw = b64(data, "image")
+                check_image(raw, "image/jpeg" if mime == "image/jpg" else mime)
+            else:
+                audio = part.get("input_audio")
+                if not isinstance(audio, dict) or audio.get("format") != "wav":
+                    raise RequestError(400, MEDIA_HELP)
+                raw = b64(audio.get("data"), "audio")
+                check_wav(raw)
+            items += 1
+            total += len(raw)
+    if items > MEDIA_ITEMS_MAX:
+        raise RequestError(400, f"at most {MEDIA_ITEMS_MAX} images or audio clips per conversation")
+    if total > MEDIA_BYTES_MAX:
+        raise RequestError(400, f"images and audio come to more than {MEDIA_BYTES_MAX >> 20} MiB")
+
+
+def normalise(body: dict, served: str, default_effort: str, media: bool = False,
+              keep_tool_choice: bool = False, max_tokens: int | None = None) -> dict:
     """The request as the engine reads it. Raises RequestError for what the lane refuses."""
     if not isinstance(body.get("messages"), list) or not body["messages"]:
         raise RequestError(400, "messages must be a non-empty list")
@@ -97,12 +255,18 @@ def normalise(body: dict, served: str, default_effort: str) -> dict:
         if not isinstance(message, dict):
             raise RequestError(400, "each message must be an object")
         content = message.get("content")
-        if isinstance(content, list):
+        if isinstance(content, list) and not media:
             for part in content:
                 if not isinstance(part, dict) or part.get("type") != "text":
                     raise RequestError(400, "this model accepts text only")
+    if media:
+        check_media(body["messages"])
     body = dict(body)
     body["model"] = served
+    # A request that names no budget runs to the context: the engine's default is the release's
+    # generation_config (MiMo: 2,048 tokens, which cuts long thinking short).
+    if max_tokens and body.get("max_tokens") is None and body.get("max_completion_tokens") is None:
+        body["max_tokens"] = max_tokens
     # Clients that speak vLLM switch thinking through the chat template; this engine reads
     # reasoning_effort (none is off) and a top-level enable_thinking.
     kwargs = body.get("chat_template_kwargs")
@@ -117,11 +281,12 @@ def normalise(body: dict, served: str, default_effort: str) -> dict:
         body["reasoning_effort"] = default_effort
     elif body.get("enable_thinking") is True and "reasoning_effort" not in body:
         body["reasoning_effort"] = default_effort
-    # A required or named tool_choice makes the engine start its answer with the tool-call
-    # marker, which with thinking on lands inside the reasoning: no tool call comes back. With
-    # thinking on such a request goes as "auto", with only the named tool for a named choice.
+    # ERNIE: a required or named tool_choice makes the engine start its answer with the
+    # tool-call marker, which with thinking on lands inside the reasoning: no tool call comes
+    # back. With thinking on such a request goes as "auto", with only the named tool for a named
+    # choice. Lanes whose model handles it (MiMo) pass --keep-tool-choice.
     choice = body.get("tool_choice")
-    if thinking_on(body) and (choice == "required" or isinstance(choice, dict)):
+    if not keep_tool_choice and thinking_on(body) and (choice == "required" or isinstance(choice, dict)):
         name = ((choice.get("function") or {}).get("name") if isinstance(choice, dict) else None)
         if name and isinstance(body.get("tools"), list):
             body["tools"] = [t for t in body["tools"]
@@ -152,6 +317,8 @@ def engine_error(status: int, raw: bytes, context_length: int) -> tuple[int, byt
     if "exceeds context" in message:
         return 400, error_body(400, f"This model's maximum context length is {context_length} tokens; "
                                     "the prompt and its completion budget exceed it.", "context_length_exceeded")
+    if "contract:" in message:      # media the engine could not use (MiMo: a 1x1 grey-alpha PNG)
+        return 400, error_body(400, f"the model could not use an image or audio clip in the request ({message})")
     return status, error_body(status, message)
 
 
@@ -249,6 +416,22 @@ class Lane:
     def healthy(self) -> bool:
         return self.ready.is_set() and self.child is not None and self.child.poll() is None
 
+    def clear_context(self) -> None:
+        """Replace the engine's live context with a one-token prompt. The engine answers an exact
+        repeat of the previous prompt from its live context, at once, whatever --prefix-reuse
+        says: the timing would tell the next client what the last one sent."""
+        if not self.healthy():
+            return
+        body = json.dumps({"model": self.a.served_model_name, "max_tokens": 1, "reasoning_effort": "none",
+                           "messages": [{"role": "user", "content": "."}]}).encode()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", self.a.engine_port, timeout=CLEAR_TIMEOUT_S)
+            conn.request("POST", "/v1/chat/completions", body=body, headers={"Content-Type": "application/json"})
+            conn.getresponse().read()
+            conn.close()
+        except (http.client.HTTPException, OSError):
+            pass
+
     # ---- one request ----------------------------------------------------------------------
     def authorised(self, header: str | None) -> bool:
         given = (header or "").removeprefix("Bearer ").strip()
@@ -326,7 +509,10 @@ def handler_for(lane: Lane):
             return body
 
         def chat(self) -> int:
-            body = normalise(self.read_body(), lane.a.served_model_name, lane.a.reasoning_effort)
+            a = lane.a
+            body = normalise(self.read_body(), a.served_model_name, a.reasoning_effort,
+                             media=a.media == "on", keep_tool_choice=a.keep_tool_choice,
+                             max_tokens=a.context_length)
             if not lane.healthy():
                 raise RequestError(503, "the model is starting", "service_unavailable_error")
             sock = self.connection
@@ -337,6 +523,7 @@ def handler_for(lane: Lane):
             try:
                 return self.forward(json.dumps(body).encode(), bool(body.get("stream")), sock)
             finally:
+                lane.clear_context()
                 lane.queue.leave()
 
         def forward(self, payload: bytes, stream: bool, sock: socket.socket) -> int:
@@ -443,7 +630,7 @@ def serve(a, key: str, logging_on: bool) -> int:
     lane.kept.clear()
     mem = meminfo()
     say(f"ready on {a.host}:{a.port} after {time.time() - started:.0f} s: {a.served_model_name}, context "
-        f"{a.context_length}, drafter {a.draft}; {mem.get('MemAvailable', 0) / (1 << 20):.1f} GB available"
+        f"{a.context_length}, drafter {a.draft}, media {a.media}; {mem.get('MemAvailable', 0) / (1 << 20):.1f} GB available"
         + ("" if logging_on else "; request logging is off (VLLM_LOGGING=1 turns it on)"))
 
     while not lane.stopping.is_set() and lane.child.poll() is None:

@@ -52,8 +52,11 @@ class Engine(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         text = json.dumps(body["messages"])
-        seen = {k: body.get(k) for k in ("model", "reasoning_effort", "enable_thinking", "thinking", "chat_template_kwargs")}
-        label = "SLOW" if "SLOW" in text else "plain"
+        seen = {k: body.get(k) for k in ("model", "reasoning_effort", "enable_thinking", "thinking",
+                                         "chat_template_kwargs", "tool_choice")}
+        seen["parts"] = [p.get("type") for m in body["messages"] if isinstance(m.get("content"), list) for p in m["content"]]
+        label = ("SLOW" if "SLOW" in text else
+                 "CLEAR" if body["messages"] == [{"role": "user", "content": "."}] and body.get("max_tokens") == 1 else "plain")
         record(kind="request", label=label, seen=seen)
         print("fake: request", flush=True)
         if "DIE" in text:

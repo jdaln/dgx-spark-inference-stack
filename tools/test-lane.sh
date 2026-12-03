@@ -35,7 +35,7 @@ REQUEST_TIMEOUT_SECONDS="${REQUEST_TIMEOUT_SECONDS:-2700}"
 OUT_ROOT="$WORKSPACE_TMP_DIR/test-lane"
 mkdir -p "$OUT_ROOT"
 SUMMARY="$OUT_ROOT/summary-$(date -u +%Y%m%dT%H%M%SZ).txt"
-PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+kZ/8AAAAASUVORK5CYII='
+PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFklEQVR42mO4q6QER0oud+GIYWhJAADK+0yBCJ3DIgAAAABJRU5ErkJggg=='
 TOOL='{"type":"function","function":{"name":"emit_plan","description":"Return a tiny plan","parameters":{"type":"object","properties":{"summary":{"type":"string"}},"required":["summary"]}}}'
 
 TMP_DIR="$(make_workspace_tmp_dir test-lane)"

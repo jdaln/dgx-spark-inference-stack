@@ -206,7 +206,7 @@ check_json_choices "$TMP_DIR/default.body" "default response includes choices"
 docker compose --profile models -f "$ROOT_COMPOSE_FILE" stop "$DEFAULT_SERVICE" >/dev/null
 
 cat > "$TMP_DIR/vl.json" <<EOF
-{"model":"$VL_MODEL","messages":[{"role":"user","content":[{"type":"text","text":"Reply with one short sentence about this image."},{"type":"image_url","image_url":{"url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+kZ/8AAAAASUVORK5CYII="}}]}],"temperature":0,"max_tokens":24,"stream":false}
+{"model":"$VL_MODEL","messages":[{"role":"user","content":[{"type":"text","text":"Reply with one short sentence about this image."},{"type":"image_url","image_url":{"url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFklEQVR42mO4q6QER0oud+GIYWhJAADK+0yBCJ3DIgAAAABJRU5ErkJggg=="}}]}],"temperature":0,"max_tokens":24,"stream":false}
 EOF
 request_json "$TMP_DIR/vl.json" "$TMP_DIR/vl.headers" "$TMP_DIR/vl.body"
 VL_STATUS="$(status_code_from_headers "$TMP_DIR/vl.headers")"

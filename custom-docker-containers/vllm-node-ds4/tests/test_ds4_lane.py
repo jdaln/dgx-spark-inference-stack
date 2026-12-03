@@ -53,7 +53,13 @@ class Flags(unittest.TestCase):
         self.assertEqual(env["CUDA_CACHE_DISABLE"], "1")
         for gone in ("VLLM_API_KEY", "DS4_TRACE_TOP", "DS4_KV_OFFLOAD_DIR", "DS4_CUDA_WEIGHT_IPC", "HF_HUB_CACHE"):
             self.assertNotIn(gone, env)
-        self.assertFalse([k for k in env if k.startswith("DS4_") and k != "DS4_LOCK_FILE"])
+        self.assertEqual(env["DS4_SERVER_CONTINUOUS"], "0")
+        self.assertFalse([k for k in env if k.startswith("DS4_") and k not in ("DS4_LOCK_FILE", "DS4_SERVER_CONTINUOUS")])
+
+    def test_media_and_tool_choice_flags_default_off(self):
+        a = args()
+        self.assertEqual(a.media, "off")
+        self.assertFalse(a.keep_tool_choice)
 
 
 class Normalise(unittest.TestCase):
@@ -197,6 +203,103 @@ class ClientGone(unittest.TestCase):
         self.assertFalse(lane.client_gone(a))
         a.close()
         b.close()
+
+
+def png(width, height, depth=8, colour=2):
+    return (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + width.to_bytes(4, "big") + height.to_bytes(4, "big")
+            + bytes([depth, colour, 0, 0, 0]) + b"\x00" * 8)
+
+
+def jpeg(width, height, sof=0xC0, components=3):
+    app0 = b"\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    frame = (b"\xff" + bytes([sof]) + (8 + 3 * components).to_bytes(2, "big") + b"\x08"
+             + height.to_bytes(2, "big") + width.to_bytes(2, "big") + bytes([components]) + b"\x01\x11\x00" * components)
+    return b"\xff\xd8" + app0 + frame + b"\xff\xda\x00\x02" + b"\x00" * 16 + b"\xff\xd9"
+
+
+def wav(seconds=1, rate=16000, channels=1, tag=1, bits=16, claim=None):
+    data = b"\x00" * int(seconds * rate * channels * bits // 8)
+    size = len(data) if claim is None else claim
+    fmt = (tag.to_bytes(2, "little") + channels.to_bytes(2, "little") + rate.to_bytes(4, "little")
+           + (rate * channels * bits // 8).to_bytes(4, "little") + (channels * bits // 8).to_bytes(2, "little")
+           + bits.to_bytes(2, "little"))
+    return b"RIFF" + (36 + len(data)).to_bytes(4, "little") + b"WAVEfmt " + (16).to_bytes(4, "little") + fmt \
+        + b"LIST" + (4).to_bytes(4, "little") + b"INFO" + b"data" + size.to_bytes(4, "little") + data
+
+
+def image_part(raw, mime="image/png"):
+    return {"type": "image_url", "image_url": {"url": f"data:{mime};base64," + lane.base64.b64encode(raw).decode()}}
+
+
+def audio_part(raw):
+    return {"type": "input_audio", "input_audio": {"data": lane.base64.b64encode(raw).decode(), "format": "wav"}}
+
+
+class Media(unittest.TestCase):
+    def refused(self, fn, *a):
+        with self.assertRaises(lane.RequestError) as e:
+            fn(*a)
+        self.assertEqual(e.exception.status, 400)
+        return e.exception.message
+
+    def test_images(self):
+        lane.check_image(png(1024, 768), "image/png")
+        lane.check_image(png(4096, 4096, 16, 6), "image/png")
+        lane.check_image(jpeg(640, 480), "image/jpeg")
+        lane.check_image(jpeg(100, 50, 0xC2, 1), "image/jpeg")
+        self.assertEqual(lane.jpeg_size(jpeg(321, 123)), (321, 123))
+        for raw, mime in ((png(8193, 10), "image/png"), (png(4097, 4097), "image/png"), (png(10000, 1), "image/png"),
+                          (png(0, 10), "image/png"), (png(10, 10, 7), "image/png"), (jpeg(10, 10), "image/png"),
+                          (png(10, 10), "image/jpeg"), (jpeg(10, 10, 0xC3), "image/jpeg"),
+                          (jpeg(10, 10, 0xC0, 4), "image/jpeg"), (b"GIF89a" + b"\x00" * 40, "image/gif"),
+                          (png(10, 10) + b"\x00" * (8 << 20), "image/png")):
+            self.refused(lane.check_image, raw, mime)
+
+    def test_wav(self):
+        lane.check_wav(wav())
+        lane.check_wav(wav(2, 48000, 2, 3, 32))
+        self.assertIn("longer than the file", self.refused(lane.check_wav, wav(claim=1 << 30)))
+        for raw in (wav(rate=8000), wav(rate=96000), wav(channels=3), wav(bits=8), wav(tag=0xFFFE),
+                    wav(tag=3, bits=16), wav(seconds=300, rate=16000), b"RIFF\x00\x00\x00\x00WAVE", b"OggS" + b"\x00" * 40):
+            self.refused(lane.check_wav, raw)
+
+    def n(self, content, role="user", **extra):
+        return lane.normalise({"messages": [{"role": role, "content": content}], **extra}, "mimo", "high", media=True)
+
+    def test_media_parts(self):
+        out = self.n([{"type": "text", "text": "hi"}, image_part(png(64, 64)), image_part(jpeg(64, 64), "image/jpg"),
+                      audio_part(wav())])
+        self.assertEqual(len(out["messages"][0]["content"]), 4)
+        for part in ({"type": "video_url", "video_url": {"url": "data:video/mp4;base64,AAAA"}},
+                     {"type": "image_url", "image_url": {"url": "https://example.com/a.png"}},
+                     {"type": "image_url", "image_url": {"url": "data:image/png;base64,***"}},
+                     {"type": "image_url", "image_url": {"url": "file:///etc/passwd"}},
+                     {"type": "input_audio", "input_audio": {"data": "AAAA", "format": "mp3"}},
+                     {"type": "input_file"}, "text"):
+            self.refused(self.n, [part])
+        self.refused(self.n, [image_part(png(64, 64))], "assistant")
+        self.refused(self.n, [image_part(png(64, 64))] * 5)
+        self.refused(self.n, [audio_part(wav(seconds=280, rate=16000))] * 3)   # 27 MiB in all
+
+    def test_text_only_lane_still_refuses_media(self):
+        with self.assertRaises(lane.RequestError):
+            lane.normalise(msg([image_part(png(64, 64))]), "ernie", "high")
+
+    def test_unnamed_budget_runs_to_the_context(self):
+        self.assertEqual(lane.normalise(msg("hi"), "m", "high", max_tokens=262144)["max_tokens"], 262144)
+        self.assertEqual(lane.normalise({**msg("hi"), "max_tokens": 50}, "m", "high", max_tokens=262144)["max_tokens"], 50)
+        out = lane.normalise({**msg("hi"), "max_completion_tokens": 70}, "m", "high", max_tokens=262144)
+        self.assertNotIn("max_tokens", out)
+
+    def test_media_the_engine_refuses_is_a_400(self):
+        status, body = lane.engine_error(500, b'{"error":{"message":"ds4 bridge error 1: MiMo-V2.6 contract: image"}}', 262144)
+        self.assertEqual(status, 400)
+        self.assertIn("image or audio", lane.json.loads(body)["error"]["message"])
+
+    def test_keep_tool_choice(self):
+        tools = [{"type": "function", "function": {"name": "a"}}]
+        out = lane.normalise({**msg("hi"), "tools": tools, "tool_choice": "required"}, "mimo", "high", keep_tool_choice=True)
+        self.assertEqual(out["tool_choice"], "required")
 
 
 if __name__ == "__main__":

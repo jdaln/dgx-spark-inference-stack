@@ -7,7 +7,10 @@
 #   - the container is hardened and cannot call out; the engine listens on loopback only;
 #   - only the lane's routes answer, the key is required, a prompt over the context is a 400
 #     the clients recognise;
-#   - an abandoned stream frees the lane, a second request waits for the first;
+#   - a text-only lane refuses images; a multimodal one answers a PNG and refuses what its
+#     wrapper checks (a truncated image, an image by URL, a WAV whose header lies, video);
+#   - an abandoned stream frees the lane, a second request waits for the first, an exact
+#     resend of the last prompt is read again (the wrapper clears the engine's live context);
 #   - with --token-budget: a request without max_tokens runs past 4096 tokens (about 8 minutes;
 #     this is the measurement behind BACKEND_OWNS_TOKEN_BUDGET in request-validator).
 # The lane is started by the first request and left running. Results: tmp/test-ds4-lane/.
@@ -151,8 +154,25 @@ done
 expect "the engine's other routes (models, metrics, stats, completions, messages, responses, tokenize) are 404 inside the container" "" "$wrong"
 expect "GET /health answers inside the container" "200" "$(inside GET /health)"
 expect "chat without the key is a 401 inside the container" "401" "$(inside POST /v1/chat/completions "$(quick hi)" "")"
-expect "an image part is a 400" "400" "$(post /v1/chat/completions "$(jq -nc --arg m "$MODEL" '{model: $m, max_tokens: 8, messages: [{role: "user", content: [
-  {type: "text", text: "What is this?"}, {type: "image_url", image_url: {url: "data:image/png;base64,iVBORw0KGgo="}}]}]}')" "$OUT/image-$STAMP.json")"
+part() { jq -nc --arg m "$MODEL" --argjson p "$1" '{model: $m, max_tokens: 8, reasoning_effort: "none", messages: [{role: "user", content: [
+  {type: "text", text: "What is this?"}, $p]}]}'; }
+image() { jq -nc --arg u "$1" '{type: "image_url", image_url: {url: $u}}'; }
+CUT_PNG="data:image/png;base64,iVBORw0KGgo="
+if [[ "$(jq -r --arg m "$MODEL" '.[$m].multimodal' "$MODELS_FILE")" != true ]]; then
+  expect "an image part is a 400" "400" "$(post /v1/chat/completions "$(part "$(image "$CUT_PNG")")" "$OUT/image-$STAMP.json")"
+else
+  png="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFklEQVR42mO4q6QER0oud+GIYWhJAADK+0yBCJ3DIgAAAABJRU5ErkJggg=="
+  expect "a PNG data URL is answered" "200" "$(post /v1/chat/completions "$(part "$(image "$png")")" "$OUT/image-$STAMP.json")"
+  expect "a truncated PNG is a 400 before the engine" "400" "$(post /v1/chat/completions "$(part "$(image "$CUT_PNG")")" "$OUT/image-cut-$STAMP.json")"
+  expect "an image by URL is a 400 (data URLs only)" "400" \
+    "$(post /v1/chat/completions "$(part "$(image "https://example.com/a.png")")" "$OUT/image-url-$STAMP.json")"
+  # A 16 kHz PCM16 WAV whose data chunk claims 1 GiB: the engine would allocate for it.
+  lie="$(printf 'RIFF\x30\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x80\x3e\x00\x00\x00\x7d\x00\x00\x02\x00\x10\x00data\x00\x00\x00\x40\x00\x00\x00\x00' | base64 -w0)"
+  expect "a WAV whose header claims more data than it holds is a 400" "400" "$(post /v1/chat/completions \
+    "$(part "$(jq -nc --arg d "$lie" '{type: "input_audio", input_audio: {data: $d, format: "wav"}}')")" "$OUT/audio-lie-$STAMP.json")"
+  expect "a video part is a 400" "400" "$(post /v1/chat/completions \
+    "$(part '{"type":"video_url","video_url":{"url":"data:video/mp4;base64,AAAAGGZ0eXBtcDQy"}}')" "$OUT/video-$STAMP.json")"
+fi
 
 # ---- the contract the tools rely on -----------------------------------------------------------
 context="$(docker inspect -f '{{json .Config.Cmd}}' "$CONTAINER" | jq -r '.[index("--context-length") + 1]')"
@@ -186,6 +206,24 @@ sleep 2
 st_b="$(post /v1/chat/completions "$(quick "Reply with the single word: second")" "$OUT/queue-b-$STAMP.json")"
 wait "$a_pid" || true
 expect "a second request waits for the first and both are answered" "200 200" "$(cat "$OUT/queue-a-$STAMP.status") $st_b"
+
+# ---- the engine keeps its last prompt; the wrapper clears it --------------------------------------
+# Without the wrapper's clearing request an exact resend of the previous prompt is answered at
+# once from the engine's live context (30k tokens: 0.2-0.9 s against 21-25 s): its timing would
+# tell a client what the one before it sent.
+awk 'BEGIN { srand(7); split("river stone lantern copper meadow signal harbor quiet orbit velvet canyon ember", w, " ");
+  printf "{\"model\":\"'"$MODEL"'\",\"max_tokens\":4,\"reasoning_effort\":\"none\",\"messages\":[{\"role\":\"user\",\"content\":\"";
+  for (i = 0; i < 8000; i++) printf "%s ", w[int(rand() * 12) + 1]; printf "Say OK.\"}]}" }' > "$OUT/repeat-body-$STAMP.json"
+t0="$(date +%s%N)"; st1="$(post /v1/chat/completions "@$OUT/repeat-body-$STAMP.json" "$OUT/repeat-1-$STAMP.json")"
+t1="$(date +%s%N)"; st2="$(post /v1/chat/completions "@$OUT/repeat-body-$STAMP.json" "$OUT/repeat-2-$STAMP.json")"
+t2="$(date +%s%N)"
+first_ms=$(( (t1 - t0) / 1000000 )); second_ms=$(( (t2 - t1) / 1000000 ))
+if [[ "$st1 $st2" == "200 200" && "$second_ms" -gt $(( first_ms / 2 )) ]]; then
+  pass "an exact resend is read again, not answered from the last prompt (${first_ms} ms, then ${second_ms} ms)"
+else
+  fail "exact resend: status $st1 $st2, ${first_ms} ms then ${second_ms} ms"
+fi
+rm -f "$OUT/repeat-body-$STAMP.json"
 
 if [[ "$TOKEN_BUDGET" -eq 1 ]]; then
   # ERNIE writes 1 to 1500 in 3,500 tokens: 1 to 3000 take about 7,000.

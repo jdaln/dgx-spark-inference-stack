@@ -1,5 +1,4 @@
-
-      chmod -R a+rX "$2"' sh "/models/models--${repo//\//--}/blobs" "/models/models--${repo//\//--}" || true#!/usr/bin/env bash
+#!/usr/bin/env bash
 # Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
 # Download lanes' pinned weights, and any draft model named in --speculative-config, into
 # ./models. Lanes run offline, so this is the only download path. It runs the hf CLI in a

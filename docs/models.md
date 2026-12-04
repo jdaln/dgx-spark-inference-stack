@@ -157,9 +157,9 @@ and are stored once). It stays experimental: see its limits below.
 - One request at a time; others wait in order, and past 16 waiting a request is a 503.
 - Two MTP drafts: about 23 tok/s on prose, 29 to 33 on code and math. Reads prompts at about
   1,200 tok/s: 107K tokens in 90 s, 236K in about 5 minutes.
-- On the benchmark's quality set at 8 concurrent RL passed 114 of 121 cases; its misses were
-  two instruction-following, two code, two long-context recalls and one hard math cut at its
-  limit. The uncensored lane passed 109 and missed tool calls: it wrote one as text, ran out
+- On the benchmark's quality set at 8 concurrent RL passed 113 and 114 of 121 cases in two runs;
+  its misses were long-context recall, instruction-following, code and a hard math answer cut
+  at its limit. The uncensored lane passed 109 and missed tool calls: it wrote one as text, ran out
   of budget on another, and once reasoned off-topic over an image and answered nothing. Its
   chat template opens every thinking turn with a steer to answer rather than weigh whether to.
   Both context soaks at 236K prompt tokens answered in full.

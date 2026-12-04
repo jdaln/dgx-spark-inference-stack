@@ -1,4 +1,5 @@
-#!/usr/bin/env bash
+
+      chmod -R a+rX "$2"' sh "/models/models--${repo//\//--}/blobs" "/models/models--${repo//\//--}" || true#!/usr/bin/env bash
 # Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
 # Download lanes' pinned weights, and any draft model named in --speculative-config, into
 # ./models. Lanes run offline, so this is the only download path. It runs the hf CLI in a
@@ -117,6 +118,23 @@ build_maya_pack() {
     maya-lane-pack --model-path "$dir" --glm-pack "$pack" || true
 }
 
+# Lanes run as uid 65532 and write their caches to ./cache/<container>/. Docker would create the
+# folders their mounts name as root, with the container: create them first, owned by that uid,
+# and give back any that Docker created already.
+prepare_cache_dirs() {
+  local model_id="$1" service_json="$2" dirs
+  dirs="$(jq -r --arg cache "$REPO_DIR/cache/" '.volumes[]?
+    | select(.type == "bind" and (.read_only // false) != true and (.source | startswith($cache)))
+    | .source | ltrimstr($cache)' <<<"$service_json")"
+  [[ -n "$dirs" ]] || return 0
+  echo "$model_id: cache folders in ./cache/ for uid 65532: $(tr '\n' ' ' <<<"$dirs")"
+  [[ "$DRY_RUN" -eq 1 ]] && return 0
+  # shellcheck disable=SC2086
+  docker run --rm --network none -v "$REPO_DIR/cache:/cache" --entrypoint sh "$IMAGE" -c '
+    for d in "$@"; do mkdir -p "/cache/$d" && find "/cache/$d" ! -uid 65532 -exec chown 65532:65532 {} +; done
+    for d in "$@"; do chown 65532:65532 "/cache/${d%%/*}"; done' sh $dirs
+}
+
 failed=()
 for model_id in "${MODEL_IDS[@]}"; do
   if ! service_json="$(resolve_service_json "$TMP_DIR/compose.json" "$model_id")"; then
@@ -188,18 +206,23 @@ for model_id in "${MODEL_IDS[@]}"; do
     docker run --rm "${env_args[@]}" -v "$MODELS_DIR:/models" --entrypoint hf "$IMAGE" "${args[@]}" || true
     # hf 1.x writes each attempt to its own <etag>.<id>.incomplete and never resumes one, so an
     # interrupted run leaves dead partials behind. Drop those whose blob is now complete.
+    # Lanes run as uid 65532, so every file must be readable by others: hf writes its tree
+    # cache 0600.
     docker run --rm --network none -v "$MODELS_DIR:/models" --entrypoint sh "$IMAGE" -c '
       for f in "$1"/*.incomplete; do
         [ -e "$f" ] || continue
         blob="${f%.incomplete}"
         [ -e "$blob" ] || [ -e "${blob%.*}" ] || continue
         rm -f "$f" && echo "removed dead partial download ${f##*/}"
-      done' sh "/models/models--${repo//\//--}/blobs" || true
+      done
+      chmod -R a+rX "$2"' sh "/models/models--${repo//\//--}/blobs" "/models/models--${repo//\//--}" || true
   done
 
   if [[ "$(jq -r --arg m "$model_id" '.[$m].backend // "vllm"' "$MODELS_FILE")" == maya ]]; then
     build_maya_pack "$model_id" "$service_json"
   fi
+
+  prepare_cache_dirs "$model_id" "$service_json"
 
   [[ "$DRY_RUN" -eq 1 ]] && continue
   if model_weights_present "$service_json"; then

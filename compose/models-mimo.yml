@@ -31,6 +31,8 @@ x-mimo-ds4: &mimo-ds4
   build:
     context: ../custom-docker-containers
     dockerfile: vllm-node-ds4/Dockerfile
+  # Not root: the image's uid, stated here as on every lane.
+  user: "65532:65532"
   read_only: true
   tmpfs:
     - /tmp:noexec,nosuid,size=64m

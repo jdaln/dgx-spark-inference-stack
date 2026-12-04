@@ -17,6 +17,9 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
    `vllm`, `triton`, `nv` and `tilelang`, plus `b12x` on the b12x image. They keep compile and
    autotune results across container recreates and hold no request data. `validate-stack`
    fails if a lane lacks the vLLM cache or can write outside `./cache/<container>/`.
+   Lanes run as uid 65532 (the anchors); `download-weights.sh` (step 4) creates their cache
+   folders for that uid. A new vLLM fragment's anchors need the RAM `HOME` and `~/.cache`,
+   `HOME`, `TORCHINDUCTOR_CACHE_DIR` and `NUMBA_CACHE_DIR`: copy them from an existing one.
    Check the effective image, command, environment and mounts:
 
    ```bash

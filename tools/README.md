@@ -28,7 +28,7 @@ run after `test-lane.sh`.
 | `check-models.sh` | Checks the compose fragments against `models.json`. |
 | `check-supply-chain-pinning.sh` | Checks that external images are pinned by digest and GitHub Actions by commit. |
 | `inspect-model.sh` | Prints a model's image, command, environment, mounts and healthcheck without starting it. |
-| `download-weights.sh` | Downloads models' pinned weights, and their draft models, into `./models` from a temporary container with network access. `--list` shows every model with its weights, their size and image status. Refuses a download that would leave less than `DOWNLOAD_MIN_FREE_GIB` (70; 0 turns it off) free on the disk. The only download path: model containers run offline. |
+| `download-weights.sh` | Downloads models' pinned weights, and their draft models, into `./models` from a temporary container with network access. Creates each lane's cache folders in `./cache/` for uid 65532, which lanes run as, and leaves every weight file readable to it. `--list` shows every model with its weights, their size and image status. Refuses a download that would leave less than `DOWNLOAD_MIN_FREE_GIB` (70; 0 turns it off) free on the disk. The only download path: model containers run offline. |
 | `check-weights.sh` | Offline checks on a lane's downloaded weights, for third-party checkpoints: no pickle or archive files, no remote code, every safetensors and GGUF header sound; with `--reference <repo>`, config, tokenizer and template files compared with the official repo. Report in `tmp/check-weights/`. |
 | `run-model.sh` | Starts one model under the scheduler rules and waits for Docker health. |
 | `reload-control-plane.sh` | Recreates the waker and the validator after `models.json` changes. |

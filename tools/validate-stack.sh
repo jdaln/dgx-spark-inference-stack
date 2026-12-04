@@ -524,7 +524,7 @@ for _lane in "glm-5.3-flash-maya-s off" "glm-5.3-flash-maya-s-ablated on"; do
     assert_flag_value "$GLM53_MAYA_JSON" "--ablate" "$_ablate" "$_id has refusal ablation $_ablate: the model id says which, no setting switches it"
     assert_flag_value "$GLM53_MAYA_JSON" "--ablate-direction" "${GLM53_MAYA_DIR%/*}/refusal-directions/GLM-5.3-Flash-refusal-direction.gguf" "$_id names the pinned refusal direction file, so the weight checks require it"
     assert_json_value "$GLM53_MAYA_RAW" '.read_only' "true" "$_id has a read-only root filesystem"
-    assert_json_value "$GLM53_MAYA_RAW" '.tmpfs | sort | join(" ")' "/run/maya:noexec,nosuid,size=64m /tmp:noexec,nosuid,size=64m" "$_id writes to two small RAM-backed folders only"
+    assert_json_value "$GLM53_MAYA_RAW" '.tmpfs | sort | join(" ")' "/run/maya:noexec,nosuid,size=64m,uid=65532,gid=65532 /tmp:noexec,nosuid,size=64m,uid=65532,gid=65532" "$_id writes to two small RAM-backed folders only, its uid's"
     assert_json_value "$GLM53_MAYA_RAW" '[.volumes[] | select((.read_only // false) != true)] | length' "0" "$_id has no writable mount: no request data can reach the disk"
     assert_json_value "$GLM53_MAYA_RAW" '.oom_score_adj' "1000" "$_id is the first the kernel takes when memory runs out"
     assert_json_value "$GLM53_MAYA_JSON" '.security_opt | join(",")' "no-new-privileges:true" "$_id runs under Docker's default seccomp profile"
@@ -623,6 +623,20 @@ UNHARDENED_LANES="$(jq -r '.services | to_entries[]
       or ([.value.volumes[]? | select(.target == "/models") | .read_only] | first) != true)
   | .value.container_name' "$ACTIVE_JSON" | tr '\n' ' ')"
 assert_equals "${UNHARDENED_LANES% }" "" "every model lane drops capabilities, sets no-new-privileges, has no egress and runs Hugging Face offline from a read-only ./models"
+LANES_AS_ROOT="$(jq -r '.services | to_entries[]
+  | select((.value.container_name // "") | startswith("vllm-"))
+  | select(.key | test("^(waker|request-validator|api-gateway)$") | not)
+  | select((.value.user // "") != "65532:65532")
+  | .value.container_name' "$ACTIVE_JSON" | tr '\n' ' ')"
+assert_equals "${LANES_AS_ROOT% }" "" "every model lane runs as uid 65532, not root"
+LANES_WITHOUT_HOME="$(jq -r '.services | to_entries[]
+  | select((.value.container_name // "") | startswith("vllm-"))
+  | select([.value.volumes[]? | select(.target == "/root/.cache/vllm")] | length > 0)
+  | select(([.value.tmpfs[]? | select(startswith("/root:") and contains("uid=65532"))] | length) != 1
+      or ([.value.tmpfs[]? | select(startswith("/root/.cache:") and contains("uid=65532"))] | length) != 1
+      or .value.environment.HOME != "/root")
+  | .value.container_name' "$ACTIVE_JSON" | tr '\n' ' ')"
+assert_equals "${LANES_WITHOUT_HOME% }" "" "every vLLM lane has its HOME (/root) and ~/.cache in RAM owned by its uid, the cache mounts inside"
 # Caches hold code a lane runs; a shared writable mount would let one lane plant code in another.
 SHARED_WRITABLE_MOUNTS="$(jq -r '[.services | to_entries[]
   | select((.value.container_name // "") | startswith("vllm-"))
@@ -691,8 +705,10 @@ assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.STATS_
 assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.VERBOSE' "0" "the waker logs no requests by default"
 assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.ADMIN_API_KEY // ""' "${ADMIN_API_KEY:-}" "the admin API is off unless ADMIN_API_KEY is set"
 assert_repo_file_contains "gateway.conf" '^\s*location ~ \^/admin/\(status\|stop\|release\)\$ \{' "the gateway forwards three admin routes and no other waker route"
-assert_json_value "$(jq -c '.services["api-gateway"]' "$PROD_JSON")" '.user // ""' "101:101" "the gateway runs as nginx's uid, not root"
+assert_json_value "$(jq -c '.services["api-gateway"]' "$PROD_JSON")" '.user // ""' "65533:65533" "the gateway runs as a uid with no host account, not root"
+assert_json_value "$(jq -c '.services["request-validator"]' "$PROD_JSON")" '.user // ""' "65531:65531" "the validator runs as a uid with no host account (the image's node is uid 1000)"
 assert_json_value "$(jq -c '.services["api-gateway"]' "$PROD_JSON")" '(.cap_add // []) | length' "0" "the gateway adds no capability back"
+assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '(.cap_add // []) | join(",")' "DAC_OVERRIDE" "the waker adds back only what clearing the lanes' cache files needs"
 assert_repo_file_contains "gateway.conf" '^limit_req_zone \$binary_remote_addr zone=admin:' "the gateway rate-limits the admin API"
 assert_equals "$(awk '/location ~ \^\/admin\//,/^  }/' "$REPO_DIR/gateway.conf" | grep -c 'Access-Control')" "0" "the admin routes send no CORS headers"
 assert_repo_file_contains "waker/Dockerfile" 'waker/admin\.js' "the waker image carries admin.js"

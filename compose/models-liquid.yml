@@ -4,9 +4,13 @@ services:
     profiles: ["models"]
     image: ${VLLM_TRACK_IMAGE_DFLASH2:-vllm-node-dflash2}
     container_name: vllm-lfm2.5-1.2b
-    # Scratch in RAM: what the engine leaves in /tmp never reaches the disk.
+    # Not root: uid 65532, HOME in RAM owned by it (as the other vLLM lanes). Scratch in RAM:
+    # what the engine leaves in /tmp never reaches the disk.
+    user: "65532:65532"
     tmpfs:
       - /tmp:noexec,nosuid,size=8g
+      - /root:exec,nosuid,size=1g,uid=65532,gid=65532,mode=0700
+      - /root/.cache:exec,nosuid,size=1g,uid=65532,gid=65532,mode=0700
     command:
       - vllm
       - serve
@@ -48,6 +52,10 @@ services:
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
       HF_HOME: /root/.cache/huggingface
+      USER: lane
+      HOME: /root
+      TORCHINDUCTOR_CACHE_DIR: /tmp/torchinductor_root
+      NUMBA_CACHE_DIR: /root/.cache/numba
       HF_HUB_CACHE: /models
       VLLM_API_KEY: ${VLLM_API_KEY:-63TestTOKEN0REPLACEME}
       VLLM_NO_USAGE_STATS: "1"

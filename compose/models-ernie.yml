@@ -40,6 +40,8 @@ services:
     container_name: vllm-ernie-5.5-flash-ds4
     # Only RAM is writable, so no request data can reach the disk. The engine compiles nothing
     # at start: there is no cache to keep.
+    # Not root: the image's uid, stated here as on every lane.
+    user: "65532:65532"
     read_only: true
     tmpfs:
       - /tmp:noexec,nosuid,size=64m

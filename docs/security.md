@@ -12,7 +12,7 @@ Every model lane runs with:
 | `no-new-privileges:true` | setuid binaries cannot gain privileges. |
 | `networks: [vllm_internal]` | No egress. The network is `internal: true`; its other members are the gateway, validator and waker. |
 | `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, `HF_HUB_CACHE=/models` | Nothing downloads at runtime. Weights come from `./models`, fetched with `bash tools/download-weights.sh <model-id>`. |
-| `../models:/models:ro` | A lane cannot change any weights. Most lanes run as root (see [Users inside the containers](#users-inside-the-containers)), so only the read-only mount stops them, and without capabilities they cannot remount it. |
+| `../models:/models:ro` | A lane cannot change any weights. Lanes run as uid 65532 ([Users inside the containers](#users-inside-the-containers)), which cannot write to it, and without capabilities they cannot remount it. |
 | `../cache/<lane>/...` | Each vLLM lane has its own Hugging Face home and kernel, extension and compile caches. These hold code the lane runs, so one lane cannot plant code in another's. |
 
 The settings come from the `x-model-common` and `x-env-common` anchors at the top of each
@@ -32,10 +32,10 @@ and after each request clears the engine's live context, which would otherwise a
 repeat of the previous prompt at once and so tell a client what the one before it sent.
 Details: [custom-docker-containers/vllm-node-ds4/README.md](../custom-docker-containers/vllm-node-ds4/README.md).
 
-Without capabilities, root in a lane cannot write to a host directory it does not own.
-`./models` is only read, so it can belong to you. Docker creates the caches under
-`./cache/<lane>/` as root. A cache directory owned by your user makes the lane fail with
-`Permission denied`; fix it with `sudo chown -R root:root cache/<lane>`.
+Lanes run as uid 65532 and write only to RAM and their cache folders under `./cache/<lane>/`,
+which belong to that uid: `tools/download-weights.sh` creates them before the container
+exists (Docker would create them as root). `./models` is only read; downloads leave every file
+readable to that uid.
 
 ### Lane caches
 
@@ -296,20 +296,23 @@ The API is then at `http://localhost:8009/v1`.
 
 | Container | Runs as | Why |
 |---|---|---|
-| gateway | uid 101 (nginx) | Starts as that uid: no capability to switch to it. |
-| request validator | uid 1000 (`node`) | |
-| ERNIE and MiMo lanes | uid 65532 | Read-only root filesystem; writes go to RAM. |
-| waker | root | It holds the Docker socket, which controls the host whatever the uid: another uid would change nothing. |
-| vLLM and Maya lanes | root | Without capabilities, with `no-new-privileges`, no route out and a read-only `./models`. |
+| gateway | uid 65533 | No account on the host (nginx's own uid, 101, is a system account on many). Starts as that uid: no capability to switch to it. |
+| request validator | uid 65531 | No account on the host (the image's `node` is uid 1000, usually a person's account). |
+| every model lane (vLLM, Maya, ds4) | uid 65532 | No account on the host. vLLM lanes: `HOME` (`/root`) is RAM owned by that uid, with the cache folders mounted inside. Maya and ds4 lanes: read-only root filesystem, writes go to RAM. |
+| waker | root, with `DAC_OVERRIDE` only | It holds the Docker socket, which controls the host whatever the uid: another uid would change nothing. `DAC_OVERRIDE` lets it clear the lanes' cache files, which uid 65532 owns. |
 
-Without user-namespace remapping, uid 0 in a container is uid 0 on the host: a process that
-escaped a lane would be root, and the files lanes write under `./cache/<lane>/` are root's.
+Without user-namespace remapping, uids in a container are the same uids on the host. So every
+container but the waker uses a uid with no host account: a process that escaped one would own
+nothing there but, for a lane, its cache folders. The waker is root on the host; remapping
+would not change that, as it must keep the host's Docker socket.
 
 ### User-namespace remapping
 
 The Docker daemon can map every container's uids to an unprivileged range on the host
 (`userns-remap`), so root in a container is an ordinary user outside it. It is a daemon-wide
-setting: ComfyUI and any other container on the host change with it.
+setting: ComfyUI and any other container on the host change with it. Here it adds little: no
+container but the waker runs as a uid the host knows, and the waker would be exempt
+(`userns_mode: host`) to keep the Docker socket.
 
 ```bash
 # /etc/docker/daemon.json (merge with what is there), then: sudo systemctl restart docker
@@ -321,8 +324,9 @@ What to expect, and to check:
 - Docker keeps remapped state under a separate folder (`/var/lib/docker/<uid>.<gid>/`): images,
   build cache and containers seem gone. Rebuild the images (`docs/runtime-baseline.md`) and
   create the containers again (README, step 5). Removing the setting brings the old ones back.
-- Lane root becomes the first uid of the range in `/etc/subuid` (e.g. 100000). Give it the cache
-  folders: `sudo chown -R 100000:100000 cache/`. `./models` only needs to be readable.
+- Lanes' uid 65532 becomes the start of the range in `/etc/subuid` plus 65532 (e.g. 165532).
+  Give it the cache folders: `sudo chown -R 165532:165532 cache/vllm-*`. `./models` only needs
+  to be readable.
 - The waker needs the host's Docker socket, which remapped root cannot open: run it with
   `userns_mode: host` in `docker-compose.yml`. It controls the host either way.
 - The NVIDIA container runtime has to work with remapped containers; check a lane's start and

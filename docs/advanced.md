@@ -10,7 +10,8 @@ Adding a model, changing the scheduler, keeping a model loaded. Coding agents: r
 Copy the nearest existing lane in the matching `compose/models-*.yml` file. Keep its
 anchors: they carry the hardening that `tools/validate-stack.sh` requires (see
 [security.md](security.md#model-containers)). Pin `--revision`. A new fragment must be listed
-under `include:` in `docker-compose.yml`.
+under `include:` in `docker-compose.yml`. The anchors also run the lane as uid 65532;
+`tools/download-weights.sh` creates its cache folders for that uid (step 3).
 
 ```yaml
 services:

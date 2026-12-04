@@ -61,8 +61,8 @@ Check `nvidia-smi`, free disk and the container logs (`docker logs vllm-<name>`)
   `bash tools/download-weights.sh <model-id>`.
 - `Operation not permitted` (`EPERM`): seccomp blocks a syscall. See
   [security.md](security.md#a-lane-fails-with-operation-not-permitted).
-- `Permission denied` under `/root/.cache`: the lane's cache directory is owned by your
-  user. Run `sudo chown -R root:root cache/<lane>`.
+- `Permission denied` under `/root/.cache`: the lane's cache folders are not its uid's (65532).
+  `bash tools/download-weights.sh <model-id>` creates them for it, or takes them back.
 
 ## Cold start times out
 

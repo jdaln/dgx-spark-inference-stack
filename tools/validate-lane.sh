@@ -7,7 +7,8 @@
 #   2. test-lane.sh: gateway capabilities per the lane's models.json flags
 #   3. smoke-errors.sh, with SPEC_MODEL for a speculative lane
 #   4. context soak near the lane's context limit at production shape: no client max_tokens
-#   5. bench-lane.mjs: speed, prefill, throughput and quality at 8-way
+#   5. bench-lane.mjs: speed, prefill, throughput and quality at 8-way, quality cases allowed
+#      as many tokens as the lane's clients get (opencode.json limit.output)
 #
 # Each step has its own time limit and goes on after a failure, except a failed first start.
 # Available memory is sampled throughout. Other main lanes are stopped first; the lane is
@@ -138,8 +139,12 @@ if want 5; then
   for s in 1000 32000 128000; do
     if (( s + 8192 <= MAX_LEN )); then sizes+="$s,"; fi
   done
+  # Quality cases may use as many tokens as the lane's clients get (opencode.json limit.output,
+  # else 8192), so a truncation is one a real client would hit.
+  client_max="$(jq -r --arg m "$MODEL" '.provider.dgx.models[$m].limit.output // 8192' "$REPO_DIR/opencode.json" 2>/dev/null)"
+  [[ "$client_max" =~ ^[0-9]+$ ]] || client_max=8192
   run_step bench 10800 node "$SCRIPT_DIR/bench-lane.mjs" --model "$MODEL" --prefill-sizes "${sizes%,}" \
-    --request-timeout-seconds 3600 --label validate --out "$OUT/bench.json" || true
+    --quality-max-tokens "$client_max" --request-timeout-seconds 3600 --label validate --out "$OUT/bench.json" || true
 fi
 
 save_container_log end

@@ -61,7 +61,7 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
    judging gateway behavior:
 
    ```bash
-   docker compose build waker request-validator && bash tools/reload-control-plane.sh
+   bash tools/reload-control-plane.sh   # rebuilds the waker and validator images, then recreates them
    ```
 
 6. Start the lane. A new or changed shape starts first under the memory guard: GPU and system
@@ -120,7 +120,9 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
 
 10. Speed, prefill, throughput and quality under 8 concurrent requests (on the host: it
     drives Docker): `node tools/bench-lane.mjs --model <model-id>`. Use the `lane-tuning`
-    skill to compare shapes.
+    skill to compare shapes. Give quality cases as many tokens as the lane's clients get
+    (`--quality-max-tokens <roster limit.output>`; `validate-lane.sh` does), so a truncation is
+    one a real client would hit.
 
     A lane that runs beside another one (a `-twin`: `coRunShare` in `models.json`, equal to
     its `--gpu-memory-utilization`) passes steps 6 to 10 alone, then as a pair with each lane

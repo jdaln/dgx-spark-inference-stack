@@ -161,6 +161,10 @@ nhận bản cập nhật sớm hơn, hãy duyệt nó trong issue Renovate Depe
 - **[local-inference-lab](https://github.com/local-inference-lab)**: các fork của vLLM và FlashInfer có kernel cho GB10, nơi image
   B12X được build từ đó, cùng checkpoint `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: các mô hình nháp DFlash cho các mô hình Qwen3.8 27B và Gemma 4.
+- **[harness-hub](https://huggingface.co/harness-hub)**: các adapter harness pi, OpenCode và Hermes cho Qwen3.8 27B ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+- **[local-inference-lab](https://github.com/local-inference-lab)** và **eugr**: checkpoint NVFP4 của Qwen4 và công thức đã chọn nó.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: nghiên cứu Qwen4 trên DGX Spark làm nền cho cấu hình và image của các mô hình Qwen4.
+- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: checkpoint Qwen4 không kiểm duyệt (DealignAI Community Model License v0.3: chỉ dùng nội bộ).
 - **[Project Maya](https://github.com/mw00/project-maya)**: engine và bộ trọng số Maya-S chạy GLM-5.3-Flash trên một máy Spark.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): engine chạy ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash lượng tử hóa vector trên một máy Spark, và bộ trọng số đó.
 

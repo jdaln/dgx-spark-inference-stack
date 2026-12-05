@@ -162,6 +162,10 @@ Renovate щомісяця оновлює дайджести базових об�
 - **[local-inference-lab](https://github.com/local-inference-lab)**: форки vLLM і FlashInfer з ядрами для GB10, з яких
   збирається образ B12X, і чекпоінт `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: чернеткові моделі DFlash для моделей Qwen3.8 27B і Gemma 4.
+- **[harness-hub](https://huggingface.co/harness-hub)**: адаптери для harness pi, OpenCode і Hermes до Qwen3.8 27B ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+- **[local-inference-lab](https://github.com/local-inference-lab)** і **eugr**: чекпойнт Qwen4 у NVFP4 і рецепт, за яким його обрано.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: дослідження Qwen4 на DGX Spark, на якому ґрунтуються конфігурація та образ моделей Qwen4.
+- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: нецензурований чекпойнт Qwen4 (DealignAI Community Model License v0.3: лише для внутрішнього використання).
 - **[Project Maya](https://github.com/mw00/project-maya)**: рушій і ваги Maya-S, на яких GLM-5.3-Flash працює на одному Spark.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): рушій, на якому векторно квантована ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash працює на одному Spark, і ці ваги.
 

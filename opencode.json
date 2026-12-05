@@ -117,7 +117,7 @@
           "tool_call": true,
           "limit": {
             "context": 262144,
-            "output": 8192
+            "output": 32768
           }
         },
         "lfm2.5-1.2b": {
@@ -170,7 +170,7 @@
           "tool_call": true,
           "limit": {
             "context": 262144,
-            "output": 8192
+            "output": 32768
           }
         },
         "huihui-qwen3.8-27b-abliterated-nvfp4-twin": {
@@ -206,7 +206,7 @@
           "tool_call": true,
           "limit": {
             "context": 262144,
-            "output": 8192
+            "output": 32768
           }
         },
         "qwen4-35b-a3b-nvfp4": {

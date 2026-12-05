@@ -157,6 +157,10 @@ AGPL-3.0-or-later.
 - **[local-inference-lab](https://github.com/local-inference-lab)**: فروع من vLLM وFlashInfer بأنوية GB10 التي تُبنى منها صورة
   B12X، ونقطة الحفظ `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: نماذج المسودة DFlash لنماذج Qwen3.8 27B وGemma 4.
+- **[harness-hub](https://huggingface.co/harness-hub)**: محولات pi وOpenCode وHermes لنموذج Qwen3.8 27B ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+- **[local-inference-lab](https://github.com/local-inference-lab)** و**eugr**: نقطة تحقق Qwen4 بصيغة NVFP4، والوصفة التي اختارتها.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: دراسة Qwen4 على DGX Spark التي بُني عليها شكل نماذج Qwen4 وصورتها.
+- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: نقطة تحقق Qwen4 غير المقيّدة (ترخيص DealignAI Community Model License v0.3: للاستخدام الداخلي فقط).
 - **[Project Maya](https://github.com/mw00/project-maya)**: المحرّك وأوزان Maya-S التي تشغّل GLM-5.3-Flash على جهاز Spark واحد.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): المحرّك الذي يشغّل نسخة مكمّمة متجهيًا من ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash على جهاز Spark واحد، وتلك الأوزان.
 

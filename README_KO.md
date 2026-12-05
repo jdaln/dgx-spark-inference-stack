@@ -160,6 +160,10 @@ Renovate가 Docker 베이스 이미지 다이제스트와 GitHub Actions 핀을 
 - **[local-inference-lab](https://github.com/local-inference-lab)**: B12X 이미지의 빌드 원본인, GB10 커널을 포함한 vLLM 및
   FlashInfer 포크와 `qwen3.8-flash-next-nvfp4` 체크포인트.
 - **[z-lab](https://huggingface.co/z-lab)**: Qwen3.8 27B와 Gemma 4 모델에 쓰는 DFlash 드래프트 모델.
+- **[harness-hub](https://huggingface.co/harness-hub)**: Qwen3.8 27B용 pi, OpenCode, Hermes 하네스 어댑터([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+- **[local-inference-lab](https://github.com/local-inference-lab)**와 **eugr**: Qwen4 NVFP4 체크포인트와 그것을 고른 레시피.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: Qwen4 모델의 구성과 이미지의 바탕이 된 DGX Spark에서의 Qwen4 연구.
+- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: 검열 해제 Qwen4 체크포인트(DealignAI Community Model License v0.3: 내부 사용만 허용).
 - **[Project Maya](https://github.com/mw00/project-maya)**: GLM-5.3-Flash를 Spark 한 대에서 실행하는 엔진과 Maya-S 가중치.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): 벡터 양자화한 ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash를 Spark 한 대에서 실행하는 엔진과 그 가중치.
 

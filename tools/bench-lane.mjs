@@ -30,7 +30,7 @@ const SAMPLING = {
 };
 
 const USAGE = `usage: bench-lane.mjs --model ID [--suites speed,prefill,throughput,quality] [--quick]
-  [--quality-concurrency N] [--throughput-levels 1,2,4,8] [--throughput-per-worker N]
+  [--quality-concurrency N] [--quality-max-tokens N (0: no cap)] [--throughput-levels 1,2,4,8] [--throughput-per-worker N]
   [--speed-max-tokens N] [--speed-repeats N] [--prefill-sizes 1000,32000,128000]
   [--sampling default|greedy|qwen-instruct|JSON] [--thinking default|off] [--reasoning-effort X]
   [--label NAME] [--out PATH] [--url URL] [--api-key KEY] [--request-timeout-seconds N]
@@ -42,6 +42,9 @@ function parseArgs(argv) {
     suites: ["speed", "prefill", "throughput", "quality"],
     quick: false,
     qualityConcurrency: 8,
+    // null: each quality case keeps its own max_tokens; N: at least N; 0: none (the lane's
+    // context is the limit), so long thinking is never cut short.
+    qualityMaxTokens: null,
     throughputLevels: [1, 2, 4, 8],
     throughputPerWorker: 2,
     speedMaxTokens: 512,
@@ -67,6 +70,7 @@ function parseArgs(argv) {
       case "--suites": config.suites = list(next()); break;
       case "--quick": config.quick = true; break;
       case "--quality-concurrency": config.qualityConcurrency = Number(next()); break;
+      case "--quality-max-tokens": config.qualityMaxTokens = Number(next()); break;
       case "--throughput-levels": config.throughputLevels = list(next()).map(Number); break;
       case "--throughput-per-worker": config.throughputPerWorker = Number(next()); break;
       case "--speed-max-tokens": config.speedMaxTokens = Number(next()); break;
@@ -91,6 +95,16 @@ function parseArgs(argv) {
     process.exit(2);
   }
   return config;
+}
+
+// A quality case's request with --quality-max-tokens applied (see config.qualityMaxTokens).
+function qualityRequest(request, maxTokens) {
+  if (maxTokens === null || maxTokens === undefined) return request;
+  if (maxTokens === 0) {
+    const { max_tokens: _dropped, ...rest } = request;
+    return rest;
+  }
+  return { ...request, max_tokens: Math.max(request.max_tokens ?? 0, maxTokens) };
 }
 
 function samplingParams(name) {
@@ -323,7 +337,7 @@ async function runQuality(config, lane) {
     while (next < cases.length) {
       const item = cases[next];
       next += 1;
-      const res = await request(config, "/v1/chat/completions", buildBody(config, lane, item.request));
+      const res = await request(config, "/v1/chat/completions", buildBody(config, lane, qualityRequest(item.request, config.qualityMaxTokens)));
       const choice = res.json?.choices?.[0];
       const message = choice?.message ?? {};
       const reasoning = message.reasoning ?? message.reasoning_content ?? "";
@@ -376,6 +390,11 @@ async function main() {
   const config = parseArgs(process.argv.slice(2));
   if (config.selfTest) {
     const failures = await selfTest({ fillerPath: FILLER_PATH, withSandbox: config.withSandbox });
+    const r = { messages: [], max_tokens: 4096 };
+    if (qualityRequest(r, null).max_tokens !== 4096) failures.push("qualityRequest: default keeps the case cap");
+    if (qualityRequest(r, 12288).max_tokens !== 12288) failures.push("qualityRequest: N raises the cap");
+    if (qualityRequest({ ...r, max_tokens: 16384 }, 12288).max_tokens !== 16384) failures.push("qualityRequest: N never lowers a cap");
+    if ("max_tokens" in qualityRequest(r, 0)) failures.push("qualityRequest: 0 drops the cap");
     if (failures.length) {
       console.error(`self-test FAILED:\n  ${failures.join("\n  ")}`);
       process.exit(1);
@@ -393,7 +412,7 @@ async function main() {
     startedAt: new Date().toISOString(),
     settings: {
       sampling: config.sampling, thinking: config.thinking, reasoningEffort: config.reasoningEffort, quick: config.quick,
-      qualityConcurrency: config.qualityConcurrency, speedMaxTokens: config.speedMaxTokens,
+      qualityConcurrency: config.qualityConcurrency, qualityMaxTokens: config.qualityMaxTokens, speedMaxTokens: config.speedMaxTokens,
     },
     suites: {},
   };

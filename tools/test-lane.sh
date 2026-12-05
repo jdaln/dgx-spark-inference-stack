@@ -204,7 +204,14 @@ test_lane() {
     fi
     f="$out/effort-none.json"
     st="$(post /v1/chat/completions "$(jq -nc --arg m "$m" '{model: $m, messages: [{role: "user", content: "What is 2+2?"}], max_tokens: 256, reasoning_effort: "none"}')" "$f")"
-    if [[ "$st" == 200 ]] && jq -e '((.choices[0].message.reasoning // .choices[0].message.reasoning_content // "") | length) == 0' "$f" >/dev/null 2>&1; then
+    if [[ "$(jq -r --arg m "$m" '.[$m].thinkingDefault // ""' "$MODELS_FILE")" == always ]]; then
+      # A model that always thinks (thinkingDefault "always") must still answer.
+      if [[ "$st" == 200 ]] && jq -e '((.choices[0].message.content // "") | length) > 0' "$f" >/dev/null 2>&1; then
+        pass "$m reasoning_effort=none is accepted; the model always thinks"
+      else
+        fail "$m reasoning_effort=none: status $st, $(summary "$f")"
+      fi
+    elif [[ "$st" == 200 ]] && jq -e '((.choices[0].message.reasoning // .choices[0].message.reasoning_content // "") | length) == 0' "$f" >/dev/null 2>&1; then
       pass "$m reasoning_effort=none turns thinking off"
     else
       fail "$m reasoning_effort=none: status $st, $(summary "$f")"
@@ -218,6 +225,8 @@ test_lane() {
   effort_default="$(jq -r --arg m "$m" '.[$m].reasoningEffortDefault // ""' "$MODELS_FILE")"
   if [[ "$think_default" == off ]]; then
     expect=off
+  elif [[ "$think_default" == always ]]; then
+    expect=on
   elif [[ "$effort" == graded* && "$effort_default" != none ]]; then
     expect=on
   elif [[ "$backend" == maya || "$backend" == ds4 ]]; then

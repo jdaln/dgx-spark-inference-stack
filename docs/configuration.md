@@ -82,7 +82,7 @@ bash tools/reload-control-plane.sh --stop-stale-utility
 | `validatorProfile` | `default`, `small-no-tools`, `vl`, `coder-force-tools`, `llama-tools` | `default` | `small-no-tools` and `vl` strip tools. `coder-force-tools` forces `tool_choice=required`. `llama-tools` adds Llama tool-calling guidance. |
 | `multimodal` | boolean | `false` | Accepts image input. |
 | `normalizeTextContent` | boolean | `false` | Joins array text content into one string for templates that accept only strings. Ignored on multimodal lanes. |
-| `thinkingDefault` | `template`, `off` | `template` | `off` turns thinking off unless the client sets it. |
+| `thinkingDefault` | `template`, `off`, `always` | `template` | `off` turns thinking off unless the client sets it. `always` marks a model that always thinks (Inkling 2 Mini): requests pass as with `template`, and `test-lane.sh` expects thinking on, `reasoning_effort: "none"` included. |
 | `reasoningEffort` | `passthrough`, `binary`, `graded`, `graded-qwen4` | `passthrough` | `binary` maps `reasoning_effort` onto `enable_thinking`. `graded` maps it onto the Qwen3.8 levels `xhigh`, `medium`, `low`; `graded-qwen4` onto Qwen4's `xhigh`, `high`, `low` and thinking off (see [Qwen4 models](models.md#qwen4-models)). `passthrough` sends it as the client wrote it. |
 | `reasoningEffortDefault` | `none`, `low`, `medium`, `high` | none | Graded lanes only. Effort used when the client sends no effort and no thinking flag. |
 | `reasoningNeedsSpecialTokens` | boolean | `false` | Keeps special tokens in non-streaming responses with thinking on, so the reasoning parser can find the thinking channel. Gemma 4 needs it. |

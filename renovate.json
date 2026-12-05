@@ -37,7 +37,7 @@
       "groupName": "harness adapters",
       "schedule": ["before 4am on the first day of the month"],
       "prBodyNotes": [
-        "New adapter weights. Before deploying: `bash tools/download-weights.sh qwen3.8-27b-nvfp4-dflash2` (the lane will not start until they are on disk), vet them like the current ones (safetensors only, `adapter_config.json` base `Qwen/Qwen3.8-27B`, rank within `--max-lora-rank`), then `bash tools/test-lane.sh` on the adapter ids and `tools/bench-lane.mjs --suites quality` on each."
+        "New adapter weights. Before deploying: `bash tools/download-weights.sh <lane>` for the lane that serves the adapter (it will not start until they are on disk), vet them like the current ones (safetensors only, `adapter_config.json` naming the lane's base model, rank within `--max-lora-rank`), then `bash tools/test-lane.sh` on the adapter ids and `tools/bench-lane.mjs --suites quality` on each."
       ]
     },
     {

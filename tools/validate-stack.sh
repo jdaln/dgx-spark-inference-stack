@@ -681,7 +681,7 @@ for _adapter in $(jq -r 'to_entries[] | select(.value.adapterOf) | .key' "$MODEL
     _lora="$(jq -r --arg a "$_adapter" '.[$a].lora' "$MODELS_FILE")"
     _base_json="$(resolve_service_json "$ACTIVE_JSON" "$_base")"
     jq -e --arg l "$_lora" '(.command | index("--enable-lora")) != null
-      and ([.command[] | select(test("^" + $l + "=/models/models--[^/]+/snapshots/[0-9a-f]{40}$"))] | length) == 1' \
+      and ([.command[] | select(test("^" + $l + "=/models/models--[^/]+/snapshots/[0-9a-f]{40}(/[A-Za-z0-9_.-]+)*$"))] | length) == 1' \
       <<<"$_base_json" >/dev/null || ADAPTER_NOT_SERVED+="$_adapter "
 done
 assert_equals "${ADAPTER_NOT_SERVED% }" "" "every adapter's LoRA name is served by its base lane from a pinned snapshot"

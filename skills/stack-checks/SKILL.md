@@ -47,7 +47,7 @@ docker run --rm --network none -v "$PWD":/workspace:ro -w /workspace/custom-dock
 ## Live, with the stack up
 
 ```bash
-docker compose build waker request-validator && bash tools/reload-control-plane.sh   # after validator, waker or models.json edits
+bash tools/reload-control-plane.sh   # after validator, waker or models.json edits; rebuilds both images first
 bash tools/smoke-errors.sh 2>&1 | tee tmp/checks/smoke-errors.log      # error envelope; starts no model
 bash tools/test-lane.sh <model-id>                                      # summary in tmp/test-lane/summary-<time>.txt
 bash tools/test-maya-lane.sh                                            # the Maya lane: privacy, containment, prompt speed; tmp/test-maya-lane/

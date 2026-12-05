@@ -9,9 +9,9 @@ Model containers run offline. Download a model's weights before its first reques
 | Model | Image | Context | Images | Lifecycle | Notes |
 |---|---|---:|---|---|---|
 | `qwen3.8-27b-nvfp4-dflash2` | Next | 262144 | yes | | Default. Thinking on. ~39 tok/s. Serves the three harness adapters below. |
-| `qwen3.8-27b-nvfp4-dflash2-pi` | Next | 262144 | yes | adapter | The default model with the pi harness adapter. Experimental. |
-| `qwen3.8-27b-nvfp4-dflash2-opencode` | Next | 262144 | yes | adapter | The default model with the OpenCode harness adapter. Experimental. |
-| `qwen3.8-27b-nvfp4-dflash2-hermes` | Next | 262144 | yes | adapter | The default model with the Hermes Agent harness adapter. Experimental. |
+| `qwen3.8-27b-nvfp4-dflash2-pi` | Next | 262144 | yes | adapter | The default model with the pi harness adapter. |
+| `qwen3.8-27b-nvfp4-dflash2-opencode` | Next | 262144 | yes | adapter | The default model with the OpenCode harness adapter. |
+| `qwen3.8-27b-nvfp4-dflash2-hermes` | Next | 262144 | yes | adapter | The default model with the Hermes Agent harness adapter. |
 | `qwen3.8-flash-next-nvfp4` | B12X | 262144 | yes | exclusive | Hardest questions. ~49 tok/s. |
 | `qwen4-35b-a3b-nvfp4` | Qwen4 | 262144 | yes | exclusive | Qwen4 35B-A3B. Fastest under load: ~43 tok/s, 191 tok/s at 8 streams. |
 | `qwen4-35b-a3b-uncensored-nvfp4` | Qwen4 | 262144 | yes | exclusive | The lane above on dealignai's uncensored edit. Internal use only (license). |
@@ -35,7 +35,7 @@ Model containers run offline. Download a model's weights before its first reques
 | `apertus-v1.5-70b` | Next | 196608 | | exclusive | Multilingual. Experimental. ~5 tok/s. |
 | `qwen3.8-27b-nvfp4-dflash2-twin` | Next | 262144 | yes | twin | Executor, beside an Inkling twin. |
 | `huihui-qwen3.8-27b-abliterated-nvfp4-twin` | DFlash2 | 262144 | yes | twin | Executor, beside an Inkling twin. |
-| `qwen4-35b-a3b-nvfp4-twin` | Qwen4 | 262144 | yes | twin | Executor, beside an Inkling twin. Experimental. |
+| `qwen4-35b-a3b-nvfp4-twin` | Qwen4 | 262144 | yes | twin | Executor, beside an Inkling twin. |
 | `inkling-2-mini-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
 | `inkling-2-mini-abliterated-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
 | `lfm2.5-1.2b` | DFlash2 | 32768 | | utility | Titles, tagging. Stays loaded. |
@@ -59,7 +59,8 @@ All models support tool calling except `lfm2.5-1.2b`. On `llm-jp-4.1-32b-a3b` an
   request sets no effort. Send `high` or `xhigh` for complex tasks.
 - The thinking text is in `message.reasoning`, not `message.reasoning_content`.
 - Long context with thinking is slow: about 850 s per request at 246k prompt tokens, 2 at a
-  time. The gateway timeout is 1200 s, and the margin shrinks with more concurrent requests.
+  time. The default lane and its adapters wait up to 3600 s for a response (Qwen4 too), so
+  long thinking is not cut by the gateway.
 - `min_p` and `logit_bias` are rejected: speculative decoding ignores them.
 
 ### Harness adapters
@@ -102,7 +103,10 @@ waits for a model switch.
   117 and 114 against 118 and 116 of 121; 191 against 114 tok/s at 8 streams, prefill 40%
   faster. NVFP4 is kept.
 - Against `qwen3.8-27b-nvfp4-dflash2` on the same set: 114 to 117 against 118 to 121 of 121,
-  with 1.6x the throughput at 8 streams and twice the prefill speed.
+  with 1.6x the throughput at 8 streams and twice the prefill speed. With room to think (32768
+  tokens, twice each): 116 and 114 against 119 and 120, nothing cut short. Qwen4 misses the same
+  four cases every run (two hard math problems, a recall question at 120k tokens of context,
+  one coding task) and finishes the set 2.7x faster. Qwen3.8 stays the default.
 - `qwen4-35b-a3b-uncensored-nvfp4`: 113 of 121, ~48 tok/s, 196 tok/s at 8 streams. It follows
   instructions injected into tool results (the `tools-injection-system` probe): give it
   untrusted content with care. Its license (DealignAI Community Model License v0.3) allows

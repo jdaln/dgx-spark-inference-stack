@@ -90,13 +90,26 @@ service="$(jq -r .serviceName <<<"$SERVICE_JSON")"
 container="$(jq -r .containerName <<<"$SERVICE_JSON")"
 lifecycle="$(jq -r --arg m "$model_id" '.[$m].lifecycle // "normal"' "$MODELS_FILE")"
 
-# The waker's single-tenant rule: no second main lane next to this one.
-for other in $(jq -r --arg m "$model_id" 'to_entries[] | select(.key != $m and .value.lifecycle != "utility") | .value.container' "$MODELS_FILE"); do
+# The waker's single-tenant rule: no second main lane next to this one. Entries on this lane's
+# own container (its LoRA adapters, adapterOf) are this lane, which the variant replaces.
+for other in $(jq -r --arg m "$model_id" --arg c "$container" 'to_entries[] | select(.key != $m and .value.lifecycle != "utility" and .value.container != $c) | .value.container' "$MODELS_FILE" | sort -u); do
   if container_is_running "$other"; then
     echo "$other is running; stop it before starting a variant: docker stop $other" >&2
     exit 1
   fi
 done
+
+# The lane's cache folders must belong to the user it runs as, or the engine fails on
+# "Permission denied". download-weights.sh creates them, also for a lane whose weights exist.
+lane_uid="$(jq -r '.user // "" | split(":")[0]' <<<"$SERVICE_JSON")"
+if [[ "$lane_uid" =~ ^[0-9]+$ ]]; then
+  while IFS= read -r src; do
+    if [[ ! -d "$src" || "$(stat -c %u "$src")" != "$lane_uid" ]]; then
+      echo "$src is missing or not owned by uid $lane_uid; run: bash tools/download-weights.sh $model_id" >&2
+      exit 1
+    fi
+  done < <(jq -r --arg c "$REPO_DIR/cache/" '.volumes[]? | select(.type == "bind" and (.source | startswith($c))) | .source' <<<"$SERVICE_JSON")
+fi
 if [[ "$lifecycle" == exclusive ]]; then
   utility="$(jq -r 'first(to_entries[] | select(.value.lifecycle == "utility") | .value.container) // empty' "$MODELS_FILE")"
   if [[ -n "$utility" ]] && container_is_running "$utility"; then

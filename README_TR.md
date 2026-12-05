@@ -162,6 +162,10 @@ Bir güncellemeyi daha erken almak için Renovate Dependency Dashboard issue'sun
 - **[local-inference-lab](https://github.com/local-inference-lab)**: B12X imajının derlendiği, GB10 çekirdekleri içeren vLLM ve
   FlashInfer fork'ları ile `qwen3.8-flash-next-nvfp4` checkpoint'i.
 - **[z-lab](https://huggingface.co/z-lab)**: Qwen3.8 27B ve Gemma 4 modellerinin DFlash taslak modelleri.
+- **[harness-hub](https://huggingface.co/harness-hub)**: Qwen3.8 27B için pi, OpenCode ve Hermes harness adaptörleri ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+- **[local-inference-lab](https://github.com/local-inference-lab)** ve **eugr**: Qwen4 NVFP4 checkpoint'i ve onu seçen tarif.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: Qwen4 modellerinin yapılandırmasına ve imajına temel olan, DGX Spark üzerindeki Qwen4 çalışması.
+- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: sansürsüz Qwen4 checkpoint'i (DealignAI Community Model License v0.3: yalnızca dahili kullanım).
 - **[Project Maya](https://github.com/mw00/project-maya)**: GLM-5.3-Flash'i tek bir Spark üzerinde çalıştıran motor ve Maya-S ağırlıkları.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): vektör nicemlenmiş ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash'u tek bir Spark üzerinde çalıştıran motor ve bu ağırlıklar.
 

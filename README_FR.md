@@ -165,6 +165,10 @@ Dashboard.
 - **[local-inference-lab](https://github.com/local-inference-lab)** : les forks de vLLM et FlashInfer avec des noyaux GB10, à partir
   desquels l'image B12X est construite, et le checkpoint `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)** : les modèles brouillons DFlash des modèles Qwen3.8 27B et Gemma 4.
+- **[harness-hub](https://huggingface.co/harness-hub)** : les adaptateurs de harness pi, OpenCode et Hermes pour Qwen3.8 27B ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+- **[local-inference-lab](https://github.com/local-inference-lab)** et **eugr** : le checkpoint NVFP4 de Qwen4 et la recette qui l'a choisi.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)** : l'étude de Qwen4 sur un DGX Spark dont viennent la forme et l'image des modèles Qwen4.
+- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)** : le checkpoint Qwen4 non censuré (DealignAI Community Model License v0.3 : usage interne uniquement).
 - **[Project Maya](https://github.com/mw00/project-maya)** : le moteur et les poids Maya-S qui font tourner GLM-5.3-Flash sur un seul Spark.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica) : le moteur qui fait tourner un ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash quantifié vectoriellement sur un seul Spark, et ces poids.
 

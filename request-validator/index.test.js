@@ -463,7 +463,8 @@ test("requestTimeoutSeconds defaults to 1200 and takes 60 to 3600", () => {
     assert.throws(() => normalizeOne({ requestTimeoutSeconds: bad }), /invalid requestTimeoutSeconds/);
   }
   assert.equal(MODEL_CONFIG["glm-5.3-flash-maya-s"].requestTimeoutSeconds, 3600);
-  assert.equal(MODEL_CONFIG["qwen3.8-27b-nvfp4-dflash2"].requestTimeoutSeconds, 1200);
+  assert.equal(MODEL_CONFIG["qwen3.8-27b-nvfp4-dflash2"].requestTimeoutSeconds, 3600);
+  assert.equal(MODEL_CONFIG["gpt-oss-20b"].requestTimeoutSeconds, 1200);
 });
 
 // A stand-in for the validator in front of a model that goes silent.
@@ -740,4 +741,17 @@ test("a request for an adapter id goes to the lane as the adapter's name", () =>
   assert.equal(out.model, "pi");
   const bare = runProcess({ model: "test-lane", messages: [{ role: "user", content: "hi" }] }, syntheticLane({ lora: null }));
   assert.equal(bare.model, "test-lane");
+});
+
+// --- Models that always think ---------------------------------------------------------------
+
+test("thinkingDefault always is accepted and passes requests as template does", () => {
+  assert.equal(normalizeOne({ thinkingDefault: "always" }).thinkingDefault, "always");
+  assert.throws(() => normalizeOne({ thinkingDefault: "sometimes" }), /thinkingDefault/);
+  const request = { model: "test-lane", messages: [{ role: "user", content: "hi" }], reasoning_effort: "none" };
+  assert.deepEqual(
+    runProcess(structuredClone(request), syntheticLane({ thinkingDefault: "always" })),
+    runProcess(structuredClone(request), syntheticLane({ thinkingDefault: "template" }))
+  );
+  assert.equal(MODEL_CONFIG["inkling-2-mini"].thinkingDefault, "always");
 });

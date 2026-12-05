@@ -63,7 +63,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 يحتاج النموذج الافتراضي `qwen3.8-27b-nvfp4-dflash2` إلى `vllm-node-next` والنموذج المساعد إلى `vllm-node-dflash2`،
 وتحتاج نماذج Gemma و`qwen3.8-flash-next-nvfp4` إلى `vllm-node-b12x`، ويحتاج
-`glm-5.3-flash-maya-s` إلى `vllm-node-maya`، و`ernie-5.5-flash-ds4` و`mimo-v2.6-flash-ds4` و`mimo-v2.6-flash-uncensored-ds4` إلى `vllm-node-ds4`. خطوات بنائها في
+`glm-5.3-flash-maya-s` إلى `vllm-node-maya`، و`ernie-5.5-flash-ds4` و`mimo-v2.6-flash-ds4` و`mimo-v2.6-flash-uncensored-ds4` إلى `vllm-node-ds4`، ونماذج Qwen4 إلى `vllm-node-qwen4`. خطوات بنائها في
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. تنزيل الأوزان
@@ -119,12 +119,13 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B، نص، نحو 17 tok/s، طلب واحد في كل مرة | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | محادثة متعددة اللغات، صور وفيديو، نحو 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | التفكير مفعّل دائمًا، صور، نحو 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `qwen4-35b-a3b-nvfp4` | الأسرع تحت الحمل (191 tok/s عند 8 تدفقات)، صور وفيديو، نحو 43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | صور وصوت، 23-33 tok/s، طلب واحد في كل مرة | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | مساعد، يبقى محمّلًا |  | 32768 | `vllm-node-dflash2` |
 
 الجودة: نسبة ما اجتازه النموذج من مجموعة الجودة في الاختبار عند 8 طلبات متزامنة.
 
-يسرد [docs/models.md](docs/models.md) النماذج الـ25 كلها وحدودها.
+يسرد [docs/models.md](docs/models.md) النماذج الـ31 كلها وحدودها.
 
 ## التوثيق
 

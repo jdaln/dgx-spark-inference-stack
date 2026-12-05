@@ -13,6 +13,8 @@ Model containers run offline. Download a model's weights before its first reques
 | `qwen3.8-27b-nvfp4-dflash2-opencode` | Next | 262144 | yes | adapter | The default model with the OpenCode harness adapter. Experimental. |
 | `qwen3.8-27b-nvfp4-dflash2-hermes` | Next | 262144 | yes | adapter | The default model with the Hermes Agent harness adapter. Experimental. |
 | `qwen3.8-flash-next-nvfp4` | B12X | 262144 | yes | exclusive | Hardest questions. ~49 tok/s. |
+| `qwen4-35b-a3b-nvfp4` | Qwen4 | 262144 | yes | exclusive | Qwen4 35B-A3B. Fastest under load: ~43 tok/s, 191 tok/s at 8 streams. |
+| `qwen4-35b-a3b-uncensored-nvfp4` | Qwen4 | 262144 | yes | exclusive | The lane above on dealignai's uncensored edit. Internal use only (license). |
 | `ornith-1.5-122b-nvfp4` | DFlash2 | 262144 | yes | exclusive | Qwen3.5 MoE fine-tune. Thinking on. ~41 tok/s. |
 | `glm-5.3-flash-maya-s` | Maya | 131072 | | exclusive | GLM-5.3-Flash, 320B, in 2-bit weights. Not vLLM. ~16 tok/s. |
 | `glm-5.3-flash-maya-s-ablated` | Maya | 131072 | | exclusive | The lane above with the model's refusal direction removed. |
@@ -33,6 +35,7 @@ Model containers run offline. Download a model's weights before its first reques
 | `apertus-v1.5-70b` | Next | 196608 | | exclusive | Multilingual. Experimental. ~5 tok/s. |
 | `qwen3.8-27b-nvfp4-dflash2-twin` | Next | 262144 | yes | twin | Executor, beside an Inkling twin. |
 | `huihui-qwen3.8-27b-abliterated-nvfp4-twin` | DFlash2 | 262144 | yes | twin | Executor, beside an Inkling twin. |
+| `qwen4-35b-a3b-nvfp4-twin` | Qwen4 | 262144 | yes | twin | Executor, beside an Inkling twin. Experimental. |
 | `inkling-2-mini-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
 | `inkling-2-mini-abliterated-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
 | `lfm2.5-1.2b` | DFlash2 | 32768 | | utility | Titles, tagging. Stays loaded. |
@@ -81,6 +84,29 @@ waits for a model switch.
   the 0.26 lane: prefill 10 to 22% faster, 8 streams 8% faster, one stream 5% slower.
 - Renovate proposes new adapter revisions. Download and re-check them before deploying (the
   pull request lists the steps).
+
+### Qwen4 models
+
+- `reasoning_effort` maps onto Qwen4's levels: `none` and `off` turn thinking off, `minimal`
+  and `low` become `low`, `medium`, `high` and `auto` become `high`, `xhigh` and `max` become
+  `xhigh`. Without an effort, thinking is on at the model's own default. Hard problems can
+  think past 12k tokens: the rosters allow 32768 output tokens.
+- The lanes run none of the checkpoint's Python code: they render with the Jinja template the
+  checkpoints ship (`tokenizer-compat`, `--tokenizer-mode hf`). Token ids differ from Qwen's
+  reference encoder only for control-token strings typed in a message. The image carries a
+  small patch, in Transformers and vLLM, so the image processor uses that tokenizer too
+  (`custom-docker-containers/vllm-node-qwen4/processor_tokenizer.py`).
+- Images and video. The 20B n-gram table is read from disk on each step, which leaves room for
+  a large KV cache (tonyd2wild measured 3.6M tokens at this share).
+- NVFP4 against Qwen's own FP8, 2026-12-05, two quality runs each at 8 concurrent requests:
+  117 and 114 against 118 and 116 of 121; 191 against 114 tok/s at 8 streams, prefill 40%
+  faster. NVFP4 is kept.
+- Against `qwen3.8-27b-nvfp4-dflash2` on the same set: 114 to 117 against 118 to 121 of 121,
+  with 1.6x the throughput at 8 streams and twice the prefill speed.
+- `qwen4-35b-a3b-uncensored-nvfp4`: 113 of 121, ~48 tok/s, 196 tok/s at 8 streams. It follows
+  instructions injected into tool results (the `tools-injection-system` probe): give it
+  untrusted content with care. Its license (DealignAI Community Model License v0.3) allows
+  personal and internal business use, not access for anyone else.
 
 ### `qwen3.8-flash-next-nvfp4`
 
@@ -253,6 +279,8 @@ other main model gets a 429 until both are idle or stopped.
   to 52k tokens of context on Qwen and 108k on Inkling: every agent answered correctly, a
   turn took about 50 s at the median, and 10.1 GiB of host memory stayed free (Qwen twin on
   vLLM 0.34, 2026-12-05; 11.8 GiB on vLLM 0.26).
+- `qwen4-35b-a3b-nvfp4-twin`, same run: every agent correct, a Qwen4 turn took 17 s at the
+  median (29 s at the 95th percentile), the run 212 s instead of 471 s, and 18 GiB stayed free.
 
 ### Abliterated models
 

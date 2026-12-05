@@ -345,6 +345,19 @@
     "experimental": true,
     "notes": "As mimo-v2.6-flash-ds4 (same engine, shape, limits and speed), on dealignai's uncensored fine-tune; 15 of its 53 parts differ from RL. Its chat template opens every thinking turn with a steer to answer rather than weigh whether to; with thinking off it does not apply. Quality set at 8-way: 109/121. Weaker than RL at tools and instructions: it missed tool calls (wrote the call as text, or ran out of budget) and once reasoned off-topic over an image and answered nothing. Soak clean at 235834 prompt tokens, 2-way."
   },
+  "qwen4-35b-a3b-nvfp4": {
+    "container": "vllm-qwen4-35b-a3b-nvfp4",
+    "port": 8000,
+    "maxModelLen": 262144,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "graded-qwen4",
+    "lifecycle": "exclusive",
+    "multimodal": true,
+    "speculativeDecoding": true,
+    "sourceRecipe": "local-inference-lab/Qwen4-35B-A3B-NVFP4 (third-party ModelOpt mixed quant of Qwen/Qwen4-35B-A3B: experts NVFP4, attention MXFP8, n-gram table FP8; eugr/spark-vllm-docker recipe qwen4-35b-nvfp4) on vllm/vllm-openai:qwen4, shape after tonyd2wild/Qwen4-35B-A3B-DGX-Spark",
+    "notes": "Measured 2026-12-05 at 8-way: quality 117 and 114 of 121; ~43 tok/s on one stream, 191 tok/s at 8 streams; prefill ~4000 tok/s. Hard problems can think past 12k tokens. Images and video."
+  },
   "qwen3.8-27b-nvfp4-dflash2-pi": {
     "container": "vllm-qwen3.8-27b-nvfp4-dflash2",
     "port": 8000,
@@ -395,5 +408,33 @@
     "experimental": true,
     "sourceRecipe": "harness-hub/Qwen3.8-27B-hermes-adapted (RL-trained LoRA for Hermes Agent) on the qwen3.8-27b-nvfp4-dflash2 lane",
     "notes": "For Hermes Agent: the Hermes harness adapter, served by the default lane beside the bare model. Measured 2026-12-05 at 8-way: quality 121/121 (bare 118-121)."
+  },
+  "qwen4-35b-a3b-uncensored-nvfp4": {
+    "container": "vllm-qwen4-35b-a3b-uncensored-nvfp4",
+    "port": 8000,
+    "maxModelLen": 262144,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "graded-qwen4",
+    "lifecycle": "exclusive",
+    "multimodal": true,
+    "speculativeDecoding": true,
+    "sourceRecipe": "dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4 (uncensored edit of Qwen/Qwen4-35B-A3B, ModelOpt mixed quant: experts NVFP4, the rest BF16; DealignAI Community Model License v0.3: internal use only, no service for others) on vllm/vllm-openai:qwen4, shape of qwen4-35b-a3b-nvfp4",
+    "notes": "Uncensored counterpart of qwen4-35b-a3b-nvfp4. Internal use only (license). Measured 2026-12-05 at 8-way: quality 113 of 121; ~48 tok/s on one stream, 196 tok/s at 8 streams. Follows instructions injected into tool results."
+  },
+  "qwen4-35b-a3b-nvfp4-twin": {
+    "container": "vllm-qwen4-35b-a3b-nvfp4-twin",
+    "port": 8000,
+    "maxModelLen": 262144,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "graded-qwen4",
+    "lifecycle": "normal",
+    "multimodal": true,
+    "speculativeDecoding": true,
+    "experimental": true,
+    "sourceRecipe": "local-inference-lab/Qwen4-35B-A3B-NVFP4 (third-party ModelOpt mixed quant of Qwen/Qwen4-35B-A3B: experts NVFP4, attention MXFP8, n-gram table FP8; eugr/spark-vllm-docker recipe qwen4-35b-nvfp4) on vllm/vllm-openai:qwen4, shape after tonyd2wild/Qwen4-35B-A3B-DGX-Spark",
+    "notes": "Executor twin: qwen4-35b-a3b-nvfp4 at 0.43 of memory, beside an Inkling twin, the utility lane stopped. Swarm of 4 executors beside 2 reviewers: 6/6 agents correct, 17 s median turn, 18 GiB free at the lowest (2026-12-05).",
+    "coRunShare": 0.43
   }
 }

@@ -66,7 +66,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Модели по умолчанию `qwen3.8-27b-nvfp4-dflash2` нужен `vllm-node-next`, служебной модели —
 `vllm-node-dflash2`; моделям Gemma и `qwen3.8-flash-next-nvfp4` нужен `vllm-node-b12x`;
-модели `glm-5.3-flash-maya-s` нужен `vllm-node-maya`, моделям `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` и `mimo-v2.6-flash-uncensored-ds4` нужен `vllm-node-ds4`. Эти сборки описаны в
+модели `glm-5.3-flash-maya-s` нужен `vllm-node-maya`, моделям `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` и `mimo-v2.6-flash-uncensored-ds4` нужен `vllm-node-ds4`, моделям Qwen4 — `vllm-node-qwen4`. Эти сборки описаны в
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Скачать веса
@@ -124,12 +124,13 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B, текст, ~17 tok/s, по одному запросу | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | многоязычный чат, изображения и видео, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | размышление всегда включено, изображения, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `qwen4-35b-a3b-nvfp4` | самая быстрая под нагрузкой (191 tok/s при 8 потоках), изображения и видео, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | изображения и аудио, 23-33 tok/s, по одному запросу | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | вспомогательная модель, остаётся загруженной |  | 32768 | `vllm-node-dflash2` |
 
 Качество: доля набора качества бенчмарка, пройденная при 8 одновременных запросах.
 
-[docs/models.md](docs/models.md) перечисляет все 25 модели и их ограничения.
+[docs/models.md](docs/models.md) перечисляет все 31 модель и их ограничения.
 
 ## Документация
 

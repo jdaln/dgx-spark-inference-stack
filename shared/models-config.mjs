@@ -18,9 +18,10 @@ const ALLOWED_VALIDATOR_PROFILES = new Set([
 
 // How the validator rewrites thinking controls. thinkingDefault "off" forces thinking off
 // unless the client sets it. reasoningEffort "binary" maps reasoning_effort onto
-// enable_thinking; "graded" maps it onto the levels Qwen3.8 templates accept.
+// enable_thinking; "graded" maps it onto the levels Qwen3.8 templates accept, "graded-qwen4" onto
+// Qwen4's (xhigh, high, low, off).
 const ALLOWED_THINKING_DEFAULTS = new Set(["template", "off"]);
-const ALLOWED_REASONING_EFFORT = new Set(["passthrough", "binary", "graded"]);
+const ALLOWED_REASONING_EFFORT = new Set(["passthrough", "binary", "graded", "graded-qwen4"]);
 const ALLOWED_REASONING_EFFORT_DEFAULTS = new Set(["none", "low", "medium", "high"]);
 
 // How long a lane may send nothing before its request ends with a 504: the whole wait for a
@@ -132,8 +133,8 @@ export function normalizeModelsConfig(raw, filePath) {
     assertEnum(filePath, modelId, "reasoningEffort", reasoningEffort, ALLOWED_REASONING_EFFORT);
     if (reasoningEffortDefault !== null) {
       assertEnum(filePath, modelId, "reasoningEffortDefault", reasoningEffortDefault, ALLOWED_REASONING_EFFORT_DEFAULTS);
-      if (reasoningEffort !== "graded") {
-        fail(filePath, `model '${modelId}' sets reasoningEffortDefault but reasoningEffort is '${reasoningEffort}', not 'graded'`);
+      if (!reasoningEffort.startsWith("graded")) {
+        fail(filePath, `model '${modelId}' sets reasoningEffortDefault but reasoningEffort is '${reasoningEffort}', not graded`);
       }
     }
     assertEnum(filePath, modelId, "backend", backend, ALLOWED_BACKENDS);

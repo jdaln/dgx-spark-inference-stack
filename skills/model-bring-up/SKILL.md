@@ -41,6 +41,10 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
    A download that would leave less than `DOWNLOAD_MIN_FREE_GIB` (70) free is refused. Check
    the dry run's size: a repository can hold far more than the lane loads.
 
+   Run it for a lane whose weights are already on disk too (a twin, a new shape): it creates
+   the lane's `./cache/<lane>/` folders for uid 65532. Without them Docker creates the
+   folders as root and the engine fails on `Permission denied`.
+
    Weights from anyone but the model's authors (requants, fine-tunes, abliterations): before
    downloading, the Hub file list holds no pickle or archive files and the Hub scan is clean;
    pin the revision. After downloading, check them offline against the official or base repo

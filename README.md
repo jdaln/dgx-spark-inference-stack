@@ -63,7 +63,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 The default model `qwen3.8-27b-nvfp4-dflash2` needs `vllm-node-next`, the utility helper
 `vllm-node-dflash2`; the Gemma models and `qwen3.8-flash-next-nvfp4` need `vllm-node-b12x`;
-`glm-5.3-flash-maya-s` needs `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` and `mimo-v2.6-flash-uncensored-ds4` need `vllm-node-ds4`. These builds are in
+`glm-5.3-flash-maya-s` needs `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` and `mimo-v2.6-flash-uncensored-ds4` need `vllm-node-ds4`; the Qwen4 models need `vllm-node-qwen4`. These builds are in
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Download the weights
@@ -121,12 +121,13 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B, text, ~17 tok/s, one request at a time | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | multilingual chat, images and video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | thinking always on, images, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `qwen4-35b-a3b-nvfp4` | fastest under load (191 tok/s at 8 streams), images and video, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | images and audio, 23-33 tok/s, one request at a time | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | utility helper, stays loaded |  | 32768 | `vllm-node-dflash2` |
 
 Quality: the share of the benchmark's quality set passed at 8 concurrent requests.
 
-[docs/models.md](docs/models.md) lists all 25 models and their limits.
+[docs/models.md](docs/models.md) lists all 31 models and their limits.
 
 ## Documentation
 
@@ -154,10 +155,14 @@ earlier, approve it in the Renovate Dependency Dashboard issue.
 
 - **Christopher Owen**: the MXFP4 vLLM fork that the GPT-OSS image builds from.
 - **eugr**: [`eugr/spark-vllm-docker`](https://github.com/eugr/spark-vllm-docker), which
-  builds the DFlash2 and B12X images.
+  builds the DFlash2 and B12X images, and its Qwen4 recipe, which chose the Qwen4 checkpoint.
 - **[local-inference-lab](https://github.com/local-inference-lab)**: the vLLM and FlashInfer forks
-  with GB10 kernels that the B12X image builds from, and the `qwen3.8-flash-next-nvfp4`
-  checkpoint.
+  with GB10 kernels that the B12X image builds from, and the `qwen3.8-flash-next-nvfp4` and
+  Qwen4 NVFP4 checkpoints.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: the Qwen4 study on a
+  DGX Spark behind the Qwen4 models' shape and image.
+- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: the uncensored
+  Qwen4 checkpoint (DealignAI Community Model License v0.3: internal use only).
 - **[z-lab](https://huggingface.co/z-lab)**: the DFlash draft models behind the Qwen3.8 27B
   and Gemma 4 models.
 - **[harness-hub](https://huggingface.co/harness-hub)**: the pi, OpenCode and Hermes harness

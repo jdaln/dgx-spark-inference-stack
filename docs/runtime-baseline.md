@@ -1,6 +1,6 @@
 # Runtime baseline
 
-The six runtime images and how to build them. A model starts only if its image exists
+The seven runtime images and how to build them. A model starts only if its image exists
 locally. `bash tools/download-weights.sh --list` shows which images are built.
 
 | Image | Override | Models | Build |
@@ -11,6 +11,7 @@ locally. `bash tools/download-weights.sh --list` shows which images are built.
 | `vllm-node-b12x` | `VLLM_TRACK_IMAGE_B12X` | `qwen3.8-flash-next-nvfp4`, `gemma4-26b-a4b`, `gemma4-31b`, `artemis-31b` | Upstream helper, about 25 minutes with a cached FlashInfer wheel |
 | `vllm-node-maya` | `VLLM_TRACK_IMAGE_MAYA` | `glm-5.3-flash-maya-s`, `glm-5.3-flash-maya-s-ablated` | One Dockerfile, about 15 minutes |
 | `vllm-node-ds4` | `VLLM_TRACK_IMAGE_DS4` | `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4`, `mimo-v2.6-flash-uncensored-ds4` | One Dockerfile, about 15 minutes |
+| `vllm-node-qwen4` | `VLLM_TRACK_IMAGE_QWEN4` | `qwen4-35b-a3b-nvfp4`, its uncensored counterpart and its twin | One Dockerfile on vLLM's day-0 Qwen4 image, a minute |
 
 The upstream helper is [eugr/spark-vllm-docker](https://github.com/eugr/spark-vllm-docker),
 pinned to a commit. The four vLLM builds need `docker login nvcr.io` first.
@@ -54,6 +55,19 @@ docker compose --profile models build vllm-ernie-5.5-flash-ds4
 
 Pins, build gates and what the wrapper does:
 [custom-docker-containers/vllm-node-ds4/README.md](../custom-docker-containers/vllm-node-ds4/README.md).
+
+## `vllm-node-qwen4`
+
+vLLM's day-0 Qwen4 image (`vllm/vllm-openai:qwen4`, vLLM PR 71659), pinned by digest, plus
+one patch in two places applied at build time: the image processor uses the lane's tokenizer
+instead of loading the checkpoint's Python one. The build applies it only on exact matches
+and checks it works. From the repo root:
+
+```bash
+docker compose --profile models build vllm-qwen4-35b-a3b-nvfp4
+```
+
+Pins and the patch: [custom-docker-containers/vllm-node-qwen4/](../custom-docker-containers/vllm-node-qwen4/).
 
 ## Memory
 

@@ -95,7 +95,7 @@ test_lane() {
   backend="$(jq -r --arg m "$m" '.[$m].backend // "vllm"' "$MODELS_FILE")"
   extra='{}'
   # Keep the basic checks short on lanes that think long by default.
-  [[ "$effort" == graded || "$backend" == maya || "$backend" == ds4 ]] && extra='{"reasoning_effort":"low"}'
+  [[ "$effort" == graded* || "$backend" == maya || "$backend" == ds4 ]] && extra='{"reasoning_effort":"low"}'
 
   # Cold start. When the waker gives up first, wait for the container and retry once.
   body="$(jq -nc --arg m "$m" --argjson x "$extra" '{model: $m, messages: [{role: "user", content: "Reply with exactly the word: ok"}], max_tokens: 1024} + $x')"
@@ -218,7 +218,7 @@ test_lane() {
   effort_default="$(jq -r --arg m "$m" '.[$m].reasoningEffortDefault // ""' "$MODELS_FILE")"
   if [[ "$think_default" == off ]]; then
     expect=off
-  elif [[ "$effort" == graded && "$effort_default" != none ]]; then
+  elif [[ "$effort" == graded* && "$effort_default" != none ]]; then
     expect=on
   elif [[ "$backend" == maya || "$backend" == ds4 ]]; then
     case "$(docker inspect -f '{{json .Config.Cmd}}' "$container" 2>/dev/null |

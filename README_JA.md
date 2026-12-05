@@ -64,7 +64,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 デフォルトモデル `qwen3.8-27b-nvfp4-dflash2` には `vllm-node-next`、ユーティリティモデルには `vllm-node-dflash2`、
 Gemma モデルと `qwen3.8-flash-next-nvfp4` には `vllm-node-b12x`、`glm-5.3-flash-maya-s` には
-`vllm-node-maya`、`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4`、`mimo-v2.6-flash-uncensored-ds4` には `vllm-node-ds4` が必要です。これらのビルド手順は
+`vllm-node-maya`、`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4`、`mimo-v2.6-flash-uncensored-ds4` には `vllm-node-ds4`、Qwen4 モデルには `vllm-node-qwen4` が必要です。これらのビルド手順は
 [docs/runtime-baseline.md](docs/runtime-baseline.md) にあります。
 
 ### 4. 重みをダウンロードする
@@ -122,12 +122,13 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B、テキスト、約 17 tok/s、1 リクエストずつ | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | 多言語チャット、画像と動画、約 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | 思考は常にオン、画像、約 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `qwen4-35b-a3b-nvfp4` | 負荷時に最速（8 ストリームで 191 tok/s）、画像と動画、約 43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | 画像と音声、23-33 tok/s、1 リクエストずつ | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | ユーティリティ、常駐 |  | 32768 | `vllm-node-dflash2` |
 
 品質: 8 並列リクエストでベンチマークの品質セットを通過した割合。
 
-[docs/models.md](docs/models.md) に全 25 モデルとその制限があります。
+[docs/models.md](docs/models.md) に全 31 モデルとその制限があります。
 
 ## ドキュメント
 

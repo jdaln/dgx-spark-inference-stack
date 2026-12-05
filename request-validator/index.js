@@ -165,12 +165,28 @@ const QWEN38_GRADED_REASONING = {
   ])
 };
 
+// Qwen4's template takes xhigh, high, low and off and raises on any other effort. It has no
+// medium: that goes up to high, the model's own default, as does auto.
+const QWEN4_GRADED_REASONING = {
+  off: new Set(["none", "off"]),
+  levels: new Map([
+    ["minimal", "low"],
+    ["low", "low"],
+    ["medium", "high"],
+    ["high", "high"],
+    ["auto", "high"],
+    ["xhigh", "xhigh"],
+    ["max", "xhigh"]
+  ])
+};
+
+const GRADED_REASONING = { graded: QWEN38_GRADED_REASONING, "graded-qwen4": QWEN4_GRADED_REASONING };
+
 function applyGradedReasoningEffort(targetConfig, data) {
-  if (targetConfig?.reasoningEffort !== "graded") {
+  const graded = GRADED_REASONING[targetConfig?.reasoningEffort];
+  if (!graded) {
     return;
   }
-
-  const graded = QWEN38_GRADED_REASONING;
 
   const chatTemplateKwargs =
     data.chat_template_kwargs && typeof data.chat_template_kwargs === "object" && !Array.isArray(data.chat_template_kwargs)

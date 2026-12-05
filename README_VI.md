@@ -65,7 +65,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Mô hình mặc định `qwen3.8-27b-nvfp4-dflash2` cần `vllm-node-next`, mô hình tiện ích cần `vllm-node-dflash2`;
 các mô hình Gemma và `qwen3.8-flash-next-nvfp4` cần `vllm-node-b12x`;
-`glm-5.3-flash-maya-s` cần `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` và `mimo-v2.6-flash-uncensored-ds4` cần `vllm-node-ds4`. Cách build các image này nằm trong
+`glm-5.3-flash-maya-s` cần `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` và `mimo-v2.6-flash-uncensored-ds4` cần `vllm-node-ds4`; các mô hình Qwen4 cần `vllm-node-qwen4`. Cách build các image này nằm trong
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Tải trọng số
@@ -123,12 +123,13 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B, văn bản, ~17 tok/s, mỗi lần một yêu cầu | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | trò chuyện đa ngôn ngữ, ảnh và video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | luôn bật suy luận, ảnh, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `qwen4-35b-a3b-nvfp4` | nhanh nhất khi tải cao (191 tok/s với 8 luồng), ảnh và video, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | ảnh và âm thanh, 23-33 tok/s, mỗi lần một yêu cầu | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | mô hình tiện ích, luôn được nạp |  | 32768 | `vllm-node-dflash2` |
 
 Chất lượng: tỉ lệ bộ chất lượng của benchmark vượt qua với 8 yêu cầu đồng thời.
 
-[docs/models.md](docs/models.md) liệt kê cả 25 mô hình và giới hạn của chúng.
+[docs/models.md](docs/models.md) liệt kê cả 31 mô hình và giới hạn của chúng.
 
 ## Tài liệu
 

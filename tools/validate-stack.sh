@@ -374,6 +374,26 @@ assert_command_lacks_flag "$APERTUS_JSON" "--trust-remote-code" "apertus-v1.5-70
 assert_command_has_flag "$APERTUS_JSON" "--language-model-only" "apertus-v1.5-70b loads the language model only: the requant's encoder weights predate the official renames"
 assert_equals "$(jq -r '.["apertus-v1.5-70b"] | "\(.lifecycle) \(.thinkingDefault)"' "$MODELS_FILE")" "exclusive off" "apertus-v1.5-70b runs alone and thinks only when asked: tools do not work in thinking mode"
 
+# Qwen4: vLLM's day-0 image with the processor-tokenizer patch; no checkpoint code; the Spark
+# shape from tonyd2wild's study (one MTP draft, FP8 KV, n-gram table read from disk).
+EXPECTED_QWEN4_IMAGE="${VLLM_TRACK_IMAGE_QWEN4:-vllm-node-qwen4}"
+QWEN4_RECIPE="custom-docker-containers/vllm-node-qwen4"
+assert_repo_file "$QWEN4_RECIPE/processor_tokenizer.py" "vllm-node-qwen4 vendors its processor-tokenizer patch"
+assert_repo_file_contains "$QWEN4_RECIPE/Dockerfile" "RUN --network=none python3 -I /opt/vllm-node-qwen4/processor_tokenizer.py" "vllm-node-qwen4 applies and checks the patch at build time, offline"
+for _id in qwen4-35b-a3b-nvfp4 qwen4-35b-a3b-nvfp4-twin qwen4-35b-a3b-uncensored-nvfp4; do
+    _json="$(resolve_service_json "$ACTIVE_JSON" "$_id")"
+    _model="$(jq -r '.command[2] // ""' <<<"$_json")"
+    assert_equals "$(jq -r '.image // ""' <<<"$_json")" "$EXPECTED_QWEN4_IMAGE" "$_id runs vllm-node-qwen4"
+    assert_equals "$(grep -cE '^/models/models--[^/]+/snapshots/[0-9a-f]{40}$' <<<"$_model")" "1" "$_id serves a pinned snapshot"
+    assert_flag_value "$_json" "--tokenizer" "$_model/tokenizer-compat" "$_id reads the Jinja tokenizer its snapshot ships"
+    assert_flag_value "$_json" "--tokenizer-mode" "hf" "$_id renders with that template, not the reference encoder"
+    assert_command_lacks_flag "$_json" "--trust-remote-code" "$_id runs none of the Python files in its model repository"
+    assert_flag_value "$_json" "--kv-cache-dtype" "fp8" "$_id keeps FP8 KV (NVFP4 KV lacks sm_121 kernels in the image)"
+    assert_equals "$(command_flag_value "$_json" "--engram-config" | jq -r '.disk_offload')" "true" "$_id reads the n-gram table from disk"
+    assert_equals "$(command_flag_value "$_json" "--speculative-config" | jq -r '"\(.method) \(.num_speculative_tokens)"')" "mtp 1" "$_id drafts one MTP token"
+    assert_equals "$(jq -r --arg id "$_id" '.[$id].reasoningEffort' "$MODELS_FILE")" "graded-qwen4" "$_id maps efforts onto Qwen4's levels"
+done
+
 # LLM-jp parses its Harmony-style output with LLM-jp's own vLLM plugin, vendored and mounted.
 LLMJP_JSON="$(resolve_service_json "$ACTIVE_JSON" "llm-jp-4.1-32b-a3b")"
 assert_equals "$(jq -r '.image // ""' <<<"$LLMJP_JSON")" "$EXPECTED_NEXT_IMAGE" "llm-jp-4.1-32b-a3b runs vllm-node-next: its parser plugin needs vLLM 0.30 or later"

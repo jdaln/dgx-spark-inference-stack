@@ -64,7 +64,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 기본 모델 `qwen3.8-27b-nvfp4-dflash2`에는 `vllm-node-next`가, 유틸리티 모델에는 `vllm-node-dflash2`가, Gemma
 모델과 `qwen3.8-flash-next-nvfp4`에는 `vllm-node-b12x`가, `glm-5.3-flash-maya-s`에는
-`vllm-node-maya`가, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4`, `mimo-v2.6-flash-uncensored-ds4`에는 `vllm-node-ds4`가 필요합니다. 이 빌드들은 모두
+`vllm-node-maya`가, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4`, `mimo-v2.6-flash-uncensored-ds4`에는 `vllm-node-ds4`가, Qwen4 모델에는 `vllm-node-qwen4`가 필요합니다. 이 빌드들은 모두
 [docs/runtime-baseline.md](docs/runtime-baseline.md)에 있습니다.
 
 ### 4. 가중치 내려받기
@@ -122,12 +122,13 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B, 텍스트, 약 17 tok/s, 한 번에 요청 하나 | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | 다국어 채팅, 이미지와 동영상, 약 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | 사고 항상 켜짐, 이미지, 약 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `qwen4-35b-a3b-nvfp4` | 부하 시 가장 빠름(8 스트림에서 191 tok/s), 이미지와 동영상, 약 43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | 이미지와 오디오, 23-33 tok/s, 한 번에 요청 하나 | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | 유틸리티, 상주 |  | 32768 | `vllm-node-dflash2` |
 
 품질: 동시 요청 8개에서 벤치마크 품질 세트를 통과한 비율.
 
-[docs/models.md](docs/models.md)에 25개 모델 전체와 한계가 있습니다.
+[docs/models.md](docs/models.md)에 31개 모델 전체와 한계가 있습니다.
 
 ## 문서
 

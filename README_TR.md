@@ -66,7 +66,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Varsayılan model `qwen3.8-27b-nvfp4-dflash2` `vllm-node-next`, yardımcı model `vllm-node-dflash2`
 gerektirir; Gemma modelleri ve `qwen3.8-flash-next-nvfp4` ise `vllm-node-b12x`,
-`glm-5.3-flash-maya-s` ise `vllm-node-maya`, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` ve `mimo-v2.6-flash-uncensored-ds4` ise `vllm-node-ds4` gerektirir. Bu derlemeler
+`glm-5.3-flash-maya-s` ise `vllm-node-maya`, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` ve `mimo-v2.6-flash-uncensored-ds4` ise `vllm-node-ds4`, Qwen4 modelleri ise `vllm-node-qwen4` gerektirir. Bu derlemeler
 [docs/runtime-baseline.md](docs/runtime-baseline.md) içindedir.
 
 ### 4. Ağırlıkları indirin
@@ -124,12 +124,13 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B, metin, ~17 tok/s, aynı anda tek istek | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | çok dilli sohbet, görsel ve video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | düşünme hep açık, görsel, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `qwen4-35b-a3b-nvfp4` | yük altında en hızlı (8 akışta 191 tok/s), görsel ve video, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | görsel ve ses, 23-33 tok/s, aynı anda tek istek | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | yardımcı model, yüklü kalır |  | 32768 | `vllm-node-dflash2` |
 
 Kalite: 8 eşzamanlı istekte kıyaslamanın kalite setinden geçilen oran.
 
-[docs/models.md](docs/models.md) 25 modelin tamamını ve sınırlarını listeler.
+[docs/models.md](docs/models.md) 31 modelin tamamını ve sınırlarını listeler.
 
 ## Belgeler
 

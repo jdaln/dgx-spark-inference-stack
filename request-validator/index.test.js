@@ -670,6 +670,48 @@ test("a proxied request is reported open to the waker, then closed, in that orde
     ["POST /inflight/127.0.0.1?delta=1", "POST /inflight/127.0.0.1?delta=-1"]);
 });
 
+// --- Qwen4's effort levels ---------------------------------------------------------------
+//
+// Its chat template takes xhigh, high, low and off and raises on any other effort.
+
+const qwen4Lane = syntheticLane({ reasoningEffort: "graded-qwen4" });
+const qwen4 = (extra) => runProcess({ model: "test-lane", messages: [{ role: "user", content: "Is 91 prime?" }], ...extra }, qwen4Lane);
+
+test("graded-qwen4 maps the common efforts onto Qwen4's levels", () => {
+  for (const [sent, got] of [["minimal", "low"], ["low", "low"], ["medium", "high"], ["high", "high"],
+    ["auto", "high"], ["xhigh", "xhigh"], ["max", "xhigh"], ["HIGH", "high"]]) {
+    const result = qwen4({ reasoning_effort: sent });
+    assert.equal(result.reasoning_effort, got, sent);
+    assert.equal(result.chat_template_kwargs?.enable_thinking, undefined, sent);
+  }
+});
+
+test("graded-qwen4 turns thinking off for none and off, without an effort the template refuses", () => {
+  for (const sent of ["none", "off"]) {
+    const result = qwen4({ reasoning_effort: sent });
+    assert.equal(result.reasoning_effort, undefined, sent);
+    assert.equal(result.chat_template_kwargs.enable_thinking, false, sent);
+  }
+});
+
+test("graded-qwen4 leaves a request without an effort to the model's own default", () => {
+  const result = qwen4({});
+  assert.equal(result.reasoning_effort, undefined);
+  assert.equal(result.chat_template_kwargs, undefined);
+});
+
+test("graded-qwen4 keeps an explicit thinking flag over reasoning_effort", () => {
+  const result = qwen4({ reasoning_effort: "xhigh", chat_template_kwargs: { enable_thinking: false } });
+  assert.equal(result.reasoning_effort, undefined);
+  assert.equal(result.chat_template_kwargs.enable_thinking, false);
+});
+
+test("graded-qwen4 is a valid mode and may carry a lane default", () => {
+  assert.equal(normalizeOne({ reasoningEffort: "graded-qwen4" }).reasoningEffort, "graded-qwen4");
+  assert.equal(normalizeOne({ reasoningEffort: "graded-qwen4", reasoningEffortDefault: "high" }).reasoningEffortDefault, "high");
+  assert.throws(() => normalizeOne({ reasoningEffort: "passthrough", reasoningEffortDefault: "high" }), /not graded/);
+});
+
 // --- LoRA adapters on a base lane ------------------------------------------------------------
 
 const lane = (extra = {}) => ({ container: "vllm-base", maxModelLen: 32768, ...extra });

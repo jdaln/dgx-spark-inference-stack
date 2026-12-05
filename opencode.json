@@ -208,6 +208,33 @@
             "context": 262144,
             "output": 8192
           }
+        },
+        "qwen4-35b-a3b-nvfp4": {
+          "name": "Qwen4 35B-A3B NVFP4",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        },
+        "qwen4-35b-a3b-uncensored-nvfp4": {
+          "name": "Qwen4 35B-A3B Uncensored NVFP4",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        },
+        "qwen4-35b-a3b-nvfp4-twin": {
+          "name": "Qwen4 35B-A3B NVFP4 (twin)",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
         }
       }
     }

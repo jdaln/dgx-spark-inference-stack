@@ -62,7 +62,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 默认模型 `qwen3.8-27b-nvfp4-dflash2` 需要 `vllm-node-next`，辅助模型需要 `vllm-node-dflash2`；Gemma 模型和
 `qwen3.8-flash-next-nvfp4` 需要 `vllm-node-b12x`；`glm-5.3-flash-maya-s` 需要
-`vllm-node-maya`；`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4` 和 `mimo-v2.6-flash-uncensored-ds4` 需要 `vllm-node-ds4`。这些镜像的构建见
+`vllm-node-maya`；`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4` 和 `mimo-v2.6-flash-uncensored-ds4` 需要 `vllm-node-ds4`；Qwen4 模型需要 `vllm-node-qwen4`。这些镜像的构建见
 [docs/runtime-baseline.md](docs/runtime-baseline.md)。
 
 ### 4. 下载权重
@@ -118,12 +118,13 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B，文本，约 17 tok/s，一次一个请求 | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | 多语言对话，图像和视频，约 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | 始终开启思考，图像，约 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `qwen4-35b-a3b-nvfp4` | 负载下最快（8 路并发 191 tok/s），图像和视频，约 43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | 图像和音频，23-33 tok/s，一次一个请求 | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | 辅助模型，常驻 |  | 32768 | `vllm-node-dflash2` |
 
 质量：在 8 个并发请求下通过基准质量集的比例。
 
-[docs/models.md](docs/models.md) 列出全部 25 个模型及其限制。
+[docs/models.md](docs/models.md) 列出全部 31 个模型及其限制。
 
 ## 文档
 

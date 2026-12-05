@@ -107,7 +107,7 @@ function buildBody(config, lane, request) {
   const body = { model: config.model, ...request, ...samplingParams(config.sampling) };
   if (config.reasoningEffort) body.reasoning_effort = config.reasoningEffort;
   if (config.thinking === "off") {
-    if (lane.reasoningEffort === "graded" || lane.reasoningEffort === "binary") {
+    if (lane.reasoningEffort?.startsWith("graded") || lane.reasoningEffort === "binary") {
       body.reasoning_effort = "none";
     } else {
       body.chat_template_kwargs = { ...(body.chat_template_kwargs ?? {}), enable_thinking: false };

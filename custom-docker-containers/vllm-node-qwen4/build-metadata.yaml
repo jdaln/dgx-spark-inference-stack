@@ -1,0 +1,12 @@
+# Provenance for vllm-node-qwen4
+image_tag: vllm-node-qwen4
+gpu_arch: "12.1"   # GB10 / sm_121; the image carries sm_120 kernels, flashinfer JIT-compiles sm_121a
+base_image: vllm/vllm-openai:qwen4@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
+vllm_version: 0.1.dev26393+gf247de72b   # vllm-project/vllm#71659, "[Model] Add Qwen4 MoE"
+in_image: torch 2.14.0+cu132, transformers 5.24.1 (Qwen4 built in), Python 3.14
+build_command: docker compose --profile models build vllm-qwen4-35b-a3b-nvfp4
+local_delta:
+  - ENTRYPOINT cleared   # the lanes' commands start with vllm serve
+  - transformers/processing_utils.py uses a tokenizer passed to a processor instead of loading the folder's   # processor_tokenizer.py; Qwen4's folder tokenizer is checkpoint code (remote code)
+  - vllm/transformers_utils/processor.py passes the lane's tokenizer to its throwaway first processor build   # same script, same reason
+measured_by: https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark   # same digest, one DGX Spark

@@ -62,7 +62,7 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-デフォルトモデル `qwen3.8-27b-nvfp4-dflash2` とユーティリティモデルには `vllm-node-dflash2`、
+デフォルトモデル `qwen3.8-27b-nvfp4-dflash2` には `vllm-node-next`、ユーティリティモデルには `vllm-node-dflash2`、
 Gemma モデルと `qwen3.8-flash-next-nvfp4` には `vllm-node-b12x`、`glm-5.3-flash-maya-s` には
 `vllm-node-maya`、`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4`、`mimo-v2.6-flash-uncensored-ds4` には `vllm-node-ds4` が必要です。これらのビルド手順は
 [docs/runtime-baseline.md](docs/runtime-baseline.md) にあります。
@@ -117,7 +117,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | モデル | 役割 | 品質 | コンテキスト | イメージ |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | デフォルト、思考オン、画像と動画、約 30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-27b-nvfp4-dflash2` | デフォルト、思考オン、画像と動画、約 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | 最も難しい質問、約 49 tok/s、GPU を単独で使用 | 1.00 | 262144 | `vllm-node-b12x` |
 | `ernie-5.5-flash-ds4` | 280B、テキスト、約 17 tok/s、1 リクエストずつ | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | 多言語チャット、画像と動画、約 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |

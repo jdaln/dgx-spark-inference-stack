@@ -109,7 +109,7 @@
     "multimodal": true,
     "sourceRecipe": "Twin of qwen3.8-27b-nvfp4-dflash2: same weights, draft and parsers at a share that lets two lanes run together",
     "speculativeDecoding": true,
-    "notes": "Executor twin: runs beside its Inkling twin, the utility lane stopped. 0.43 of memory, the parent's 262144 context, 8 sequences sharing about 465k tokens of KV. Swarm of 4 executors beside 2 reviewers: 6/6 agents correct, 11.8 GiB free at the lowest.",
+    "notes": "Executor twin: runs beside its Inkling twin, the utility lane stopped. 0.43 of memory, the parent's 262144 context, 8 sequences sharing about 465k tokens of KV. Swarm of 4 executors beside 2 reviewers: 6/6 agents correct, 10.1 GiB free at the lowest (vLLM 0.34, 2026-12-05).",
     "coRunShare": 0.43
   },
   "qwen3.8-flash-next-nvfp4": {
@@ -344,5 +344,56 @@
     "speculativeDecoding": false,
     "experimental": true,
     "notes": "As mimo-v2.6-flash-ds4 (same engine, shape, limits and speed), on dealignai's uncensored fine-tune; 15 of its 53 parts differ from RL. Its chat template opens every thinking turn with a steer to answer rather than weigh whether to; with thinking off it does not apply. Quality set at 8-way: 109/121. Weaker than RL at tools and instructions: it missed tool calls (wrote the call as text, or ran out of budget) and once reasoned off-topic over an image and answered nothing. Soak clean at 235834 prompt tokens, 2-way."
+  },
+  "qwen3.8-27b-nvfp4-dflash2-pi": {
+    "container": "vllm-qwen3.8-27b-nvfp4-dflash2",
+    "port": 8000,
+    "maxModelLen": 262144,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "graded",
+    "reasoningEffortDefault": "medium",
+    "lifecycle": "normal",
+    "multimodal": true,
+    "speculativeDecoding": true,
+    "adapterOf": "qwen3.8-27b-nvfp4-dflash2",
+    "lora": "pi",
+    "experimental": true,
+    "sourceRecipe": "harness-hub/Qwen3.8-27B-pi-adapted (RL-trained LoRA for the pi harness) on the qwen3.8-27b-nvfp4-dflash2 lane",
+    "notes": "For pi: the pi harness adapter, served by the default lane beside the bare model. Measured 2026-12-05 at 8-way: quality 119/121 (bare 118-121); one stream 35 tok/s."
+  },
+  "qwen3.8-27b-nvfp4-dflash2-opencode": {
+    "container": "vllm-qwen3.8-27b-nvfp4-dflash2",
+    "port": 8000,
+    "maxModelLen": 262144,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "graded",
+    "reasoningEffortDefault": "medium",
+    "lifecycle": "normal",
+    "multimodal": true,
+    "speculativeDecoding": true,
+    "adapterOf": "qwen3.8-27b-nvfp4-dflash2",
+    "lora": "opencode",
+    "experimental": true,
+    "sourceRecipe": "harness-hub/Qwen3.8-27B-opencode-adapted (RL-trained LoRA for OpenCode) on the qwen3.8-27b-nvfp4-dflash2 lane",
+    "notes": "For OpenCode: the OpenCode harness adapter, served by the default lane beside the bare model. Measured 2026-12-05 at 8-way: quality 121/121 (bare 118-121)."
+  },
+  "qwen3.8-27b-nvfp4-dflash2-hermes": {
+    "container": "vllm-qwen3.8-27b-nvfp4-dflash2",
+    "port": 8000,
+    "maxModelLen": 262144,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "graded",
+    "reasoningEffortDefault": "medium",
+    "lifecycle": "normal",
+    "multimodal": true,
+    "speculativeDecoding": true,
+    "adapterOf": "qwen3.8-27b-nvfp4-dflash2",
+    "lora": "hermes",
+    "experimental": true,
+    "sourceRecipe": "harness-hub/Qwen3.8-27B-hermes-adapted (RL-trained LoRA for Hermes Agent) on the qwen3.8-27b-nvfp4-dflash2 lane",
+    "notes": "For Hermes Agent: the Hermes harness adapter, served by the default lane beside the bare model. Measured 2026-12-05 at 8-way: quality 121/121 (bare 118-121)."
   }
 }

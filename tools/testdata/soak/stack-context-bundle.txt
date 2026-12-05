@@ -52,7 +52,9 @@ const MODEL_CONFIG = Object.fromEntries(
       normalizeTextContent: entry.normalizeTextContent,
       speculativeDecoding: entry.speculativeDecoding,
       reasoningNeedsSpecialTokens: entry.reasoningNeedsSpecialTokens,
-      requestTimeoutSeconds: entry.requestTimeoutSeconds
+      requestTimeoutSeconds: entry.requestTimeoutSeconds,
+      // A LoRA adapter of another lane: the name its engine serves it under.
+      lora: entry.lora
     }
   ])
 );
@@ -348,6 +350,11 @@ function forwardedResponseHeaders(headers) {
 function processBody(body, targetConfig, url) {
   try {
     const data = JSON.parse(body);
+
+    // An adapter's model id reaches its base lane under the name the engine gives the adapter.
+    if (targetConfig?.lora && data && typeof data === "object") {
+      data.model = targetConfig.lora;
+    }
 
     // Some chat templates accept only string content, while OpenCode sends
     // [{"type": "text", "text": "Hi"}]. Join the text parts; images are dropped on text-only lanes.
@@ -1184,7 +1191,8 @@ const inflight = new Map();
 // The admin API (admin.js): off unless ADMIN_API_KEY is set. Holds keep models off the GPU.
 const ADMIN = createAdminAuth(process.env.ADMIN_API_KEY);
 const HOLDS = createHolds({ now });
-const ADMIN_MODELS = MODELS_CONFIG.entries.filter((e) => e.lifecycle !== "utility").map((e) => e.model);
+// Lanes by their own model id: an adapter id (adapterOf) runs on its base lane and is held with it.
+const ADMIN_MODELS = MODELS_CONFIG.entries.filter((e) => e.lifecycle !== "utility" && !e.adapterOf).map((e) => e.model);
 let adminBusy = false;
 let lastAdminAction = null;
 if (process.env.ADMIN_API_KEY && !ADMIN.enabled) {
@@ -1489,7 +1497,7 @@ async function prepareModelLocked(modelKey) {
   log(`[waker] ensure request for model key: ${modelKey} -> container: ${name}`);
 
   // Held by the admin API: draining, stopped, or kept off until the hold ends.
-  const held = heldError(entry.model || modelKey);
+  const held = heldError(entry.adapterOf || entry.model || modelKey);
   if (held) throw held;
 
   // Missing weights can only fail: report them before the busy checks and before stopping anything.
@@ -1739,7 +1747,7 @@ async function checkModel(modelKey) {
   const name = entry.container || resolveContainerName(modelKey);
   log(`[waker] check request for model key: ${modelKey} -> container: ${name}`);
 
-  const held = heldError(entry.model || modelKey);
+  const held = heldError(entry.adapterOf || entry.model || modelKey);
   if (held) {
     return { status: "error", statusCode: 503, message: held.message, type: held.type, param: held.param,
       code: held.code, headers: held.headers };
@@ -2345,7 +2353,17 @@ export function normalizeModelsConfig(raw, filePath) {
     if (!container) {
       fail(filePath, `model '${modelId}' is missing required field 'container'`);
     }
-    if (byContainer[container]) {
+    // A LoRA adapter served by another model's lane: its own model id, the base lane's
+    // container, and the name the lane gives the adapter (--lora-modules NAME=path).
+    const adapterOf = value.adapterOf ?? null;
+    const lora = value.lora ?? null;
+    if ((adapterOf === null) !== (lora === null)) {
+      fail(filePath, `model '${modelId}' must set both adapterOf and lora, or neither`);
+    }
+    if (lora !== null && (typeof lora !== "string" || !/^[A-Za-z0-9_.-]+$/.test(lora))) {
+      fail(filePath, `model '${modelId}' has invalid lora '${lora}' (letters, digits, '.', '_' or '-')`);
+    }
+    if (adapterOf === null && byContainer[container]) {
       fail(filePath, `container '${container}' is assigned to both '${byContainer[container]}' and '${modelId}'`);
     }
 
@@ -2458,13 +2476,36 @@ export function normalizeModelsConfig(raw, filePath) {
       notes,
       requestTimeoutSeconds,
       coRunShare,
+      adapterOf,
+      lora,
       upstream,
       health
     };
 
     entries.push(entry);
     byModel[modelId] = entry;
-    byContainer[container] = modelId;
+    if (adapterOf === null) byContainer[container] = modelId;
+  }
+
+  for (const entry of entries.filter((e) => e.adapterOf !== null)) {
+    const base = byModel[entry.adapterOf];
+    if (!base) {
+      fail(filePath, `model '${entry.model}' is an adapter of '${entry.adapterOf}', which is not in the file`);
+    }
+    if (base.adapterOf !== null) {
+      fail(filePath, `model '${entry.model}' is an adapter of '${entry.adapterOf}', which is an adapter itself`);
+    }
+    if (base.container !== entry.container) {
+      fail(filePath, `model '${entry.model}' must use its base's container '${base.container}', not '${entry.container}'`);
+    }
+  }
+  const loraNames = new Set();
+  for (const entry of entries.filter((e) => e.adapterOf !== null)) {
+    const key = `${entry.container}/${entry.lora}`;
+    if (loraNames.has(key)) {
+      fail(filePath, `adapter '${entry.lora}' of '${entry.adapterOf}' is named by two model ids`);
+    }
+    loraNames.add(key);
   }
 
   return {

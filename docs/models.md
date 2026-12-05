@@ -8,7 +8,10 @@ Model containers run offline. Download a model's weights before its first reques
 
 | Model | Image | Context | Images | Lifecycle | Notes |
 |---|---|---:|---|---|---|
-| `qwen3.8-27b-nvfp4-dflash2` | DFlash2 | 262144 | yes | | Default. Thinking on. ~30 tok/s. |
+| `qwen3.8-27b-nvfp4-dflash2` | Next | 262144 | yes | | Default. Thinking on. ~39 tok/s. Serves the three harness adapters below. |
+| `qwen3.8-27b-nvfp4-dflash2-pi` | Next | 262144 | yes | adapter | The default model with the pi harness adapter. Experimental. |
+| `qwen3.8-27b-nvfp4-dflash2-opencode` | Next | 262144 | yes | adapter | The default model with the OpenCode harness adapter. Experimental. |
+| `qwen3.8-27b-nvfp4-dflash2-hermes` | Next | 262144 | yes | adapter | The default model with the Hermes Agent harness adapter. Experimental. |
 | `qwen3.8-flash-next-nvfp4` | B12X | 262144 | yes | exclusive | Hardest questions. ~49 tok/s. |
 | `ornith-1.5-122b-nvfp4` | DFlash2 | 262144 | yes | exclusive | Qwen3.5 MoE fine-tune. Thinking on. ~41 tok/s. |
 | `glm-5.3-flash-maya-s` | Maya | 131072 | | exclusive | GLM-5.3-Flash, 320B, in 2-bit weights. Not vLLM. ~16 tok/s. |
@@ -28,7 +31,7 @@ Model containers run offline. Download a model's weights before its first reques
 | `llm-jp-4.1-32b-a3b` | Next | 65536 | | | Japanese and English. Experimental. ~66 tok/s. |
 | `artemis-31b` | B12X | 65536 | yes | exclusive | Roleplay, Gemma 4 31B fine-tune. Experimental. 15-35 tok/s. |
 | `apertus-v1.5-70b` | Next | 196608 | | exclusive | Multilingual. Experimental. ~5 tok/s. |
-| `qwen3.8-27b-nvfp4-dflash2-twin` | DFlash2 | 262144 | yes | twin | Executor, beside an Inkling twin. |
+| `qwen3.8-27b-nvfp4-dflash2-twin` | Next | 262144 | yes | twin | Executor, beside an Inkling twin. |
 | `huihui-qwen3.8-27b-abliterated-nvfp4-twin` | DFlash2 | 262144 | yes | twin | Executor, beside an Inkling twin. |
 | `inkling-2-mini-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
 | `inkling-2-mini-abliterated-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
@@ -42,6 +45,7 @@ All models support tool calling except `lfm2.5-1.2b`. On `llm-jp-4.1-32b-a3b` an
 - **exclusive**: takes the GPU alone; the utility helper is stopped while it runs.
 - **utility**: stays loaded next to one main model.
 - **twin**: runs beside one other twin (`coRunShare` in `models.json`): see [Twins](#twins).
+- **adapter**: a LoRA served by its base model's container: see [Harness adapters](#harness-adapters).
 
 ## Constraints
 
@@ -54,6 +58,29 @@ All models support tool calling except `lfm2.5-1.2b`. On `llm-jp-4.1-32b-a3b` an
 - Long context with thinking is slow: about 850 s per request at 246k prompt tokens, 2 at a
   time. The gateway timeout is 1200 s, and the margin shrinks with more concurrent requests.
 - `min_p` and `logit_bias` are rejected: speculative decoding ignores them.
+
+### Harness adapters
+
+[harness-hub](https://huggingface.co/harness-hub)'s LoRAs for Qwen3.8 27B, each RL-trained
+inside one agent harness ([blog](https://huggingface.co/blog/harness-adapters-at-scale)).
+The default lane's engine serves all three beside the bare model, so pi, OpenCode, Hermes
+and bare-model users run at the same time: their requests share every batch, and nobody
+waits for a model switch.
+
+- Pick one by model id: `qwen3.8-27b-nvfp4-dflash2-pi`, `-opencode` or `-hermes`. They take
+  the same request fields and limits as the bare model, and a hold or stop of the default
+  lane covers them.
+- The DFlash2 draft model runs without the adapter, so outputs are exact.
+- Measured on 2026-12-05 at 8 concurrent requests: quality 119/121 (pi), 121/121
+  (OpenCode, Hermes), against 118 to 121 for the bare model; pi decodes at about the bare
+  model's speed. Our quality set is not harness-specific: the published harness gains are
+  not re-measured here.
+- The harnesses were trained with thinking off; with thinking off every id, the bare model
+  included, scores 114 to 117/121.
+- Serving them moved the lane from vLLM 0.26 to 0.34, which runs LoRA beside DFlash2. Against
+  the 0.26 lane: prefill 10 to 22% faster, 8 streams 8% faster, one stream 5% slower.
+- Renovate proposes new adapter revisions. Download and re-check them before deploying (the
+  pull request lists the steps).
 
 ### `qwen3.8-flash-next-nvfp4`
 
@@ -224,7 +251,8 @@ other main model gets a 429 until both are idle or stopped.
 - Inkling twins: 0.32 of memory, 2 requests at once, about 281k tokens of cache.
 - Measured with 4 Qwen agents and 2 Inkling agents reading documents through tool calls, up
   to 52k tokens of context on Qwen and 108k on Inkling: every agent answered correctly, a
-  turn took about 50 s at the median, and 11.8 GiB of host memory stayed free.
+  turn took about 50 s at the median, and 10.1 GiB of host memory stayed free (Qwen twin on
+  vLLM 0.34, 2026-12-05; 11.8 GiB on vLLM 0.26).
 
 ### Abliterated models
 

@@ -61,7 +61,7 @@ GPT-OSS image is one command and takes about 20 minutes:
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-The default model `qwen3.8-27b-nvfp4-dflash2` and the utility helper need
+The default model `qwen3.8-27b-nvfp4-dflash2` needs `vllm-node-next`, the utility helper
 `vllm-node-dflash2`; the Gemma models and `qwen3.8-flash-next-nvfp4` need `vllm-node-b12x`;
 `glm-5.3-flash-maya-s` needs `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` and `mimo-v2.6-flash-uncensored-ds4` need `vllm-node-ds4`. These builds are in
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
@@ -116,7 +116,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | Model | Role | Quality | Context | Image |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | default, thinking on, images and video, ~30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-27b-nvfp4-dflash2` | default, thinking on, images and video, ~39 tok/s; harness adapters for pi, OpenCode, Hermes | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | hardest questions, ~49 tok/s, takes the GPU alone | 1.00 | 262144 | `vllm-node-b12x` |
 | `ernie-5.5-flash-ds4` | 280B, text, ~17 tok/s, one request at a time | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | multilingual chat, images and video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
@@ -160,6 +160,8 @@ earlier, approve it in the Renovate Dependency Dashboard issue.
   checkpoint.
 - **[z-lab](https://huggingface.co/z-lab)**: the DFlash draft models behind the Qwen3.8 27B
   and Gemma 4 models.
+- **[harness-hub](https://huggingface.co/harness-hub)**: the pi, OpenCode and Hermes harness
+  adapters for Qwen3.8 27B ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
 - **[Project Maya](https://github.com/mw00/project-maya)**: the engine and the Maya-S weights
   that run GLM-5.3-Flash on one Spark.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): the engine that runs a vector-quantized ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash on one Spark, and those weights.

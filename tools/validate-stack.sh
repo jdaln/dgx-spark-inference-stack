@@ -225,7 +225,7 @@ assert_flag_value "$UTILITY_JSON" "--tensor-parallel-size" "1" "lfm2.5-1.2b keep
 assert_command_has_flag "$UTILITY_JSON" "--enforce-eager" "lfm2.5-1.2b stays eager so the utility footprint stays small"
 assert_env_value "$UTILITY_JSON" "HF_HUB_CACHE" "/models" "lfm2.5-1.2b reuses the shared Hugging Face cache"
 
-assert_equals "$(jq -r '.image // ""' <<<"$QWEN38_27B_NVFP4_DFLASH2_JSON")" "$EXPECTED_DFLASH2_IMAGE" "qwen3.8-27b-nvfp4-dflash2 uses the DFlash2 track image"
+assert_equals "$(jq -r '.image // ""' <<<"$QWEN38_27B_NVFP4_DFLASH2_JSON")" "$EXPECTED_NEXT_IMAGE" "qwen3.8-27b-nvfp4-dflash2 runs vllm-node-next, which serves its harness adapters beside DFlash2"
 assert_json_value "$QWEN38_27B_NVFP4_DFLASH2_JSON" '.command[3] // ""' "RadixArk/Qwen3.8-27B-NVFP4" "qwen3.8-27b-nvfp4-dflash2 points at the upstream NVFP4 checkpoint"
 assert_flag_value "$QWEN38_27B_NVFP4_DFLASH2_JSON" "--served-model-name" "qwen3.8-27b-nvfp4-dflash2" "qwen3.8-27b-nvfp4-dflash2 keeps the local served model id"
 assert_flag_value "$QWEN38_27B_NVFP4_DFLASH2_JSON" "--max-model-len" "262144" "qwen3.8-27b-nvfp4-dflash2 keeps the upstream max model length"
@@ -646,6 +646,30 @@ SHARED_WRITABLE_MOUNTS="$(jq -r '[.services | to_entries[]
   | {s: .source, c: $c}]
   | group_by(.s) | map(select(length > 1) | "\(.[0].s) (\(map(.c) | join(",")))") | .[]' "$ACTIVE_JSON" | tr '\n' ' ')"
 assert_equals "${SHARED_WRITABLE_MOUNTS% }" "" "no two lanes share a writable mount"
+# LoRA adapters (models.json adapterOf/lora): a model id served by its base lane's engine. Its
+# entry repeats the base's settings, which tools read as they are; its LoRA name must be one the
+# base lane serves, from a pinned snapshot, within the lane's adapter slots.
+ADAPTER_FIELD_DRIFT="$(jq -r 'to_entries as $all | ($all | map({(.key): .value}) | add) as $m
+  | $all[] | select(.value.adapterOf) | .key as $id | .value as $a | $m[$a.adapterOf] as $b
+  | ($a | del(.adapterOf, .lora, .notes, .sourceRecipe, .experimental)) as $x
+  | ($b | del(.notes, .sourceRecipe, .experimental)) as $y
+  | select($x != $y) | $id' "$MODELS_FILE" | tr '\n' ' ')"
+assert_equals "${ADAPTER_FIELD_DRIFT% }" "" "every adapter entry repeats its base lane's settings"
+ADAPTER_NOT_SERVED=""
+for _adapter in $(jq -r 'to_entries[] | select(.value.adapterOf) | .key' "$MODELS_FILE"); do
+    _base="$(jq -r --arg a "$_adapter" '.[$a].adapterOf' "$MODELS_FILE")"
+    _lora="$(jq -r --arg a "$_adapter" '.[$a].lora' "$MODELS_FILE")"
+    _base_json="$(resolve_service_json "$ACTIVE_JSON" "$_base")"
+    jq -e --arg l "$_lora" '(.command | index("--enable-lora")) != null
+      and ([.command[] | select(test("^" + $l + "=/models/models--[^/]+/snapshots/[0-9a-f]{40}$"))] | length) == 1' \
+      <<<"$_base_json" >/dev/null || ADAPTER_NOT_SERVED+="$_adapter "
+done
+assert_equals "${ADAPTER_NOT_SERVED% }" "" "every adapter's LoRA name is served by its base lane from a pinned snapshot"
+ADAPTER_SLOTS_SHORT="$(jq -r --slurpfile models "$MODELS_FILE" '.services[] | select(.command | index("--enable-lora"))
+  | .command as $c | ($c | index("--max-loras")) as $i
+  | ([$c[] | select(test("^[A-Za-z0-9_.-]+=/models/"))] | length) as $n
+  | select($i == null or ($c[$i + 1] | tonumber) < $n) | .container_name' "$ACTIVE_JSON" | tr '\n' ' ')"
+assert_equals "${ADAPTER_SLOTS_SHORT% }" "" "every lane that serves adapters has a slot for each (--max-loras)"
 # Compile and autotune results outlive a container recreate, so a recreated lane starts as
 # fast as a restarted one. They hold kernels and tuning tables, never request data. Lanes on
 # another engine are pinned by their own block above.

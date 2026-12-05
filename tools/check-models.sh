@@ -81,7 +81,8 @@ const filePath = process.argv[2];
 const data = JSON.parse(readFileSync(filePath, "utf8"));
 
 for (const value of Object.values(data)) {
-  if (value && typeof value.container === "string" && value.container.trim()) {
+  // An adapter (adapterOf) runs in its base lane's container, which its base already lists.
+  if (value && typeof value.container === "string" && value.container.trim() && !value.adapterOf) {
     console.log(value.container.trim());
   }
 }
@@ -154,7 +155,8 @@ for (const [modelId, entry] of Object.entries(models)) {
   if (!service) continue;
   const command = (service.command ?? []).map(String);
   const served = flag(command, "--served-model-name");
-  if (served !== null && served !== modelId) {
+  // An adapter is served under its LoRA name; validate-stack checks the lane serves it.
+  if (served !== null && served !== modelId && !entry.adapterOf) {
     problems.push(`${modelId}: --served-model-name is '${served}'`);
   }
   const maxLen = flag(command, "--max-model-len") ?? flag(command, "--context-length");

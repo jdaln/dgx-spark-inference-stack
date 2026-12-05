@@ -62,6 +62,14 @@ Benchmark with the GPU otherwise idle: stop other main lanes first.
      completions of fixed prompts before and after, on the same persisted autotune cache: a
      cold FlashInfer autotune can pick other kernels and change greedy text. The Gemma lanes
      are not deterministic; compare their quality benchmark instead.
+   - LoRA adapters: compare the bare model with and without `--enable-lora` on the same
+     image, and the old image without LoRA, so the engine change and the LoRA cost read
+     apart. Bench each adapter id for quality. On the Qwen3.8 27B lane: one stream -2% for
+     LoRA, -4% for vLLM 0.34 against 0.26; prefill and 8 streams gained.
+   - A batch of variants: `run-variant.sh` refuses to replace a running lane, so stop the
+     lane (`docker stop`) before each start, or the next runs measure the old shape. Speeds
+     drift down over hours of continuous load: compare runs made side by side, and repeat
+     the first variant's greedy speed at the end to measure the drift.
 4. Adopt: edit the compose fragment, then rerun the checks from the `model-bring-up` skill,
    steps 3 and 7 to 9: offline checks, `test-lane.sh`, `smoke-errors.sh` with
    `SPEC_MODEL=<model-id>` if the speculative config changed, and the context soak in a

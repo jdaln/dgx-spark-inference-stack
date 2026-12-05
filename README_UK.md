@@ -64,7 +64,7 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-Моделі за замовчуванням `qwen3.8-27b-nvfp4-dflash2` і службовій моделі потрібен
+Моделі за замовчуванням `qwen3.8-27b-nvfp4-dflash2` потрібен `vllm-node-next`, службовій моделі —
 `vllm-node-dflash2`; моделям Gemma і `qwen3.8-flash-next-nvfp4` потрібен `vllm-node-b12x`;
 моделі `glm-5.3-flash-maya-s` потрібен `vllm-node-maya`, моделям `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` і `mimo-v2.6-flash-uncensored-ds4` потрібен `vllm-node-ds4`. Ці збірки описані в
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
@@ -119,7 +119,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | Модель | Роль | Якість | Контекст | Образ |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | за замовчуванням, міркування увімкнено, зображення й відео, ~30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-27b-nvfp4-dflash2` | за замовчуванням, міркування увімкнено, зображення й відео, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | найскладніші запитання, ~49 tok/s, займає GPU сама | 1.00 | 262144 | `vllm-node-b12x` |
 | `ernie-5.5-flash-ds4` | 280B, текст, ~17 tok/s, по одному запиту | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | багатомовний чат, зображення й відео, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |

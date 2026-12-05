@@ -62,7 +62,7 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-기본 모델 `qwen3.8-27b-nvfp4-dflash2`와 유틸리티 모델에는 `vllm-node-dflash2`가, Gemma
+기본 모델 `qwen3.8-27b-nvfp4-dflash2`에는 `vllm-node-next`가, 유틸리티 모델에는 `vllm-node-dflash2`가, Gemma
 모델과 `qwen3.8-flash-next-nvfp4`에는 `vllm-node-b12x`가, `glm-5.3-flash-maya-s`에는
 `vllm-node-maya`가, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4`, `mimo-v2.6-flash-uncensored-ds4`에는 `vllm-node-ds4`가 필요합니다. 이 빌드들은 모두
 [docs/runtime-baseline.md](docs/runtime-baseline.md)에 있습니다.
@@ -117,7 +117,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | 모델 | 역할 | 품질 | 컨텍스트 | 이미지 |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | 기본, 사고 켜짐, 이미지와 동영상, 약 30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-27b-nvfp4-dflash2` | 기본, 사고 켜짐, 이미지와 동영상, 약 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | 가장 어려운 질문, 약 49 tok/s, GPU를 단독 사용 | 1.00 | 262144 | `vllm-node-b12x` |
 | `ernie-5.5-flash-ds4` | 280B, 텍스트, 약 17 tok/s, 한 번에 요청 하나 | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | 다국어 채팅, 이미지와 동영상, 약 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |

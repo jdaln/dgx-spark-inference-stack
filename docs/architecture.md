@@ -55,6 +55,8 @@ the next request for it.
    - otherwise: start the container and wait for health.
 5. On 200 the validator rewrites the request per the lane's `models.json` flags (tool
    handling, thinking and reasoning-effort mapping) and proxies it to the model container.
+   An adapter id (`adapterOf`) goes to its base model's container, with `model` set to the
+   adapter's LoRA name.
    Message structure belongs to the model's chat template.
 6. On 429 the validator returns the busy response and `Retry-After` to the client.
 7. When the model sends nothing for the lane's `requestTimeoutSeconds` (1200 s unless

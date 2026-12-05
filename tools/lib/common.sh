@@ -336,8 +336,27 @@ service_weight_targets() {
     return 1
   fi
   echo "$ref@$rev"
-  draft="$(jq -r '(.command | index("--speculative-config")) as $i | if $i == null then "" else (.command[$i + 1] | fromjson | if .model then "\(.model)@\(.revision // "")" else "" end) end' <<<"$service_json")"
+  draft="$(service_draft_target "$service_json")"
   if [[ -n "$draft" ]]; then echo "$draft"; fi
+  local lora
+  while IFS= read -r lora; do
+    [[ -n "$lora" ]] || continue
+    rest="${lora#/models/models--}"
+    rev="${rest#*/snapshots/}"
+    ref="${rest%%/snapshots/*}"
+    echo "${ref/--//}@${rev%%/*}"
+  done < <(service_lora_paths "$service_json")
+}
+
+# The draft model named in --speculative-config, as repo@revision, or "".
+service_draft_target() {
+  jq -r '(.command | index("--speculative-config")) as $i | if $i == null then "" else (.command[$i + 1] | fromjson | if .model then "\(.model)@\(.revision // "")" else "" end) end' <<<"$1"
+}
+
+# The LoRA adapters a lane serves (--lora-modules name=/models/models--ORG--NAME/snapshots/REV):
+# their snapshot paths, one per line.
+service_lora_paths() {
+  jq -r '.command[] | tostring | select(test("^[A-Za-z0-9_.-]+=/models/models--[^/]+/snapshots/")) | sub("^[^=]+="; "")' <<<"$1"
 }
 
 # The folder a path-served lane serves below its snapshot root, or "" at the root. A GGUF
@@ -396,6 +415,9 @@ model_weights_present() {
   while IFS= read -r extra; do
     [[ -z "$extra" || -e "$MODELS_DIR/${extra#/models/}" ]] || return 1
   done < <(service_extra_model_paths "$service_json")
+  while IFS= read -r extra; do
+    [[ -z "$extra" ]] || snapshot_complete "$MODELS_DIR/${extra#/models/}" || return 1
+  done < <(service_lora_paths "$service_json")
 }
 
 repo_snapshot_present() {
@@ -409,7 +431,7 @@ repo_snapshot_present() {
 # A draft model named in --speculative-config must be on disk too.
 draft_weights_present() {
   local draft
-  draft="$( (service_weight_targets "$1" || true) | sed -n 2p)"
+  draft="$(service_draft_target "$1")"
   [[ -z "$draft" ]] && return 0
   repo_snapshot_present "${draft%@*}" "${draft##*@}"
 }
@@ -435,6 +457,11 @@ gguf_folder_complete() {
 
 snapshot_complete() {
   local dir="$1" hit shards shard
+  # A LoRA adapter (PEFT): its config and its weights.
+  if [[ ! -e "$dir/config.json" && -e "$dir/adapter_config.json" ]]; then
+    [[ -e "$dir/adapter_model.safetensors" ]]
+    return
+  fi
   # GGUF repositories ship no config.json: one folder of GGUF files per variant.
   if [[ ! -e "$dir/config.json" ]]; then
     gguf_folder_complete "$dir"

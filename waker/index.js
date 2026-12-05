@@ -299,7 +299,8 @@ const inflight = new Map();
 // The admin API (admin.js): off unless ADMIN_API_KEY is set. Holds keep models off the GPU.
 const ADMIN = createAdminAuth(process.env.ADMIN_API_KEY);
 const HOLDS = createHolds({ now });
-const ADMIN_MODELS = MODELS_CONFIG.entries.filter((e) => e.lifecycle !== "utility").map((e) => e.model);
+// Lanes by their own model id: an adapter id (adapterOf) runs on its base lane and is held with it.
+const ADMIN_MODELS = MODELS_CONFIG.entries.filter((e) => e.lifecycle !== "utility" && !e.adapterOf).map((e) => e.model);
 let adminBusy = false;
 let lastAdminAction = null;
 if (process.env.ADMIN_API_KEY && !ADMIN.enabled) {
@@ -604,7 +605,7 @@ async function prepareModelLocked(modelKey) {
   log(`[waker] ensure request for model key: ${modelKey} -> container: ${name}`);
 
   // Held by the admin API: draining, stopped, or kept off until the hold ends.
-  const held = heldError(entry.model || modelKey);
+  const held = heldError(entry.adapterOf || entry.model || modelKey);
   if (held) throw held;
 
   // Missing weights can only fail: report them before the busy checks and before stopping anything.
@@ -854,7 +855,7 @@ async function checkModel(modelKey) {
   const name = entry.container || resolveContainerName(modelKey);
   log(`[waker] check request for model key: ${modelKey} -> container: ${name}`);
 
-  const held = heldError(entry.model || modelKey);
+  const held = heldError(entry.adapterOf || entry.model || modelKey);
   if (held) {
     return { status: "error", statusCode: 503, message: held.message, type: held.type, param: held.param,
       code: held.code, headers: held.headers };

@@ -199,11 +199,20 @@
             "context": 262144,
             "output": 32768
           }
+        },
+        "qwen3.8-27b-nvfp4-dflash2-opencode": {
+          "name": "Qwen 3.8 27B NVFP4 DFlash2 + OpenCode adapter",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 8192
+          }
         }
       }
     }
   },
-  "model": "dgx/qwen3.8-27b-nvfp4-dflash2",
+  "model": "dgx/qwen3.8-27b-nvfp4-dflash2-opencode",
   "small_model": "dgx/lfm2.5-1.2b",
   "compaction": {
     "auto": false

@@ -140,6 +140,25 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
     required request shape and known failures in the lane's `models.json` notes, and speeds
     in `docs/models.md`. Notes hold the current shape only: replace superseded figures.
 
+## A LoRA adapter on an existing lane
+
+An adapter is a model id of its own, served by its base lane's engine (vLLM multi-LoRA); it
+is not a lane. Example: the harness adapters on `qwen3.8-27b-nvfp4-dflash2`.
+
+1. Vet it before downloading: safetensors only, a license, `adapter_config.json` naming the
+   lane's exact base model, a rank and target modules the engine supports. Pin a revision.
+2. On the base lane: `--enable-lora`, `--max-loras` at least the number of adapters,
+   `--max-lora-rank`, and `--lora-modules NAME=/models/models--ORG--REPO/snapshots/REV`, with a
+   `# renovate: datasource=git-refs ...` comment above each path. `download-weights.sh` and
+   the waker treat those paths as the lane's weights.
+3. `models.json`: a copy of the base entry with `adapterOf` (the base id) and `lora` (NAME),
+   `experimental: true`. `validate-stack.sh` checks the copy, the served name and the slots.
+4. A speculative lane must run an engine that drafts without the adapter: vLLM 0.26 fails at
+   startup once LoRA is on, 0.34 works. Measure the bare model with LoRA on against off
+   (`lane-tuning`): every user pays the difference.
+5. `test-lane.sh` on the base and each adapter id, then the quality benchmark per id.
+6. Client rosters and docs as for a lane (`docs/models.md#harness-adapters`).
+
 ## A lane on another engine
 
 `glm-5.3-flash-maya-s` runs Project Maya, not vLLM (`backend: maya` in `models.json`). What

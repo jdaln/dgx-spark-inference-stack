@@ -3,7 +3,8 @@
 # Download lanes' pinned weights, and any draft model named in --speculative-config, into
 # ./models. Lanes run offline, so this is the only download path. It runs the hf CLI in a
 # temporary container with network access, from the lane's own image or another built
-# runtime image. Set HF_TOKEN for gated repositories.
+# runtime image. Set HF_TOKEN for gated repositories, and for higher Hub rate limits;
+# HF_HUB_DISABLE_XET=1 downloads over plain HTTP when the Xet path stalls.
 #
 # A download that would leave less than DOWNLOAD_MIN_FREE_GIB (default 70, 0 turns it off) free
 # on the disk of ./models is refused.
@@ -201,6 +202,8 @@ for model_id in "${MODEL_IDS[@]}"; do
     [[ "$DRY_RUN" -eq 1 ]] && continue
     env_args=()
     [[ -n "${HF_TOKEN:-}" ]] && env_args+=(-e HF_TOKEN)
+    # HF_HUB_DISABLE_XET=1 downloads over plain HTTP, for when the Xet transfer path stalls.
+    [[ -n "${HF_HUB_DISABLE_XET:-}" ]] && env_args+=(-e HF_HUB_DISABLE_XET)
     # A failed download shows up in the snapshot check below.
     docker run --rm "${env_args[@]}" -v "$MODELS_DIR:/models" --entrypoint hf "$IMAGE" "${args[@]}" || true
     # hf 1.x writes each attempt to its own <etag>.<id>.incomplete and never resumes one, so an

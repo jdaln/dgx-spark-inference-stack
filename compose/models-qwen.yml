@@ -62,7 +62,10 @@ x-healthcheck-default: &healthcheck-default
 services:
   vllm-qwen3.8-27b-nvfp4-dflash2:
     <<: *model-profiled
-    image: ${VLLM_TRACK_IMAGE_DFLASH2:-vllm-node-dflash2}
+    # vllm-node-next (vLLM 0.34): it serves the harness adapters below next to DFlash2, which
+    # vLLM 0.26 cannot (the drafter step fails once LoRA is on). Measured against the 0.26 lane on
+    # 2026-12-05: prefill +10-22%, 8 streams +8%, quality 121/121 vs 118/121, one stream -5%.
+    image: ${VLLM_TRACK_IMAGE_NEXT:-vllm-node-next}
     container_name: vllm-qwen3.8-27b-nvfp4-dflash2
     command:
       - vllm
@@ -114,6 +117,23 @@ services:
       - 319f741cce68d7914884900c138a1fbb70a42f30
       - --tokenizer-revision
       - 319f741cce68d7914884900c138a1fbb70a42f30
+      # Harness adapters (harness-hub, RL-trained LoRAs for Qwen/Qwen3.8-27B), served by this
+      # engine beside the bare model. A request names one by its model id (models.json
+      # adapterOf/lora); requests for different adapters and the bare model batch together.
+      # The DFlash2 drafter runs without the adapter.
+      - --enable-lora
+      - --max-loras
+      - "4"
+      - --max-lora-rank
+      - "32"
+      # Renovate proposes new adapter revisions (renovate.json, "harness adapters").
+      - --lora-modules
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Qwen3.8-27B-pi-adapted currentValue=main
+      - pi=/models/models--harness-hub--Qwen3.8-27B-pi-adapted/snapshots/e2cfb6e6300c344aa9d5dca5201fd0a90ec114d7
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Qwen3.8-27B-opencode-adapted currentValue=main
+      - opencode=/models/models--harness-hub--Qwen3.8-27B-opencode-adapted/snapshots/81b37e96be2c3a49a86ee54ec127a98a3949ccd3
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Qwen3.8-27B-hermes-adapted currentValue=main
+      - hermes=/models/models--harness-hub--Qwen3.8-27B-hermes-adapted/snapshots/bcf89b300f81f89715fe357e4e2f7bafee32a043
     volumes:
       - ../cache/vllm-qwen3.8-27b-nvfp4-dflash2/huggingface:/root/.cache/huggingface
       - ../models:/models:ro
@@ -443,7 +463,8 @@ services:
   # other. Same flags as the parent apart from the share; own caches.
   vllm-qwen3.8-27b-nvfp4-dflash2-twin:
     <<: *model-profiled
-    image: ${VLLM_TRACK_IMAGE_DFLASH2:-vllm-node-dflash2}
+    # The parent's image (vllm-node-next); the twin serves no adapters, they route to the parent.
+    image: ${VLLM_TRACK_IMAGE_NEXT:-vllm-node-next}
     container_name: vllm-qwen3.8-27b-nvfp4-dflash2-twin
     command:
       - vllm

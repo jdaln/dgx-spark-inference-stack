@@ -12,6 +12,7 @@ const tmpRoot = path.join(path.resolve(wakerRoot, ".."), "tmp");
 const KEY = "admin-test-key-".padEnd(40, "z");
 const models = {
   big: { container: "vllm-big", port: 8000, maxModelLen: 1, lifecycle: "exclusive" },
+  "big-pi": { container: "vllm-big", port: 8000, maxModelLen: 1, lifecycle: "exclusive", adapterOf: "big", lora: "pi" },
   other: { container: "vllm-other", port: 8000, maxModelLen: 1 },
   util: { container: "vllm-util", port: 8000, maxModelLen: 1, lifecycle: "utility" }
 };
@@ -137,7 +138,8 @@ test("stop drains open requests, stops the lane and holds the model; release end
     assert.deepEqual(docker.stops, ["vllm-big"]);
     assert.ok(running.has("vllm-util"), "the utility lane keeps running");
 
-    for (const p of ["/ensure/big", "/check/big"]) {
+    assert.equal((await call(base, "POST", "/admin/stop", { body: { model: "big-pi" } })).status, 404, "an adapter id is not a lane");
+    for (const p of ["/ensure/big", "/check/big", "/ensure/big-pi", "/check/big-pi"]) {
       const held = await call(base, "POST", p, { key: null });
       assert.equal(held.status, 503, p);
       assert.equal(held.json.error.code, "model_held");

@@ -41,7 +41,9 @@ const MODEL_CONFIG = Object.fromEntries(
       normalizeTextContent: entry.normalizeTextContent,
       speculativeDecoding: entry.speculativeDecoding,
       reasoningNeedsSpecialTokens: entry.reasoningNeedsSpecialTokens,
-      requestTimeoutSeconds: entry.requestTimeoutSeconds
+      requestTimeoutSeconds: entry.requestTimeoutSeconds,
+      // A LoRA adapter of another lane: the name its engine serves it under.
+      lora: entry.lora
     }
   ])
 );
@@ -337,6 +339,11 @@ function forwardedResponseHeaders(headers) {
 function processBody(body, targetConfig, url) {
   try {
     const data = JSON.parse(body);
+
+    // An adapter's model id reaches its base lane under the name the engine gives the adapter.
+    if (targetConfig?.lora && data && typeof data === "object") {
+      data.model = targetConfig.lora;
+    }
 
     // Some chat templates accept only string content, while OpenCode sends
     // [{"type": "text", "text": "Hi"}]. Join the text parts; images are dropped on text-only lanes.

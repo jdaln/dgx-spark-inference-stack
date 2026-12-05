@@ -64,7 +64,7 @@ GPT-OSS imajı tek bir komuttur ve yaklaşık 20 dakika sürer:
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-Varsayılan model `qwen3.8-27b-nvfp4-dflash2` ve yardımcı model `vllm-node-dflash2`
+Varsayılan model `qwen3.8-27b-nvfp4-dflash2` `vllm-node-next`, yardımcı model `vllm-node-dflash2`
 gerektirir; Gemma modelleri ve `qwen3.8-flash-next-nvfp4` ise `vllm-node-b12x`,
 `glm-5.3-flash-maya-s` ise `vllm-node-maya`, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` ve `mimo-v2.6-flash-uncensored-ds4` ise `vllm-node-ds4` gerektirir. Bu derlemeler
 [docs/runtime-baseline.md](docs/runtime-baseline.md) içindedir.
@@ -119,7 +119,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | Model | Rol | Kalite | Bağlam | İmaj |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | varsayılan, düşünme açık, görsel ve video, ~30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-27b-nvfp4-dflash2` | varsayılan, düşünme açık, görsel ve video, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | en zor sorular, ~49 tok/s, GPU'yu tek başına kullanır | 1.00 | 262144 | `vllm-node-b12x` |
 | `ernie-5.5-flash-ds4` | 280B, metin, ~17 tok/s, aynı anda tek istek | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | çok dilli sohbet, görsel ve video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |

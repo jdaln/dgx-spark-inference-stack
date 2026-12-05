@@ -101,3 +101,25 @@ test("missing weights are reported per target", async () => {
     await fs.rm(modelsDir, { recursive: true, force: true });
   }
 });
+
+test("LoRA adapters named in --lora-modules are weight targets, complete with their weights", async () => {
+  const pi = "/models/models--org--pi/snapshots/ppp";
+  assert.deepEqual(
+    weightTargets(["vllm", "serve", "org/m", "--enable-lora", "--lora-modules", `pi=${pi}`, "--max-loras", "4"]),
+    [{ ref: "org/m", revision: "" }, { ref: pi, revision: "" }]
+  );
+  await fs.mkdir(tmpRoot, { recursive: true });
+  const modelsDir = await fs.mkdtemp(path.join(tmpRoot, "waker-weights-lora-test-"));
+  try {
+    await snapshot(modelsDir, "models--org--m", "aaa", true);
+    const adapter = path.join(modelsDir, "models--org--pi", "snapshots", "ppp");
+    await fs.mkdir(adapter, { recursive: true });
+    await fs.writeFile(path.join(adapter, "adapter_config.json"), "{}");
+    const command = ["vllm", "serve", "org/m", "--revision", "aaa", "--lora-modules", `pi=${pi}`];
+    assert.deepEqual(missingWeights(command, modelsDir), [pi]);
+    await fs.writeFile(path.join(adapter, "adapter_model.safetensors"), "");
+    assert.deepEqual(missingWeights(command, modelsDir), []);
+  } finally {
+    await fs.rm(modelsDir, { recursive: true, force: true });
+  }
+});

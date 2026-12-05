@@ -36,7 +36,7 @@ Set on the `waker` service in `docker-compose.yml`. Defaults are the values in e
 | `TICK_MS` | `1000` | State check interval. |
 | `STOP_DEBOUNCE_MS` | `20000` | Minimum time between stop attempts on one container. |
 | `BUSY_STATUS_CODE` | `429` | Status when the GPU is taken. |
-| `CO_RUN_BUDGET` | `0.75` | Lanes with a `coRunShare` run together while their shares add up to at most this. Each engine uses about 11 GiB above its share: at 0.75, two twins under agent load left 11.8 GiB free. |
+| `CO_RUN_BUDGET` | `0.75` | Lanes with a `coRunShare` run together while their shares add up to at most this. Each engine uses about 11 GiB above its share: at 0.75, two twins under agent load left 10.1 GiB free (Qwen twin on vLLM 0.34, 2026-12-05). |
 | `ENSURE_ERROR_TTL_MS` | `30000` | How long `/check` reports a failed start before it retries. |
 | `MAX_STARTUP_SECONDS` | `3600` | How long a never-healthy container may keep loading before it is idle-stopped. |
 | `MODEL_HEALTH_URL_TEMPLATE` | `http://{name}:8000/health` | Health URL pattern. |
@@ -75,6 +75,8 @@ bash tools/reload-control-plane.sh --stop-stale-utility
 | `maxModelLen` | integer | required | Served context, same as `--max-model-len`. |
 | `lifecycle` | `normal`, `utility`, `exclusive` | `normal` | `utility` stays loaded next to a main model; one lane at most. `exclusive` stops the utility lane first. |
 | `coRunShare` | number above 0, below 1 | none | `normal` lanes only. Equal to the lane's `--gpu-memory-utilization`. Lanes that carry one may run together while the shares fit `CO_RUN_BUDGET`; the utility lane is stopped first. Any other main lane still runs alone. |
+| `adapterOf` | model id | none | Marks a LoRA adapter served by that model's lane. Set with `lora`; `container` must be the base's. The entry repeats the base's other fields. The container is started, held and stopped as the base; the admin API lists only the base. |
+| `lora` | name | none | The adapter's name in the base lane's `--lora-modules NAME=path`. The validator sends requests for this id to the lane under that name. |
 | `backend` | `vllm`, `sglang`, `llamacpp`, `maya`, `ds4` | `vllm` | Engine. The validator warns for engines whose default `max_tokens` it has not verified. |
 | `toolSupport` | `full`, `auto-only`, `force-required`, `none` | `full` | `none` strips tool fields. `force-required` sets `tool_choice=required` when tools are sent. `auto-only` passes tools through but declares that the engine does not enforce `tool_choice=required`; `test-lane.sh` checks those lanes under `auto`. |
 | `validatorProfile` | `default`, `small-no-tools`, `vl`, `coder-force-tools`, `llama-tools` | `default` | `small-no-tools` and `vl` strip tools. `coder-force-tools` forces `tool_choice=required`. `llama-tools` adds Llama tool-calling guidance. |

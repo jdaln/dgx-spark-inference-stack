@@ -61,7 +61,7 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-يحتاج النموذج الافتراضي `qwen3.8-27b-nvfp4-dflash2` والنموذج المساعد إلى `vllm-node-dflash2`،
+يحتاج النموذج الافتراضي `qwen3.8-27b-nvfp4-dflash2` إلى `vllm-node-next` والنموذج المساعد إلى `vllm-node-dflash2`،
 وتحتاج نماذج Gemma و`qwen3.8-flash-next-nvfp4` إلى `vllm-node-b12x`، ويحتاج
 `glm-5.3-flash-maya-s` إلى `vllm-node-maya`، و`ernie-5.5-flash-ds4` و`mimo-v2.6-flash-ds4` و`mimo-v2.6-flash-uncensored-ds4` إلى `vllm-node-ds4`. خطوات بنائها في
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
@@ -114,7 +114,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | النموذج | الدور | الجودة | السياق | الصورة |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | الافتراضي، التفكير مفعّل، صور وفيديو، نحو 30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-27b-nvfp4-dflash2` | الافتراضي، التفكير مفعّل، صور وفيديو، نحو 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | أصعب الأسئلة، نحو 49 tok/s، يستخدم وحدة GPU وحده | 1.00 | 262144 | `vllm-node-b12x` |
 | `ernie-5.5-flash-ds4` | 280B، نص، نحو 17 tok/s، طلب واحد في كل مرة | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | محادثة متعددة اللغات، صور وفيديو، نحو 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |

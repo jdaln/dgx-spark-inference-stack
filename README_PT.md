@@ -65,7 +65,7 @@ localmente. A imagem GPT-OSS é um único comando e demora cerca de 20 minutos:
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-O modelo predefinido `qwen3.8-27b-nvfp4-dflash2` e o utilitário precisam de
+O modelo predefinido `qwen3.8-27b-nvfp4-dflash2` precisa de `vllm-node-next`, e o utilitário de
 `vllm-node-dflash2`; os modelos Gemma e `qwen3.8-flash-next-nvfp4` precisam de
 `vllm-node-b12x`; `glm-5.3-flash-maya-s` precisa de `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` e `mimo-v2.6-flash-uncensored-ds4` precisam de `vllm-node-ds4`. Estas construções
 estão em [docs/runtime-baseline.md](docs/runtime-baseline.md).
@@ -120,7 +120,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | Modelo | Função | Qualidade | Contexto | Imagem |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | padrão, raciocínio ativado, imagens e vídeo, ~30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-27b-nvfp4-dflash2` | padrão, raciocínio ativado, imagens e vídeo, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | perguntas mais difíceis, ~49 tok/s, ocupa a GPU sozinho | 1.00 | 262144 | `vllm-node-b12x` |
 | `ernie-5.5-flash-ds4` | 280B, texto, ~17 tok/s, um pedido de cada vez | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | chat multilíngue, imagens e vídeo, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |

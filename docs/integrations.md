@@ -21,12 +21,17 @@ Model ids and context sizes: [models.md](models.md).
 ## OpenCode
 
 [`opencode.json`](../opencode.json) in the repo root defines a `dgx` provider with the validated
-models and their limits. The main model is `dgx/qwen3.8-27b-nvfp4-dflash2`, the small
-model `dgx/lfm2.5-1.2b`. Models without validation evidence are left out.
+models and their limits. The main model is `dgx/qwen3.8-27b-nvfp4-dflash2-opencode`, the
+default model with the OpenCode harness adapter; the small model is `dgx/lfm2.5-1.2b`.
+Models without validation evidence are left out.
 
 If your endpoint or key differ, edit `provider.dgx.options.baseURL` and
 `provider.dgx.options.apiKey`. To switch models, set `model` and `small_model` to
 `dgx/<model-id>`.
+
+The adapter was trained inside OpenCode's agent loop: see
+[Harness adapters](models.md#harness-adapters). For the bare model, set `model` to
+`dgx/qwen3.8-27b-nvfp4-dflash2`.
 
 On Linux, OpenCode's image input from clipboard and file paths is unreliable.
 
@@ -42,6 +47,16 @@ cp integrations/pi/models.json ~/.pi/agent/models.json
 If you already have a registry, merge the `dgx` block instead. The file lists the same
 models and limits as `opencode.json`, with `input: ["text", "image"]` on multimodal models.
 Replace the shipped `apiKey` with `"$VLLM_API_KEY"` to read it from the environment.
+
+`qwen3.8-27b-nvfp4-dflash2-pi` is the default model with the pi harness adapter: see
+[Harness adapters](models.md#harness-adapters).
+
+## Hermes Agent
+
+Point Hermes Agent at the gateway as an OpenAI-compatible endpoint: base URL
+`http://<host>:8009/v1`, the stack's API key, and model `qwen3.8-27b-nvfp4-dflash2-hermes`,
+the default model with the Hermes harness adapter (context 262144, output up to 8192). See
+[Harness adapters](models.md#harness-adapters).
 
 ## Client notes
 

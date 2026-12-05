@@ -669,3 +669,33 @@ test("a proxied request is reported open to the waker, then closed, in that orde
   assert.deepEqual(wakerCalls.filter((c) => c.includes("/inflight/")).slice(-2),
     ["POST /inflight/127.0.0.1?delta=1", "POST /inflight/127.0.0.1?delta=-1"]);
 });
+
+// --- LoRA adapters on a base lane ------------------------------------------------------------
+
+const lane = (extra = {}) => ({ container: "vllm-base", maxModelLen: 32768, ...extra });
+const adapters = (raw) => normalizeModelsConfig(raw, "<test>");
+
+test("an adapter id runs on its base lane under its LoRA name", () => {
+  const config = adapters({ base: lane(), "base-pi": lane({ adapterOf: "base", lora: "pi" }) });
+  assert.equal(config.byModel["base-pi"].container, "vllm-base");
+  assert.equal(config.byModel["base-pi"].lora, "pi");
+  assert.equal(config.byContainer["vllm-base"], "base", "the container still names its base");
+  assert.equal(config.byModel.base.lora, null);
+});
+
+test("adapter entries are checked against their base", () => {
+  assert.throws(() => adapters({ "base-pi": lane({ adapterOf: "base", lora: "pi" }) }), /not in the file/);
+  assert.throws(() => adapters({ base: lane(), x: lane({ adapterOf: "base" }) }), /both adapterOf and lora/);
+  assert.throws(() => adapters({ base: lane(), x: lane({ container: "vllm-other", adapterOf: "base", lora: "pi" }) }), /base's container/);
+  assert.throws(() => adapters({ base: lane(), a: lane({ adapterOf: "base", lora: "pi" }), b: lane({ adapterOf: "a", lora: "q" }) }), /adapter itself/);
+  assert.throws(() => adapters({ base: lane(), a: lane({ adapterOf: "base", lora: "pi" }), b: lane({ adapterOf: "base", lora: "pi" }) }), /named by two/);
+  assert.throws(() => adapters({ base: lane(), a: lane({ adapterOf: "base", lora: "p i" }) }), /invalid lora/);
+  assert.throws(() => adapters({ base: lane(), other: lane() }), /assigned to both/, "two lanes still cannot share a container");
+});
+
+test("a request for an adapter id goes to the lane as the adapter's name", () => {
+  const out = runProcess({ model: "test-lane-pi", messages: [{ role: "user", content: "hi" }] }, syntheticLane({ lora: "pi" }));
+  assert.equal(out.model, "pi");
+  const bare = runProcess({ model: "test-lane", messages: [{ role: "user", content: "hi" }] }, syntheticLane({ lora: null }));
+  assert.equal(bare.model, "test-lane");
+});

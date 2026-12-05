@@ -63,7 +63,7 @@ bộ. Image GPT-OSS chỉ cần một lệnh và mất khoảng 20 phút:
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-Mô hình mặc định `qwen3.8-27b-nvfp4-dflash2` và mô hình tiện ích cần `vllm-node-dflash2`;
+Mô hình mặc định `qwen3.8-27b-nvfp4-dflash2` cần `vllm-node-next`, mô hình tiện ích cần `vllm-node-dflash2`;
 các mô hình Gemma và `qwen3.8-flash-next-nvfp4` cần `vllm-node-b12x`;
 `glm-5.3-flash-maya-s` cần `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` và `mimo-v2.6-flash-uncensored-ds4` cần `vllm-node-ds4`. Cách build các image này nằm trong
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
@@ -118,7 +118,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | Mô hình | Vai trò | Chất lượng | Ngữ cảnh | Image |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | mặc định, bật suy luận, ảnh và video, ~30 tok/s | 1.00 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-27b-nvfp4-dflash2` | mặc định, bật suy luận, ảnh và video, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | câu hỏi khó nhất, ~49 tok/s, dùng GPU một mình | 1.00 | 262144 | `vllm-node-b12x` |
 | `ernie-5.5-flash-ds4` | 280B, văn bản, ~17 tok/s, mỗi lần một yêu cầu | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | trò chuyện đa ngôn ngữ, ảnh và video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |

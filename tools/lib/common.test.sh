@@ -96,6 +96,30 @@ expect "present: draft missing" "no" \
 expect "present: path-served model, draft missing" "no" \
   "$(status model_weights_present "$(svc vllm serve /models/models--org--model/snapshots/aaa --speculative-config '{"model":"org/absent"}')")"
 
+# LoRA adapters (--lora-modules name=<snapshot>): PEFT snapshots with no config.json.
+make_adapter() {
+  local repo_dir="$MODELS_DIR/models--$1" rev="$2" weights="$3"
+  mkdir -p "$repo_dir/snapshots/$rev" "$repo_dir/blobs"
+  echo '{}' > "$repo_dir/snapshots/$rev/adapter_config.json"
+  if [[ "$weights" == yes ]]; then
+    : > "$repo_dir/blobs/a-$rev"
+    ln -s "../../blobs/a-$rev" "$repo_dir/snapshots/$rev/adapter_model.safetensors"
+  fi
+}
+make_adapter org--pi ppp yes
+make_adapter org--half hhh no
+LORA_SVC="$(svc vllm serve org/model --revision aaa --enable-lora --lora-modules pi=/models/models--org--pi/snapshots/ppp half=/models/models--org--half/snapshots/hhh)"
+expect "targets: plus each adapter" $'org/model@aaa\norg/pi@ppp\norg/half@hhh' "$(service_weight_targets "$LORA_SVC")"
+expect "targets: draft, then adapters" $'org/model@aaa\norg/draft@ddd\norg/pi@ppp' \
+  "$(service_weight_targets "$(svc vllm serve org/model --revision aaa --speculative-config '{"model":"org/draft","revision":"ddd"}' --lora-modules pi=/models/models--org--pi/snapshots/ppp)")"
+expect "snapshot: adapter with its weights" "yes" "$(status snapshot_complete "$MODELS_DIR/models--org--pi/snapshots/ppp")"
+expect "snapshot: adapter without its weights" "no" "$(status snapshot_complete "$MODELS_DIR/models--org--half/snapshots/hhh")"
+expect "present: an adapter missing its weights" "no" "$(status model_weights_present "$LORA_SVC")"
+expect "present: every adapter complete" "yes" \
+  "$(status model_weights_present "$(svc vllm serve org/model --revision aaa --lora-modules pi=/models/models--org--pi/snapshots/ppp)")"
+expect "present: an adapter is not mistaken for a draft" "yes" \
+  "$(status draft_weights_present "$(svc vllm serve org/model --revision aaa --lora-modules pi=/models/models--org--pi/snapshots/ppp)")"
+
 # A GGUF repository: no config.json, one folder of split files per variant, served by path.
 GGUF="$MODELS_DIR/models--org--gguf"
 TIER="$GGUF/snapshots/ggg/Tier-S"

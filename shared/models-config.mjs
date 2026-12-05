@@ -75,7 +75,17 @@ export function normalizeModelsConfig(raw, filePath) {
     if (!container) {
       fail(filePath, `model '${modelId}' is missing required field 'container'`);
     }
-    if (byContainer[container]) {
+    // A LoRA adapter served by another model's lane: its own model id, the base lane's
+    // container, and the name the lane gives the adapter (--lora-modules NAME=path).
+    const adapterOf = value.adapterOf ?? null;
+    const lora = value.lora ?? null;
+    if ((adapterOf === null) !== (lora === null)) {
+      fail(filePath, `model '${modelId}' must set both adapterOf and lora, or neither`);
+    }
+    if (lora !== null && (typeof lora !== "string" || !/^[A-Za-z0-9_.-]+$/.test(lora))) {
+      fail(filePath, `model '${modelId}' has invalid lora '${lora}' (letters, digits, '.', '_' or '-')`);
+    }
+    if (adapterOf === null && byContainer[container]) {
       fail(filePath, `container '${container}' is assigned to both '${byContainer[container]}' and '${modelId}'`);
     }
 
@@ -188,13 +198,36 @@ export function normalizeModelsConfig(raw, filePath) {
       notes,
       requestTimeoutSeconds,
       coRunShare,
+      adapterOf,
+      lora,
       upstream,
       health
     };
 
     entries.push(entry);
     byModel[modelId] = entry;
-    byContainer[container] = modelId;
+    if (adapterOf === null) byContainer[container] = modelId;
+  }
+
+  for (const entry of entries.filter((e) => e.adapterOf !== null)) {
+    const base = byModel[entry.adapterOf];
+    if (!base) {
+      fail(filePath, `model '${entry.model}' is an adapter of '${entry.adapterOf}', which is not in the file`);
+    }
+    if (base.adapterOf !== null) {
+      fail(filePath, `model '${entry.model}' is an adapter of '${entry.adapterOf}', which is an adapter itself`);
+    }
+    if (base.container !== entry.container) {
+      fail(filePath, `model '${entry.model}' must use its base's container '${base.container}', not '${entry.container}'`);
+    }
+  }
+  const loraNames = new Set();
+  for (const entry of entries.filter((e) => e.adapterOf !== null)) {
+    const key = `${entry.container}/${entry.lora}`;
+    if (loraNames.has(key)) {
+      fail(filePath, `adapter '${entry.lora}' of '${entry.adapterOf}' is named by two model ids`);
+    }
+    loraNames.add(key);
   }
 
   return {

@@ -156,7 +156,7 @@ Renovate Dependency Dashboard issue 中批准它。
 - **[local-inference-lab](https://github.com/local-inference-lab)**：B12X 镜像所基于的、带 GB10 内核的 vLLM 和 FlashInfer
   分支，以及 `qwen3.8-flash-next-nvfp4` 检查点。
 - **[z-lab](https://huggingface.co/z-lab)**：Qwen3.8 27B 和 Gemma 4 模型使用的 DFlash 草稿模型。
-- **[harness-hub](https://huggingface.co/harness-hub)**：Qwen3.8 27B 的 pi、OpenCode 和 Hermes harness 适配器（[harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)）。
+- **[harness-hub](https://huggingface.co/harness-hub)**：Qwen3.8 27B 的 pi、OpenCode 和 Hermes harness 适配器; Inkling 2 Mini: pi, Hermes, Codex（[harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)）。
 - **[local-inference-lab](https://github.com/local-inference-lab)** 与 **eugr**：Qwen4 的 NVFP4 检查点，以及选中它的配方。
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**：Qwen4 模型的配置和镜像所依据的 DGX Spark 上的 Qwen4 研究。
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**：去审查版 Qwen4 检查点（DealignAI Community Model License v0.3：仅限内部使用）。

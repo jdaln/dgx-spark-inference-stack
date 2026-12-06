@@ -271,6 +271,23 @@
           }
         },
         {
+          "id": "inkling-2-mini-pi",
+          "name": "Inkling 2 Mini + pi adapter",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
           "id": "inkling-2-mini-abliterated",
           "name": "Inkling 2 Mini Abliterated",
           "reasoning": true,

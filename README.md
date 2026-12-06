@@ -166,7 +166,8 @@ earlier, approve it in the Renovate Dependency Dashboard issue.
 - **[z-lab](https://huggingface.co/z-lab)**: the DFlash draft models behind the Qwen3.8 27B
   and Gemma 4 models.
 - **[harness-hub](https://huggingface.co/harness-hub)**: the pi, OpenCode and Hermes harness
-  adapters for Qwen3.8 27B ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+  adapters for Qwen3.8 27B, and the pi, Hermes and Codex ones for Inkling 2 Mini
+  ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
 - **[Project Maya](https://github.com/mw00/project-maya)**: the engine and the Maya-S weights
   that run GLM-5.3-Flash on one Spark.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): the engine that runs a vector-quantized ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash on one Spark, and those weights.

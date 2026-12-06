@@ -113,6 +113,21 @@ services:
       - c9d028302cd0f035fdf8e7e91f089a4ce94d2195
       - --tokenizer-revision
       - c9d028302cd0f035fdf8e7e91f089a4ce94d2195
+      # Harness adapters (harness-hub, RL-trained LoRAs for Inkling 2 Mini), served beside the bare
+      # model. Each repo's vllm/ folder holds the adapter under vLLM's module names.
+      # Renovate proposes new adapter revisions (renovate.json, "harness adapters").
+      - --enable-lora
+      - --max-loras
+      - "4"
+      - --max-lora-rank
+      - "32"
+      - --lora-modules
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted currentValue=main
+      - pi=/models/models--harness-hub--Inkling-2-Mini-pi-adapted/snapshots/4e7750385d9ca0354f6dcdfb0cd58e1ffb30e68c/vllm
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Inkling-2-Mini-hermes-adapted currentValue=main
+      - hermes=/models/models--harness-hub--Inkling-2-Mini-hermes-adapted/snapshots/df327d81a82f124e6f8abf2ae303c04922ee5130/vllm
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Inkling-2-Mini-codex-adapted currentValue=main
+      - codex=/models/models--harness-hub--Inkling-2-Mini-codex-adapted/snapshots/a82c463b5c7715d35baed9a9d58b155756c84ef5/vllm
     volumes:
       - ../cache/vllm-inkling-2-mini/huggingface:/root/.cache/huggingface
       - ../models:/models:ro

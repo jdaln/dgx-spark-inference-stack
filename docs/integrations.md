@@ -55,7 +55,15 @@ Replace the shipped `apiKey` with `"$VLLM_API_KEY"` to read it from the environm
 
 Point Hermes Agent at the gateway as an OpenAI-compatible endpoint: base URL
 `http://<host>:8009/v1`, the stack's API key, and model `qwen3.8-27b-nvfp4-dflash2-hermes`,
-the default model with the Hermes harness adapter (context 262144, output up to 8192). See
+the default model with the Hermes harness adapter (context 262144, output up to 32768), or
+`inkling-2-mini-hermes`, Inkling 2 Mini with its Hermes adapter. See
+[Harness adapters](models.md#harness-adapters).
+
+## Codex CLI
+
+Point Codex at the gateway as a custom OpenAI-compatible provider: base URL
+`http://<host>:8009/v1`, the stack's API key, and model `inkling-2-mini-codex`, Inkling 2 Mini
+with the Codex harness adapter (context 262144, output up to 32768). See
 [Harness adapters](models.md#harness-adapters).
 
 ## Client notes

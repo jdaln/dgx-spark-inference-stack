@@ -160,7 +160,7 @@ Renovate が Docker ベースイメージのダイジェストと GitHub Actions
 - **[local-inference-lab](https://github.com/local-inference-lab)**: B12X イメージのビルド元である、GB10 カーネルを含む vLLM と
   FlashInfer のフォーク、および `qwen3.8-flash-next-nvfp4` のチェックポイント。
 - **[z-lab](https://huggingface.co/z-lab)**: Qwen3.8 27B と Gemma 4 モデルで使う DFlash ドラフトモデル。
-- **[harness-hub](https://huggingface.co/harness-hub)**: Qwen3.8 27B 向けの pi・OpenCode・Hermes ハーネスアダプター（[harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)）。
+- **[harness-hub](https://huggingface.co/harness-hub)**: Qwen3.8 27B 向けの pi・OpenCode・Hermes ハーネスアダプター; Inkling 2 Mini: pi, Hermes, Codex（[harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)）。
 - **[local-inference-lab](https://github.com/local-inference-lab)** と **eugr**: Qwen4 の NVFP4 チェックポイントと、それを選んだレシピ。
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: Qwen4 モデルの構成とイメージの基になった、DGX Spark での Qwen4 の検証。
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: 検閲解除版 Qwen4 チェックポイント（DealignAI Community Model License v0.3: 社内利用のみ）。

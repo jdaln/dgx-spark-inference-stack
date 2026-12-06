@@ -167,7 +167,7 @@ Dashboard.
 - **[local-inference-lab](https://github.com/local-inference-lab)**: los forks de vLLM y FlashInfer con kernels para GB10 de los
   que se construye la imagen B12X, y el checkpoint `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: los modelos borrador DFlash de los modelos Qwen3.8 27B y Gemma 4.
-- **[harness-hub](https://huggingface.co/harness-hub)**: los adaptadores de harness para pi, OpenCode y Hermes de Qwen3.8 27B ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+- **[harness-hub](https://huggingface.co/harness-hub)**: los adaptadores de harness para pi, OpenCode y Hermes de Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
 - **[local-inference-lab](https://github.com/local-inference-lab)** y **eugr**: el checkpoint NVFP4 de Qwen4 y la receta que lo eligió.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: el estudio de Qwen4 en un DGX Spark en que se basan la forma y la imagen de los modelos Qwen4.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: el checkpoint de Qwen4 sin censura (DealignAI Community Model License v0.3: solo uso interno).

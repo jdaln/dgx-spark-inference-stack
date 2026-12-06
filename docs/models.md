@@ -28,7 +28,10 @@ Model containers run offline. Download a model's weights before its first reques
 | `huihui-gpt-oss-120b-mxfp4-abliterated` | MXFP4 | 131072 | | | Abliterated GPT-OSS 120B. |
 | `huihui-qwen3.8-27b-abliterated-nvfp4` | DFlash2 | 262144 | yes | | Abliterated Qwen3.8 27B. ~27 tok/s. |
 | `huihui-qwen3.8-27b-abliterated` | DFlash2 | 262144 | yes | | BF16 reference for the lane above. Not for serving. |
-| `inkling-2-mini` | Next | 262144 | yes | | Thinking always on. ~38 tok/s. |
+| `inkling-2-mini` | Next | 262144 | yes | | Thinking always on. ~35 tok/s. Serves the three harness adapters below. |
+| `inkling-2-mini-pi` | Next | 262144 | yes | adapter | Inkling 2 Mini with the pi harness adapter. Experimental. |
+| `inkling-2-mini-hermes` | Next | 262144 | yes | adapter | Inkling 2 Mini with the Hermes Agent harness adapter. Experimental. |
+| `inkling-2-mini-codex` | Next | 262144 | yes | adapter | Inkling 2 Mini with the Codex CLI harness adapter. Experimental. |
 | `inkling-2-mini-abliterated` | Next | 262144 | yes | | Abliterated Inkling 2 Mini. ~38 tok/s. |
 | `llm-jp-4.1-32b-a3b` | Next | 65536 | | | Japanese and English. Experimental. ~66 tok/s. |
 | `artemis-31b` | B12X | 65536 | yes | exclusive | Roleplay, Gemma 4 31B fine-tune. Experimental. 15-35 tok/s. |
@@ -65,8 +68,9 @@ All models support tool calling except `lfm2.5-1.2b`. On `llm-jp-4.1-32b-a3b` an
 
 ### Harness adapters
 
-[harness-hub](https://huggingface.co/harness-hub)'s LoRAs for Qwen3.8 27B, each RL-trained
-inside one agent harness ([blog](https://huggingface.co/blog/harness-adapters-at-scale)).
+[harness-hub](https://huggingface.co/harness-hub)'s LoRAs, each RL-trained inside one agent
+harness ([blog](https://huggingface.co/blog/harness-adapters-at-scale)): pi, OpenCode and
+Hermes for Qwen3.8 27B, pi, Hermes and Codex for Inkling 2 Mini (see the end of this section).
 The default lane's engine serves all three beside the bare model, so pi, OpenCode, Hermes
 and bare-model users run at the same time: their requests share every batch, and nobody
 waits for a model switch.
@@ -85,6 +89,11 @@ waits for a model switch.
   the 0.26 lane: prefill 10 to 22% faster, 8 streams 8% faster, one stream 5% slower.
 - Renovate proposes new adapter revisions. Download and re-check them before deploying (the
   pull request lists the steps).
+- Inkling 2 Mini: `inkling-2-mini-pi`, `-hermes` and `-codex`, served by `inkling-2-mini` (each
+  repo's `vllm/` copy, which uses vLLM's module names). Measured on 2026-12-05 at 8 concurrent
+  requests with 32768 tokens: quality 121/121 (pi), 119/121 (Codex), 115/121 (Hermes: weaker on
+  coding and long-context recall), against 120/121 for the bare model. Loading them costs the
+  bare model about 5% on one stream and 3 to 5% on prefill; 8 streams are unchanged.
 
 ### Qwen4 models
 

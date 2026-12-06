@@ -10,16 +10,6 @@ const __dirname = path.dirname(__filename);
 process.env.MODELS_CONFIG_PATH = path.resolve(__dirname, "../models.json");
 process.env.VERBOSE = "0";
 
-// A stand-in waker that records what the validator tells it.
-const wakerCalls = [];
-{
-  const http = await import("node:http");
-  const fakeWaker = http.createServer((req, res) => { wakerCalls.push(`${req.method} ${req.url}`); res.end("{}"); });
-  await new Promise((resolve) => fakeWaker.listen(0, "127.0.0.1", resolve));
-  fakeWaker.unref();
-  process.env.WAKER_URL = `http://127.0.0.1:${fakeWaker.address().port}`;
-}
-
 const { processBody, proxyRequest, unsupportedSamplingParam, MODEL_CONFIG } = await import("./index.js");
 
 // A lane shape the stack supports but no current model uses.
@@ -412,7 +402,6 @@ test("a known non-vLLM backend is accepted", () => {
   assert.equal(normalizeOne({ backend: "sglang" }).backend, "sglang");
   assert.equal(normalizeOne({ backend: "llamacpp" }).backend, "llamacpp");
   assert.equal(normalizeOne({ backend: "maya" }).backend, "maya");
-  assert.equal(normalizeOne({ backend: "ds4" }).backend, "ds4");
 });
 
 test("an unknown backend is rejected rather than silently inheriting vLLM semantics", () => {
@@ -420,35 +409,6 @@ test("an unknown backend is rejected rather than silently inheriting vLLM semant
     () => normalizeOne({ backend: "tensorrt-llm" }),
     /invalid backend 'tensorrt-llm'/
   );
-});
-
-test("a container name must be a valid URL host", () => {
-  assert.throws(() => normalizeOne({ container: "vllm-artemis-31b-v1.1" }), /not a valid URL host/);
-  assert.equal(normalizeOne({ container: "vllm-apertus-v1.5-70b" }).upstream, "http://vllm-apertus-v1.5-70b:8000");
-});
-
-test("an auto-only lane keeps the client's tools and tool_choice", () => {
-  assert.equal(normalizeOne({ toolSupport: "auto-only" }).toolSupport, "auto-only");
-  const tools = [{ type: "function", function: { name: "f", parameters: { type: "object", properties: {} } } }];
-  for (const choice of [undefined, "auto", "required"]) {
-    const result = runProcess(
-      { model: "test-lane", messages: [{ role: "user", content: "Hi" }], tools, tool_choice: choice, max_tokens: 64 },
-      syntheticLane({ toolSupport: "auto-only", thinkingDefault: "off", reasoningEffort: "binary" })
-    );
-    assert.deepEqual(result.tools, tools);
-    assert.equal(result.tool_choice, choice);
-  }
-});
-
-test("coRunShare is a share between 0 and 1, on normal lanes only", () => {
-  assert.equal(normalizeOne().coRunShare, null);
-  assert.equal(normalizeOne({ coRunShare: 0.3 }).coRunShare, 0.3);
-  for (const bad of [0, 1, -0.1, "0.3", true]) {
-    assert.throws(() => normalizeOne({ coRunShare: bad }), /invalid coRunShare/);
-  }
-  for (const lifecycle of ["exclusive", "utility"]) {
-    assert.throws(() => normalizeOne({ coRunShare: 0.3, lifecycle }), /sets coRunShare but its lifecycle/);
-  }
 });
 
 // --- A lane's own request time limit ------------------------------------------------------
@@ -463,8 +423,7 @@ test("requestTimeoutSeconds defaults to 1200 and takes 60 to 3600", () => {
     assert.throws(() => normalizeOne({ requestTimeoutSeconds: bad }), /invalid requestTimeoutSeconds/);
   }
   assert.equal(MODEL_CONFIG["glm-5.3-flash-maya-s"].requestTimeoutSeconds, 3600);
-  assert.equal(MODEL_CONFIG["qwen3.8-27b-nvfp4-dflash2"].requestTimeoutSeconds, 3600);
-  assert.equal(MODEL_CONFIG["gpt-oss-20b"].requestTimeoutSeconds, 1200);
+  assert.equal(MODEL_CONFIG["qwen3.8-27b-nvfp4-dflash2"].requestTimeoutSeconds, 1200);
 });
 
 // A stand-in for the validator in front of a model that goes silent.
@@ -616,23 +575,6 @@ test("the Maya GLM lanes get reasoning_effort as the client sent it", () => {
   }
 });
 
-// ERNIE on ds4 reads the effort words itself; ds4-lane adds the lane's default (high) when a
-// request names none and maps the template's enable_thinking onto the engine's switch.
-test("the ERNIE ds4 lane gets reasoning_effort as the client sent it", () => {
-  const model = "ernie-5.5-flash-ds4";
-  const lane = MODEL_CONFIG[model];
-  assert.equal(lane.backend, "ds4");
-  assert.equal(lane.reasoningEffort, "passthrough");
-  assert.equal(lane.multimodal, false);
-  const run = (payload) => runProcess({ model, messages: [{ role: "user", content: "hi" }], ...payload }, lane);
-  for (const sent of ["none", "low", "medium", "high", "xhigh", "max"]) {
-    assert.equal(run({ reasoning_effort: sent }).reasoning_effort, sent, `reasoning_effort ${sent}`);
-  }
-  assert.equal(run({}).reasoning_effort, undefined);
-  assert.deepEqual(run({ chat_template_kwargs: { enable_thinking: false } }).chat_template_kwargs, { enable_thinking: false });
-  assert.equal(lane.requestTimeoutSeconds, 3600);
-});
-
 test("Gemma lanes map reasoning_effort onto the template's thinking switch", () => {
   for (const model of ["gemma4-26b-a4b", "gemma4-31b"]) {
     const lane = MODEL_CONFIG[model];
@@ -658,100 +600,4 @@ test("Gemma lanes map reasoning_effort onto the template's thinking switch", () 
       assert.equal(run({ chat_template_kwargs: { enable_thinking: flag }, reasoning_effort: flag ? "none" : "high" }).chat_template_kwargs.enable_thinking, flag);
     }
   }
-});
-
-test("a proxied request is reported open to the waker, then closed, in that order", async () => {
-  wakerCalls.length = 0;
-  const lane = syntheticLane({ lifecycle: "utility" });
-  const quick = await throughProxy(lane, (req, res) => { res.writeHead(200, { "content-type": "application/json" }); res.end("{}"); });
-  assert.equal(quick.status, 200);
-  // The tests before share the host; a report of theirs may land first. This one's are the last two.
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  assert.deepEqual(wakerCalls.filter((c) => c.includes("/inflight/")).slice(-2),
-    ["POST /inflight/127.0.0.1?delta=1", "POST /inflight/127.0.0.1?delta=-1"]);
-});
-
-// --- Qwen4's effort levels ---------------------------------------------------------------
-//
-// Its chat template takes xhigh, high, low and off and raises on any other effort.
-
-const qwen4Lane = syntheticLane({ reasoningEffort: "graded-qwen4" });
-const qwen4 = (extra) => runProcess({ model: "test-lane", messages: [{ role: "user", content: "Is 91 prime?" }], ...extra }, qwen4Lane);
-
-test("graded-qwen4 maps the common efforts onto Qwen4's levels", () => {
-  for (const [sent, got] of [["minimal", "low"], ["low", "low"], ["medium", "high"], ["high", "high"],
-    ["auto", "high"], ["xhigh", "xhigh"], ["max", "xhigh"], ["HIGH", "high"]]) {
-    const result = qwen4({ reasoning_effort: sent });
-    assert.equal(result.reasoning_effort, got, sent);
-    assert.equal(result.chat_template_kwargs?.enable_thinking, undefined, sent);
-  }
-});
-
-test("graded-qwen4 turns thinking off for none and off, without an effort the template refuses", () => {
-  for (const sent of ["none", "off"]) {
-    const result = qwen4({ reasoning_effort: sent });
-    assert.equal(result.reasoning_effort, undefined, sent);
-    assert.equal(result.chat_template_kwargs.enable_thinking, false, sent);
-  }
-});
-
-test("graded-qwen4 leaves a request without an effort to the model's own default", () => {
-  const result = qwen4({});
-  assert.equal(result.reasoning_effort, undefined);
-  assert.equal(result.chat_template_kwargs, undefined);
-});
-
-test("graded-qwen4 keeps an explicit thinking flag over reasoning_effort", () => {
-  const result = qwen4({ reasoning_effort: "xhigh", chat_template_kwargs: { enable_thinking: false } });
-  assert.equal(result.reasoning_effort, undefined);
-  assert.equal(result.chat_template_kwargs.enable_thinking, false);
-});
-
-test("graded-qwen4 is a valid mode and may carry a lane default", () => {
-  assert.equal(normalizeOne({ reasoningEffort: "graded-qwen4" }).reasoningEffort, "graded-qwen4");
-  assert.equal(normalizeOne({ reasoningEffort: "graded-qwen4", reasoningEffortDefault: "high" }).reasoningEffortDefault, "high");
-  assert.throws(() => normalizeOne({ reasoningEffort: "passthrough", reasoningEffortDefault: "high" }), /not graded/);
-});
-
-// --- LoRA adapters on a base lane ------------------------------------------------------------
-
-const lane = (extra = {}) => ({ container: "vllm-base", maxModelLen: 32768, ...extra });
-const adapters = (raw) => normalizeModelsConfig(raw, "<test>");
-
-test("an adapter id runs on its base lane under its LoRA name", () => {
-  const config = adapters({ base: lane(), "base-pi": lane({ adapterOf: "base", lora: "pi" }) });
-  assert.equal(config.byModel["base-pi"].container, "vllm-base");
-  assert.equal(config.byModel["base-pi"].lora, "pi");
-  assert.equal(config.byContainer["vllm-base"], "base", "the container still names its base");
-  assert.equal(config.byModel.base.lora, null);
-});
-
-test("adapter entries are checked against their base", () => {
-  assert.throws(() => adapters({ "base-pi": lane({ adapterOf: "base", lora: "pi" }) }), /not in the file/);
-  assert.throws(() => adapters({ base: lane(), x: lane({ adapterOf: "base" }) }), /both adapterOf and lora/);
-  assert.throws(() => adapters({ base: lane(), x: lane({ container: "vllm-other", adapterOf: "base", lora: "pi" }) }), /base's container/);
-  assert.throws(() => adapters({ base: lane(), a: lane({ adapterOf: "base", lora: "pi" }), b: lane({ adapterOf: "a", lora: "q" }) }), /adapter itself/);
-  assert.throws(() => adapters({ base: lane(), a: lane({ adapterOf: "base", lora: "pi" }), b: lane({ adapterOf: "base", lora: "pi" }) }), /named by two/);
-  assert.throws(() => adapters({ base: lane(), a: lane({ adapterOf: "base", lora: "p i" }) }), /invalid lora/);
-  assert.throws(() => adapters({ base: lane(), other: lane() }), /assigned to both/, "two lanes still cannot share a container");
-});
-
-test("a request for an adapter id goes to the lane as the adapter's name", () => {
-  const out = runProcess({ model: "test-lane-pi", messages: [{ role: "user", content: "hi" }] }, syntheticLane({ lora: "pi" }));
-  assert.equal(out.model, "pi");
-  const bare = runProcess({ model: "test-lane", messages: [{ role: "user", content: "hi" }] }, syntheticLane({ lora: null }));
-  assert.equal(bare.model, "test-lane");
-});
-
-// --- Models that always think ---------------------------------------------------------------
-
-test("thinkingDefault always is accepted and passes requests as template does", () => {
-  assert.equal(normalizeOne({ thinkingDefault: "always" }).thinkingDefault, "always");
-  assert.throws(() => normalizeOne({ thinkingDefault: "sometimes" }), /thinkingDefault/);
-  const request = { model: "test-lane", messages: [{ role: "user", content: "hi" }], reasoning_effort: "none" };
-  assert.deepEqual(
-    runProcess(structuredClone(request), syntheticLane({ thinkingDefault: "always" })),
-    runProcess(structuredClone(request), syntheticLane({ thinkingDefault: "template" }))
-  );
-  assert.equal(MODEL_CONFIG["inkling-2-mini"].thinkingDefault, "always");
 });

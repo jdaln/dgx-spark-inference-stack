@@ -1,14 +1,11 @@
 # `vllm-node-dflash2`
 
-Image for `qwen3.8-27b-nvfp4-dflash2`, `ornith-1.5-122b-nvfp4`, `huihui-qwen3.8-27b-abliterated`,
-`huihui-qwen3.8-27b-abliterated-nvfp4`, the two `-twin` lanes and the `lfm2.5-1.2b` utility
-helper.
+Image for `qwen3.8-27b-nvfp4-dflash2`, `huihui-qwen3.8-27b-abliterated`,
+`huihui-qwen3.8-27b-abliterated-nvfp4` and the `lfm2.5-1.2b` utility helper.
 
-The upstream helper [eugr/spark-vllm-docker](https://github.com/eugr/spark-vllm-docker) builds
-it, so there is no Dockerfile here. With `--use-wheels` it compiles nothing: it installs the
-vLLM and FlashInfer wheels of upstream's rolling `prebuilt-*-current` releases. The pinned helper
-commit does not pin those wheels, so `build-metadata.yaml` records the ones this image was
-built from. This directory also holds a local patch.
+The upstream helper [eugr/spark-vllm-docker](https://github.com/eugr/spark-vllm-docker) builds it
+and compiles vLLM from source, so there is no Dockerfile here. This directory holds the
+pinned upstream commit (`build-metadata.yaml`) and a local patch.
 
 ## Build
 

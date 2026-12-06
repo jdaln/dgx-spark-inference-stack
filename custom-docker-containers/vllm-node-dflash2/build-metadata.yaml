@@ -5,9 +5,8 @@ gpu_arch: 12.1a   # GB10 / sm_121
 vllm_version: 0.26.1rc1.dev1231+g7a9993878
 vllm_commit: 7a9993878
 
-# Built by the upstream helper from its prebuilt wheels (--use-wheels compiles nothing). The
-# helper takes them from rolling release tags, so the pinned commit alone does not reproduce
-# this image: a rebuild needs these wheels, kept in the helper's .wheel-cache by that build.
+# Built by the upstream helper, which compiles vLLM from source. The pinned commit and the
+# local delta below make the build reproducible.
 upstream_repo: https://github.com/eugr/spark-vllm-docker
 upstream_commit: e9cf3596c4d8ecd677056b1d14eb5dda16c1f86e
 build_command: bash build-and-copy.sh -t vllm-node-dflash2 --use-wheels
@@ -15,9 +14,3 @@ build_command: bash build-and-copy.sh -t vllm-node-dflash2 --use-wheels
 local_delta:
   - vendor-tiktoken.patch   # replace a mid-build wget with a COPY
   - fetch-tiktoken.sh       # populate the COPY source, checksum-verified
-
-wheels:   # sha256, from tmp/spark-vllm-docker/.wheel-cache
-  vllm-0.26.1rc1.dev1231+g7a9993878.d20260826-cp312-cp312-linux_aarch64.whl: 5e40687086295537ae5589da520b50772955b87ab0940d4260cc6d03e06a6cff
-  flashinfer_python-0.6.18-py3-none-any.whl: 943232220ff00e57d1e322e394d43c4c488bbca622e3984c8593edca20d541dc
-  flashinfer_cubin-0.6.18-py3-none-any.whl: 286018ec86e603f7e5408adc886e31dece907ca9e392e13f11ab70ed2ae72750
-  flashinfer_jit_cache-0.6.18-cp39-abi3-manylinux_2_28_aarch64.whl: 7b7d27f2fa7788ccb8aad35b0e9d0f6f570dfd384772337f1bcc3aa67868b3b3

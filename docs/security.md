@@ -12,7 +12,7 @@ Every model lane runs with:
 | `no-new-privileges:true` | setuid binaries cannot gain privileges. |
 | `networks: [vllm_internal]` | No egress. The network is `internal: true`; its other members are the gateway, validator and waker. |
 | `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, `HF_HUB_CACHE=/models` | Nothing downloads at runtime. Weights come from `./models`, fetched with `bash tools/download-weights.sh <model-id>`. |
-| `../models:/models:ro` | A lane cannot change any weights. Lanes run as uid 65532 ([Users inside the containers](#users-inside-the-containers)), which cannot write to it, and without capabilities they cannot remount it. |
+| `../models:/models:ro` | A lane cannot change any weights. Lanes run as root, so only the read-only mount stops them, and without capabilities they cannot remount it. |
 | `../cache/<lane>/...` | Each vLLM lane has its own Hugging Face home and kernel, extension and compile caches. These hold code the lane runs, so one lane cannot plant code in another's. |
 
 The settings come from the `x-model-common` and `x-env-common` anchors at the top of each
@@ -24,24 +24,16 @@ a writable cache mount. Keep relaxations in an uncommitted override file
 The two GLM lanes run Project Maya instead of vLLM. Information about Maya is available at
  [custom-docker-containers/vllm-node-maya/README.md](../custom-docker-containers/vllm-node-maya/README.md).
 
-The ERNIE and MiMo lanes run ds4-dfm-rs, changed in one constant (MiMo's image size cap). The
-engine has no authentication and serves more routes than the lanes offer, so it listens on loopback inside the container, started with
-an allowlisted environment, and the `ds4-lane` wrapper is the only server the network reaches.
-The wrapper reads the header of every image and audio clip before the engine decodes it,
-and after each request clears the engine's live context, which would otherwise answer an exact
-repeat of the previous prompt at once and so tell a client what the one before it sent.
-Details: [custom-docker-containers/vllm-node-ds4/README.md](../custom-docker-containers/vllm-node-ds4/README.md).
-
-Lanes run as uid 65532 and write only to RAM and their cache folders under `./cache/<lane>/`,
-which belong to that uid: `tools/download-weights.sh` creates them before the container
-exists (Docker would create them as root). `./models` is only read; downloads leave every file
-readable to that uid.
+Without capabilities, root in a lane cannot write to a host directory it does not own.
+`./models` is only read, so it can belong to you. Docker creates the caches under
+`./cache/<lane>/` as root. A cache directory owned by your user makes the lane fail with
+`Permission denied`; fix it with `sudo chown -R root:root cache/<lane>`.
 
 ### Lane caches
 
 The caches under `./cache/<lane>/` hold compiled kernels and tuning tables, never request
 data. They survive container recreates, so a recreated lane starts as fast as a restarted one.
-The Maya, ERNIE and MiMo lanes keep none: they compile nothing at start.
+The Maya lane keeps none: it compiles nothing at start.
 An entry that was corrupted or planted would keep running inside its lane, so the waker clears
 a lane's caches just before a start once they are older than `CACHE_MAX_AGE_DAYS` (default 14
 days; `0` turns this off). To clear them now, for example after a suspected compromise:
@@ -130,39 +122,6 @@ docker compose -f docker-compose.yml -f tmp/lane-override.yml --profile models \
 # Restore the committed shape
 docker compose --profile models up --no-start --force-recreate vllm-gemma4-26b-a4b
 ```
-
-## Admin API
-
-Frees the GPU early, for someone who needs it: stops lanes and holds them off for a while.
-Off unless `ADMIN_API_KEY` is set (32 characters or more; use a random one, not the clients'
-key); off, its routes answer 404. It goes through the gateway, so whoever reaches the gateway,
-tunnel users included, reaches it: the key is the barrier. The waker checks it in constant
-time, and after 10 wrong keys in 10 minutes refuses every admin call for 15 minutes, the right
-key too. The gateway allows 10 admin requests a minute beyond a burst of 5, forwards these
-three routes and no other waker route, and sends no CORS headers. No route or key is logged.
-
-```bash
-K="Authorization: Bearer $ADMIN_API_KEY"
-curl -s -H "$K" http://localhost:8009/admin/status        # running lanes, open requests, holds
-curl -s -H "$K" -H 'Content-Type: application/json' http://localhost:8009/admin/stop \
-  -d '{"model": "qwen3.8-27b-nvfp4-dflash2"}'             # or {"all": true}
-curl -s -H "$K" -H 'Content-Type: application/json' http://localhost:8009/admin/release \
-  -d '{"all": true}'                                      # or {"model": "..."}
-```
-
-A stop:
-
-1. holds the model at once: a new request to it is a 503 `model_held` with `Retry-After`;
-2. lets the requests already open finish, for `drain_seconds` (120 unless set, 900 at most);
-   past that, they are cut;
-3. stops the lane, and answers with what it stopped and how many requests it cut;
-4. keeps the hold for `hold_seconds` from there (300 unless set, 60 to 3600), then the model
-   starts again on its next request.
-
-`{"all": true}` stops and holds every model but the utility lane, which keeps running. A hold
-covers the models it names: another model may still start, and take the GPU. To keep longer,
-stop again. `bash tools/test-admin.sh [<model-id>]` checks all of this on a running stack
-(it stops and restarts that lane).
 
 ## Remote access
 
@@ -291,47 +250,3 @@ ssh -i ~/.ssh/pfwd_key -N -T \
 ```
 
 The API is then at `http://localhost:8009/v1`.
-
-## Users inside the containers
-
-| Container | Runs as | Why |
-|---|---|---|
-| gateway | uid 65533 | No account on the host (nginx's own uid, 101, is a system account on many). Starts as that uid: no capability to switch to it. |
-| request validator | uid 65531 | No account on the host (the image's `node` is uid 1000, usually a person's account). |
-| every model lane (vLLM, Maya, ds4) | uid 65532 | No account on the host. vLLM lanes: `HOME` (`/root`) is RAM owned by that uid, with the cache folders mounted inside. Maya and ds4 lanes: read-only root filesystem, writes go to RAM. |
-| waker | root, with `DAC_OVERRIDE` only | It holds the Docker socket, which controls the host whatever the uid: another uid would change nothing. `DAC_OVERRIDE` lets it clear the lanes' cache files, which uid 65532 owns. |
-
-Without user-namespace remapping, uids in a container are the same uids on the host. So every
-container but the waker uses a uid with no host account: a process that escaped one would own
-nothing there but, for a lane, its cache folders. The waker is root on the host; remapping
-would not change that, as it must keep the host's Docker socket.
-
-### User-namespace remapping
-
-The Docker daemon can map every container's uids to an unprivileged range on the host
-(`userns-remap`), so root in a container is an ordinary user outside it. It is a daemon-wide
-setting: ComfyUI and any other container on the host change with it. Here it adds little: no
-container but the waker runs as a uid the host knows, and the waker would be exempt
-(`userns_mode: host`) to keep the Docker socket.
-
-```bash
-# /etc/docker/daemon.json (merge with what is there), then: sudo systemctl restart docker
-{ "userns-remap": "default" }
-```
-
-What to expect, and to check:
-
-- Docker keeps remapped state under a separate folder (`/var/lib/docker/<uid>.<gid>/`): images,
-  build cache and containers seem gone. Rebuild the images (`docs/runtime-baseline.md`) and
-  create the containers again (README, step 5). Removing the setting brings the old ones back.
-- Lanes' uid 65532 becomes the start of the range in `/etc/subuid` plus 65532 (e.g. 165532).
-  Give it the cache folders: `sudo chown -R 165532:165532 cache/vllm-*`. `./models` only needs
-  to be readable.
-- The waker needs the host's Docker socket, which remapped root cannot open: run it with
-  `userns_mode: host` in `docker-compose.yml`. It controls the host either way.
-- The NVIDIA container runtime has to work with remapped containers; check a lane's start and
-  `tools/test-lane.sh` before relying on it.
-- Then the checks a lane bring-up runs: `tools/validate-stack.sh`, a start and `test-lane.sh`
-  per image, `tools/test-ds4-lane.sh` and `tools/test-maya-lane.sh`.
-
-Untested on this stack.

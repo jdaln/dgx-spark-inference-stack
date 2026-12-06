@@ -62,9 +62,9 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-기본 모델 `qwen3.8-27b-nvfp4-dflash2`에는 `vllm-node-next`가, 유틸리티 모델에는 `vllm-node-dflash2`가, Gemma
+기본 모델 `qwen3.8-27b-nvfp4-dflash2`와 유틸리티 모델에는 `vllm-node-dflash2`가, Gemma
 모델과 `qwen3.8-flash-next-nvfp4`에는 `vllm-node-b12x`가, `glm-5.3-flash-maya-s`에는
-`vllm-node-maya`가, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4`, `mimo-v2.6-flash-uncensored-ds4`에는 `vllm-node-ds4`가, Qwen4 모델에는 `vllm-node-qwen4`가 필요합니다. 이 빌드들은 모두
+`vllm-node-maya`가 필요합니다. 이 빌드들은 모두
 [docs/runtime-baseline.md](docs/runtime-baseline.md)에 있습니다.
 
 ### 4. 가중치 내려받기
@@ -115,27 +115,22 @@ bash tools/test-lane.sh gpt-oss-20b
 
 ## 모델
 
-| 모델 | 역할 | 품질 | 컨텍스트 | 이미지 |
-|---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | 기본, 사고 켜짐, 이미지와 동영상, 약 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
-| `qwen3.8-flash-next-nvfp4` | 가장 어려운 질문, 약 49 tok/s, GPU를 단독 사용 | 1.00 | 262144 | `vllm-node-b12x` |
-| `ernie-5.5-flash-ds4` | 280B, 텍스트, 약 17 tok/s, 한 번에 요청 하나 | 0.99 | 262144 | `vllm-node-ds4` |
-| `gemma4-26b-a4b` | 다국어 채팅, 이미지와 동영상, 약 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
-| `inkling-2-mini` | 사고 항상 켜짐, 이미지, 약 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | 부하 시 가장 빠름(8 스트림에서 191 tok/s), 이미지와 동영상, 약 43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
-| `mimo-v2.6-flash-ds4` | 이미지와 오디오, 23-33 tok/s, 한 번에 요청 하나 | 0.94 | 262144 | `vllm-node-ds4` |
-| `lfm2.5-1.2b` | 유틸리티, 상주 |  | 32768 | `vllm-node-dflash2` |
+| 모델 | 역할 | 컨텍스트 | 이미지 |
+|---|---|---:|---|
+| `qwen3.8-27b-nvfp4-dflash2` | 기본, 사고 켜짐 | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-flash-next-nvfp4` | 가장 어려운 질문, GPU를 혼자 사용 | 262144 | `vllm-node-b12x` |
+| `gemma4-26b-a4b` | 다국어 대화, 이미지 | 262144 | `vllm-node-b12x` |
+| `gpt-oss-20b` | 빠름, 작음 | 131072 | `vllm-node-mxfp4` |
+| `lfm2.5-1.2b` | 유틸리티, 상주 | 32768 | `vllm-node-dflash2` |
 
-품질: 동시 요청 8개에서 벤치마크 품질 세트를 통과한 비율.
-
-[docs/models.md](docs/models.md)에 37개 모델 전체와 한계가 있습니다.
+[docs/models.md](docs/models.md)에 13개 모델 전체와 한계가 있습니다.
 
 ## 문서
 
 - [아키텍처](docs/architecture.md): 구성 요소, 요청 흐름, 엔드포인트, 수명 주기.
 - [설정](docs/configuration.md): 환경 변수와 `models.json` 필드.
 - [모델](docs/models.md): 카탈로그와 모델별 제약.
-- [런타임 기준](docs/runtime-baseline.md): 여섯 이미지와 빌드 방법.
+- [런타임 기준](docs/runtime-baseline.md): 네 이미지와 빌드 방법.
 - [연동](docs/integrations.md): Cline, OpenCode, pi.
 - [보안](docs/security.md): 컨테이너 강화, seccomp, SSH 원격 접근.
 - [문제 해결](docs/troubleshooting.md): 흔한 장애와 대처.
@@ -160,12 +155,7 @@ Renovate가 Docker 베이스 이미지 다이제스트와 GitHub Actions 핀을 
 - **[local-inference-lab](https://github.com/local-inference-lab)**: B12X 이미지의 빌드 원본인, GB10 커널을 포함한 vLLM 및
   FlashInfer 포크와 `qwen3.8-flash-next-nvfp4` 체크포인트.
 - **[z-lab](https://huggingface.co/z-lab)**: Qwen3.8 27B와 Gemma 4 모델에 쓰는 DFlash 드래프트 모델.
-- **[harness-hub](https://huggingface.co/harness-hub)**: Qwen3.8 27B용 pi, OpenCode, Hermes 하네스 어댑터; Inkling 2 Mini: pi, Hermes, Codex([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
-- **[local-inference-lab](https://github.com/local-inference-lab)**와 **eugr**: Qwen4 NVFP4 체크포인트와 그것을 고른 레시피.
-- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: Qwen4 모델의 구성과 이미지의 바탕이 된 DGX Spark에서의 Qwen4 연구.
-- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: 검열 해제 Qwen4 체크포인트(DealignAI Community Model License v0.3: 내부 사용만 허용).
 - **[Project Maya](https://github.com/mw00/project-maya)**: GLM-5.3-Flash를 Spark 한 대에서 실행하는 엔진과 Maya-S 가중치.
-- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): 벡터 양자화한 ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash를 Spark 한 대에서 실행하는 엔진과 그 가중치.
 
 ## 라이선스
 

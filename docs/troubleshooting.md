@@ -9,21 +9,20 @@ Scripts: [tools/README.md](../tools/README.md).
 # What the waker sees: running models, idle and uptime counters
 curl -s http://localhost:8009/debug/state | jq
 
-# Memory use per model: sessions, min/mean/max MB, last use (needs WAKER_STATS_FILE)
+# Memory use per model: sessions, min/mean/max MB, last use
 curl -s http://localhost:8009/debug/gpu-stats | jq
 curl -s http://localhost:8009/debug/gpu-stats/vllm-oss120b | jq
 
 docker compose ps
+docker logs -f vllm-oss20b
 ```
 
-No logs by default: Docker keeps no container output, nginx has no access log, and vLLM
-request, access and stats logging is off. To read logs while testing, recreate the
-containers with a log driver, then recreate them without it:
+Logs rotate at 10 MB, 3 files. vLLM request and stats logging is off. nginx does not log
+request bodies.
 
 ```bash
-DOCKER_LOG_DRIVER=local VLLM_LOGGING=1 WAKER_VERBOSE=1 docker compose up -d --force-recreate
-docker logs -f vllm-gateway
-docker compose up -d --force-recreate                  # back to no logs
+DOCKER_LOG_DRIVER=none docker compose up -d          # no logs
+VLLM_LOGGING=1 WAKER_VERBOSE=1 docker compose up -d  # verbose
 ```
 
 ## HTTP 429: another model holds the GPU
@@ -61,8 +60,8 @@ Check `nvidia-smi`, free disk and the container logs (`docker logs vllm-<name>`)
   `bash tools/download-weights.sh <model-id>`.
 - `Operation not permitted` (`EPERM`): seccomp blocks a syscall. See
   [security.md](security.md#a-lane-fails-with-operation-not-permitted).
-- `Permission denied` under `/root/.cache`: the lane's cache folders are not its uid's (65532).
-  `bash tools/download-weights.sh <model-id>` creates them for it, or takes them back.
+- `Permission denied` under `/root/.cache`: the lane's cache directory is owned by your
+  user. Run `sudo chown -R root:root cache/<lane>`.
 
 ## Cold start times out
 

@@ -5,7 +5,7 @@ contained for the two GLM lanes: `glm-5.3-flash-maya-s` and `glm-5.3-flash-maya-
 GLM-5.3-Flash (320B parameters) does not fit in this host's memory under vLLM; Maya serves a
 low-bit GGUF tier of it.
 
-Upstream code never runs on the host: the build, the pack builder and the
+Upstream is not trusted. Its code never runs on the host: the build, the pack builder and the
 server all run in containers, and the server has no network.
 
 ## Build

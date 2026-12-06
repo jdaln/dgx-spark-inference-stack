@@ -20,18 +20,13 @@ Model ids and context sizes: [models.md](models.md).
 
 ## OpenCode
 
-[`opencode.json`](../opencode.json) in the repo root defines a `dgx` provider with the validated
-models and their limits. The main model is `dgx/qwen3.8-27b-nvfp4-dflash2-opencode`, the
-default model with the OpenCode harness adapter; the small model is `dgx/lfm2.5-1.2b`.
-Models without validation evidence are left out.
+[`opencode.json`](../opencode.json) in the repo root defines a `dgx` provider with 8
+models and their limits. The main model is `dgx/qwen3.8-27b-nvfp4-dflash2`, the small
+model `dgx/lfm2.5-1.2b`. Models without validation evidence are left out.
 
 If your endpoint or key differ, edit `provider.dgx.options.baseURL` and
 `provider.dgx.options.apiKey`. To switch models, set `model` and `small_model` to
 `dgx/<model-id>`.
-
-The adapter was trained inside OpenCode's agent loop: see
-[Harness adapters](models.md#harness-adapters). For the bare model, set `model` to
-`dgx/qwen3.8-27b-nvfp4-dflash2`.
 
 On Linux, OpenCode's image input from clipboard and file paths is unreliable.
 
@@ -48,33 +43,12 @@ If you already have a registry, merge the `dgx` block instead. The file lists th
 models and limits as `opencode.json`, with `input: ["text", "image"]` on multimodal models.
 Replace the shipped `apiKey` with `"$VLLM_API_KEY"` to read it from the environment.
 
-`qwen3.8-27b-nvfp4-dflash2-pi` is the default model with the pi harness adapter, and
-`qwen3.8-27b-nvfp4-dflash2-think-pi` the one trained with thinking on; `-super` is one adapter
-for pi, OpenCode and Hermes. See [Harness adapters](models.md#harness-adapters).
-
-## Hermes Agent
-
-Point Hermes Agent at the gateway as an OpenAI-compatible endpoint: base URL
-`http://<host>:8009/v1`, the stack's API key, and model `qwen3.8-27b-nvfp4-dflash2-hermes`,
-the default model with the Hermes harness adapter (context 262144, output up to 32768), or
-`inkling-2-mini-hermes`, Inkling 2 Mini with its Hermes adapter. See
-[Harness adapters](models.md#harness-adapters).
-
-## Codex CLI
-
-Point Codex at the gateway as a custom OpenAI-compatible provider: base URL
-`http://<host>:8009/v1`, the stack's API key, and model `inkling-2-mini-codex`, Inkling 2 Mini
-with the Codex harness adapter (context 262144, output up to 32768). See
-[Harness adapters](models.md#harness-adapters).
-
 ## Client notes
 
 - Roster context limits are the measured client ceilings, at most the served context.
   Output is capped at 8192 tokens, less on small models. `ornith-1.5-122b-nvfp4` gets 32768:
-  its thinking has no shorter effort level. The Qwen3.8 27B models (with their adapters, the
-  abliterated ones and the twins), the Qwen4 models and `lfm3-1.7b` get 32768: on hard problems
-  they think past 12k tokens (measured 2026-12-05). The GLM lanes get 40960: at `max` they
-  think up to 32768 tokens.
+  its thinking has no shorter effort level. The GLM lanes get 40960: at `max` they think up
+  to 32768 tokens.
 - `reasoning: true` in a roster marks models where `reasoning_effort` controls thinking: the
   validator maps it onto the model's switch, or the engine reads it.
 - The Qwen3.8 models default to `medium` effort. Send `reasoning_effort: "xhigh"` (or

@@ -23,7 +23,7 @@ else
   MODEL_IDS=("$@")
 fi
 
-# The waker mounts ./cache and may remove the lanes' cache files (uid 65532), with DAC_OVERRIDE.
+# The waker mounts ./cache and runs as the user that owns the cache files.
 if [[ "$(docker inspect -f '{{.State.Running}}' vllm-waker 2>/dev/null)" != true ]]; then
   echo "vllm-waker is not running; start the stack first" >&2
   exit 1

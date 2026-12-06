@@ -29,8 +29,5 @@ jobs:
       - name: Check the bench quality graders
         run: node tools/bench-lane.mjs --self-test
 
-      - name: Check the swarm benchmark's agent loop
-        run: node tools/bench-swarm.mjs --self-test
-
       - name: Check the weight helpers
         run: bash tools/lib/common.test.sh

@@ -63,9 +63,9 @@ bộ. Image GPT-OSS chỉ cần một lệnh và mất khoảng 20 phút:
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-Mô hình mặc định `qwen3.8-27b-nvfp4-dflash2` cần `vllm-node-next`, mô hình tiện ích cần `vllm-node-dflash2`;
+Mô hình mặc định `qwen3.8-27b-nvfp4-dflash2` và mô hình tiện ích cần `vllm-node-dflash2`;
 các mô hình Gemma và `qwen3.8-flash-next-nvfp4` cần `vllm-node-b12x`;
-`glm-5.3-flash-maya-s` cần `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` và `mimo-v2.6-flash-uncensored-ds4` cần `vllm-node-ds4`; các mô hình Qwen4 cần `vllm-node-qwen4`. Cách build các image này nằm trong
+`glm-5.3-flash-maya-s` cần `vllm-node-maya`. Cách build các image này nằm trong
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Tải trọng số
@@ -116,27 +116,22 @@ bash tools/test-lane.sh gpt-oss-20b
 
 ## Mô hình
 
-| Mô hình | Vai trò | Chất lượng | Ngữ cảnh | Image |
-|---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | mặc định, bật suy luận, ảnh và video, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
-| `qwen3.8-flash-next-nvfp4` | câu hỏi khó nhất, ~49 tok/s, dùng GPU một mình | 1.00 | 262144 | `vllm-node-b12x` |
-| `ernie-5.5-flash-ds4` | 280B, văn bản, ~17 tok/s, mỗi lần một yêu cầu | 0.99 | 262144 | `vllm-node-ds4` |
-| `gemma4-26b-a4b` | trò chuyện đa ngôn ngữ, ảnh và video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
-| `inkling-2-mini` | luôn bật suy luận, ảnh, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | nhanh nhất khi tải cao (191 tok/s với 8 luồng), ảnh và video, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
-| `mimo-v2.6-flash-ds4` | ảnh và âm thanh, 23-33 tok/s, mỗi lần một yêu cầu | 0.94 | 262144 | `vllm-node-ds4` |
-| `lfm2.5-1.2b` | mô hình tiện ích, luôn được nạp |  | 32768 | `vllm-node-dflash2` |
+| Mô hình | Vai trò | Ngữ cảnh | Image |
+|---|---|---:|---|
+| `qwen3.8-27b-nvfp4-dflash2` | mặc định, bật suy luận | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-flash-next-nvfp4` | câu hỏi khó nhất, dùng GPU một mình | 262144 | `vllm-node-b12x` |
+| `gemma4-26b-a4b` | trò chuyện đa ngôn ngữ, hình ảnh | 262144 | `vllm-node-b12x` |
+| `gpt-oss-20b` | nhanh, nhỏ hơn | 131072 | `vllm-node-mxfp4` |
+| `lfm2.5-1.2b` | tiện ích, luôn được nạp | 32768 | `vllm-node-dflash2` |
 
-Chất lượng: tỉ lệ bộ chất lượng của benchmark vượt qua với 8 yêu cầu đồng thời.
-
-[docs/models.md](docs/models.md) liệt kê cả 37 mô hình và giới hạn của chúng.
+[docs/models.md](docs/models.md) liệt kê cả 13 mô hình và giới hạn của chúng.
 
 ## Tài liệu
 
 - [Kiến trúc](docs/architecture.md): thành phần, luồng yêu cầu, endpoint, vòng đời.
 - [Cấu hình](docs/configuration.md): biến môi trường và các trường của `models.json`.
 - [Mô hình](docs/models.md): danh mục và ràng buộc của từng mô hình.
-- [Nền tảng runtime](docs/runtime-baseline.md): sáu image và cách build chúng.
+- [Nền tảng runtime](docs/runtime-baseline.md): bốn image và cách build chúng.
 - [Tích hợp](docs/integrations.md): Cline, OpenCode và pi.
 - [Bảo mật](docs/security.md): gia cố container, seccomp, truy cập từ xa qua SSH.
 - [Xử lý sự cố](docs/troubleshooting.md): lỗi thường gặp và cách xử lý.
@@ -161,12 +156,7 @@ nhận bản cập nhật sớm hơn, hãy duyệt nó trong issue Renovate Depe
 - **[local-inference-lab](https://github.com/local-inference-lab)**: các fork của vLLM và FlashInfer có kernel cho GB10, nơi image
   B12X được build từ đó, cùng checkpoint `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: các mô hình nháp DFlash cho các mô hình Qwen3.8 27B và Gemma 4.
-- **[harness-hub](https://huggingface.co/harness-hub)**: các adapter harness pi, OpenCode và Hermes cho Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
-- **[local-inference-lab](https://github.com/local-inference-lab)** và **eugr**: checkpoint NVFP4 của Qwen4 và công thức đã chọn nó.
-- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: nghiên cứu Qwen4 trên DGX Spark làm nền cho cấu hình và image của các mô hình Qwen4.
-- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: checkpoint Qwen4 không kiểm duyệt (DealignAI Community Model License v0.3: chỉ dùng nội bộ).
 - **[Project Maya](https://github.com/mw00/project-maya)**: engine và bộ trọng số Maya-S chạy GLM-5.3-Flash trên một máy Spark.
-- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): engine chạy ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash lượng tử hóa vector trên một máy Spark, và bộ trọng số đó.
 
 ## Giấy phép
 

@@ -14,10 +14,7 @@ function flagValue(command, flag) {
   return i >= 0 && i + 1 < command.length ? command[i + 1] : "";
 }
 
-// --lora-modules name=/models/models--ORG--NAME/snapshots/REV: the adapters a lane serves.
-const LORA_MODULE = /^[A-Za-z0-9_.-]+=(\/models\/models--[^/]+\/snapshots\/.+)$/;
-
-// The served model, any draft model named in --speculative-config, and any LoRA adapter.
+// The served model and any draft model named in --speculative-config.
 export function weightTargets(command) {
   const s = command.indexOf("serve");
   const ref = s >= 0 && s + 1 < command.length && !command[s + 1].startsWith("-")
@@ -31,10 +28,6 @@ export function weightTargets(command) {
       const draft = JSON.parse(spec);
       if (typeof draft.model === "string" && draft.model) targets.push({ ref: draft.model, revision: draft.revision || "" });
     } catch { /* vLLM rejects a malformed config itself */ }
-  }
-  for (const arg of command) {
-    const lora = LORA_MODULE.exec(arg);
-    if (lora) targets.push({ ref: lora[1], revision: "" });
   }
   return targets;
 }
@@ -59,24 +52,11 @@ function ggufFolderComplete(dir) {
 // ship no config.json: one folder of GGUF files per variant.
 function snapshotComplete(dir) {
   try {
-    // A LoRA adapter (PEFT): its config and its weights.
-    if (!fs.existsSync(path.join(dir, "config.json")) && fs.existsSync(path.join(dir, "adapter_config.json"))) {
-      return fs.existsSync(path.join(dir, "adapter_model.safetensors"));
-    }
     if (!fs.existsSync(path.join(dir, "config.json"))) return ggufFolderComplete(dir);
     const index = path.join(dir, SHARD_INDEX);
     if (fs.existsSync(index)) {
       const shards = new Set(Object.values(JSON.parse(fs.readFileSync(index, "utf8")).weight_map || {}));
       return shards.size > 0 && [...shards].every((f) => fs.existsSync(path.join(dir, f)));
-    }
-    // A release with a SHA256SUMS file needs every weight file it lists (ds4 releases: GGUF
-    // parts that are not numbered splits).
-    const sums = path.join(dir, "SHA256SUMS");
-    if (fs.existsSync(sums)) {
-      const parts = fs.readFileSync(sums, "utf8").split("\n")
-        .map((line) => (line.trim().split(/\s+/)[1] || "").replace(/^\*/, ""))
-        .filter((f) => /\.(gguf|safetensors)$/.test(f));
-      return parts.length > 0 && parts.every((f) => fs.existsSync(path.join(dir, f)));
     }
     return fs.readdirSync(dir).some((f) => WEIGHT_FILE.test(f) && fs.existsSync(path.join(dir, f)));
   } catch {

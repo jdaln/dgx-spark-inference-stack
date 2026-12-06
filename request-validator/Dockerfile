@@ -1,5 +1,5 @@
 # Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
-FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+FROM node:20-alpine@sha256:d63c387675b0ec5d7ef0c15b03691ac9f82803a8b30c87de3ce8a16960831cbc
 
 WORKDIR /app
 

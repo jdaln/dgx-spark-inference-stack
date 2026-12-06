@@ -52,9 +52,7 @@ const MODEL_CONFIG = Object.fromEntries(
       normalizeTextContent: entry.normalizeTextContent,
       speculativeDecoding: entry.speculativeDecoding,
       reasoningNeedsSpecialTokens: entry.reasoningNeedsSpecialTokens,
-      requestTimeoutSeconds: entry.requestTimeoutSeconds,
-      // A LoRA adapter of another lane: the name its engine serves it under.
-      lora: entry.lora
+      requestTimeoutSeconds: entry.requestTimeoutSeconds
     }
   ])
 );
@@ -105,9 +103,8 @@ function unsupportedSamplingParam(body, targetConfig) {
 }
 
 // Engines measured to answer at full length when the client omits max_tokens. Add a backend
-// only after measuring it (maya: tools/test-maya-lane.sh --token-budget, ds4:
-// tools/test-ds4-lane.sh --token-budget).
-const BACKEND_OWNS_TOKEN_BUDGET = new Set(["vllm", "sglang", "maya", "ds4"]);
+// only after measuring it (maya: tools/test-maya-lane.sh --token-budget).
+const BACKEND_OWNS_TOKEN_BUDGET = new Set(["vllm", "sglang", "maya"]);
 
 const RECOGNIZED_REASONING_EFFORTS = new Set([
   "none",
@@ -176,28 +173,12 @@ const QWEN38_GRADED_REASONING = {
   ])
 };
 
-// Qwen4's template takes xhigh, high, low and off and raises on any other effort. It has no
-// medium: that goes up to high, the model's own default, as does auto.
-const QWEN4_GRADED_REASONING = {
-  off: new Set(["none", "off"]),
-  levels: new Map([
-    ["minimal", "low"],
-    ["low", "low"],
-    ["medium", "high"],
-    ["high", "high"],
-    ["auto", "high"],
-    ["xhigh", "xhigh"],
-    ["max", "xhigh"]
-  ])
-};
-
-const GRADED_REASONING = { graded: QWEN38_GRADED_REASONING, "graded-qwen4": QWEN4_GRADED_REASONING };
-
 function applyGradedReasoningEffort(targetConfig, data) {
-  const graded = GRADED_REASONING[targetConfig?.reasoningEffort];
-  if (!graded) {
+  if (targetConfig?.reasoningEffort !== "graded") {
     return;
   }
+
+  const graded = QWEN38_GRADED_REASONING;
 
   const chatTemplateKwargs =
     data.chat_template_kwargs && typeof data.chat_template_kwargs === "object" && !Array.isArray(data.chat_template_kwargs)
@@ -366,11 +347,6 @@ function forwardedResponseHeaders(headers) {
 function processBody(body, targetConfig, url) {
   try {
     const data = JSON.parse(body);
-
-    // An adapter's model id reaches its base lane under the name the engine gives the adapter.
-    if (targetConfig?.lora && data && typeof data === "object") {
-      data.model = targetConfig.lora;
-    }
 
     // Some chat templates accept only string content, while OpenCode sends
     // [{"type": "text", "text": "Hi"}]. Join the text parts; images are dropped on text-only lanes.
@@ -583,17 +559,6 @@ function touchWaker(container) {
     .catch((err) => log(`Waker touch failed for ${container}:`, err.message));
 }
 
-// The waker counts the requests open on each lane, so an admin stop can let them finish first.
-// Reports for one lane go in order: a quick request's end must not arrive before its start.
-const inflightReports = new Map();
-function reportInflight(container, delta) {
-  const send = () => fetch(`${WAKER_URL}/inflight/${encodeURIComponent(container)}?delta=${delta}`, { method: "POST" })
-    .then((r) => r.arrayBuffer())
-    .catch((err) => log(`Waker in-flight report failed for ${container}:`, err.message));
-  const next = (inflightReports.get(container) || Promise.resolve()).then(send);
-  inflightReports.set(container, next);
-}
-
 const MAX_UPSTREAM_ERROR_BYTES = 1024 * 1024;
 
 function upstreamErrorType(status) {
@@ -698,10 +663,8 @@ function proxyRequest(req, res, body, target) {
   const keepAlive = target.lifecycle === "utility"
     ? null
     : setInterval(() => touchWaker(target.host), TOUCH_INTERVAL_MS);
-  reportInflight(target.host, 1);
   // Stop upstream generation when the client disconnects mid-response.
   res.on("close", () => {
-    reportInflight(target.host, -1);
     if (!res.writableEnded) proxyReq.destroy();
     if (keepAlive) {
       clearInterval(keepAlive);
@@ -907,8 +870,7 @@ if (isMainModule()) {
 // ===================== waker/index.js =====================
 
 // Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
-// Waker: starts and stops model containers on demand. One main model runs at a time, except
-// lanes with a coRunShare, which run together while their shares fit CO_RUN_BUDGET.
+// Waker: starts and stops model containers on demand, one main model at a time.
 
 import fs from "node:fs";
 import http from "node:http";
@@ -928,7 +890,6 @@ import {
 import { startMonitoring, getModelStats, getAllStats } from "./gpu-monitor.js";
 import { missingWeights } from "./weights.js";
 import { expireLaneCaches } from "./caches.js";
-import { AdminError, createAdminAuth, createHolds, parseAdminRequest } from "./admin.js";
 
 // -------- config --------
 const PORT = Number(process.env.PORT || 18080);
@@ -955,10 +916,6 @@ const EXTERNAL_WORKLOAD_PROBE_TIMEOUT_MS = Number(process.env.EXTERNAL_WORKLOAD_
 const EXTERNAL_BUSY_RETRY_AFTER_SECONDS = Number(process.env.EXTERNAL_BUSY_RETRY_AFTER_SECONDS || 30);
 const ENSURE_ERROR_TTL_MS = Number(process.env.ENSURE_ERROR_TTL_MS || 30_000);
 const MAX_STARTUP_SECONDS = Number(process.env.MAX_STARTUP_SECONDS || 3_600);
-// The most memory share that lanes running together may book; the utility lane is stopped
-// meanwhile. The rest is for what each engine uses above its share: at 0.77 two twins under
-// agent load left 9 GiB free.
-const CO_RUN_BUDGET = Number(process.env.CO_RUN_BUDGET ?? 0.75);
 
 const DOCKER_HOST = process.env.DOCKER_HOST || "unix:///var/run/docker.sock";
 const DOCKER_API_VERSION = process.env.DOCKER_API_VERSION || "";
@@ -978,12 +935,6 @@ const WORKLOADS_CONFIG = loadWorkloadsConfig(WORKLOADS_CONFIG_PATH);
 const MODELS_MAP = MODELS_CONFIG.modelMap;
 const UTILITY_CONTAINER = MODELS_CONFIG.utilityContainer;
 const EXCLUSIVE_CONTAINERS = new Set(MODELS_CONFIG.exclusiveContainers);
-// Lanes that run without the utility helper: exclusive lanes, and lanes that may run together,
-// whose pair leaves too little memory for it.
-const UTILITY_FREE_CONTAINERS = new Set([
-  ...EXCLUSIVE_CONTAINERS,
-  ...MODELS_CONFIG.entries.filter((entry) => entry.coRunShare !== null).map((entry) => entry.container)
-]);
 const IGNORE = new Set(
   (process.env.IGNORE_NAMES || "vllm-gateway,vllm-waker,vllm-request-validator")
     .split(",").map(s => s.trim()).filter(Boolean)
@@ -1201,32 +1152,6 @@ const healthyOnce = new Set();
 // The utility is started once at boot and again only after the waker stopped it for an
 // exclusive lane, so a manual `docker stop` sticks and a crashing utility is not restarted forever.
 let utilityRestartPending = Boolean(UTILITY_CONTAINER);
-// Requests open on each lane, as the validator reports them (/inflight). Reset when a lane is
-// not running, so a validator restart cannot leave a count behind.
-const inflight = new Map();
-// The admin API (admin.js): off unless ADMIN_API_KEY is set. Holds keep models off the GPU.
-const ADMIN = createAdminAuth(process.env.ADMIN_API_KEY);
-const HOLDS = createHolds({ now });
-// Lanes by their own model id: an adapter id (adapterOf) runs on its base lane and is held with it.
-const ADMIN_MODELS = MODELS_CONFIG.entries.filter((e) => e.lifecycle !== "utility" && !e.adapterOf).map((e) => e.model);
-let adminBusy = false;
-let lastAdminAction = null;
-if (process.env.ADMIN_API_KEY && !ADMIN.enabled) {
-  warn("[waker] ADMIN_API_KEY is shorter than 32 characters: the admin API stays off");
-}
-
-function heldError(modelKey) {
-  const retryAfterSec = HOLDS.retryAfter(modelKey);
-  if (retryAfterSec === null) return null;
-  return new WakerHttpError({
-    statusCode: 503,
-    message: `Model '${modelKey}' is held off the GPU by an administrator. Retry in ${retryAfterSec} s.`,
-    type: "service_unavailable_error",
-    param: "model",
-    code: "model_held",
-    headers: { "Retry-After": String(retryAfterSec) }
-  });
-}
 
 // -------- busy helper --------
 class WakerHttpError extends Error {
@@ -1284,63 +1209,6 @@ async function getRunningManagedExcept(exceptName) {
     }
   }
   return [...names];
-}
-
-const coRunShareOf = (container) => MODELS_CONFIG.byModel[MODELS_CONFIG.byContainer[container]]?.coRunShare ?? null;
-
-// The running lanes that keep `name` from starting, the one that frees last first. None when
-// every lane involved has a coRunShare and together they fit CO_RUN_BUDGET. A container that
-// models.json does not know has no share, so it blocks. Same fail-closed contract as
-// getRunningManagedExcept.
-async function getBlockingManaged(name) {
-  const others = await getRunningManagedExcept(name);
-  if (others.length === 0) return [];
-  const shares = [name, ...others].map(coRunShareOf);
-  // In hundredths: 0.3 + 0.3 must fit 0.6.
-  const booked = shares.reduce((sum, share) => sum + Math.round((share ?? 0) * 100), 0);
-  if (shares.every((share) => share !== null) && booked <= Math.round(CO_RUN_BUDGET * 100)) return [];
-  const summaries = await Promise.all(others.map(getContainerSummary));
-  return summaries.sort((a, b) => (b.timeUntilReleaseSec ?? Infinity) - (a.timeUntilReleaseSec ?? Infinity));
-}
-
-// Two engines that start at once each count the other's growing memory as their own and find
-// no room for their KV cache. So a co-run lane that is not running yet starts only once every
-// other running lane has left Docker's "starting" health state. Runs under the ensure lock,
-// which serializes the starts; the lane being waited on finishes its health wait outside it.
-async function waitForCoRunStarts(modelKey, name) {
-  try {
-    if ((await inspectContainer(name))?.State?.Running) return;
-  } catch { /* the start path reports Docker errors */ }
-  const deadline = now() + HEALTH_TIMEOUT_MS;
-  let logged = false;
-  for (;;) {
-    const settling = [];
-    for (const other of await getRunningManagedExcept(name)) {
-      let insp;
-      try { insp = await inspectContainer(other); } catch { continue; }
-      if (insp?.State?.Health?.Status === "starting") settling.push(other);
-    }
-    if (settling.length === 0) return;
-    if (now() >= deadline) {
-      const busyModelId = MODELS_CONFIG.byContainer[settling[0]] || settling[0];
-      throw new BusyError({
-        message: `Model '${modelKey}' can run beside '${busyModelId}', but waits for it to finish starting. Retry shortly.`,
-        code: "model_busy",
-        headers: {
-          "Retry-After": "30",
-          "X-DGX-Busy-Container": settling[0],
-          "X-DGX-Busy-Model": busyModelId,
-          "X-Busy-Model": busyModelId
-        },
-        info: { busy: true, starting: settling }
-      });
-    }
-    if (!logged) {
-      log(`[waker] ${name} waits for ${settling.join(", ")} to finish starting`);
-      logged = true;
-    }
-    await sleep(2000);
-  }
 }
 
 // Same fail-closed contract as getRunningManagedExcept.
@@ -1478,11 +1346,10 @@ async function ensureModel(modelKey) {
   }
 }
 
-// Name of a lane that runs without the utility helper and is running or starting, else null.
-// Pass the running
+// Name of an exclusive container that is running or starting, else null. Pass the running
 // names from a fresh container list to skip the per-container inspect.
 async function activeExclusiveContainer(runningNames = null) {
-  for (const name of UTILITY_FREE_CONTAINERS) {
+  for (const name of EXCLUSIVE_CONTAINERS) {
     if (starting.has(name)) return name;
     if (runningNames) {
       if (runningNames.has(name)) return name;
@@ -1512,10 +1379,6 @@ async function prepareModelLocked(modelKey) {
   const name = entry.container || resolveContainerName(modelKey);
   log(`[waker] ensure request for model key: ${modelKey} -> container: ${name}`);
 
-  // Held by the admin API: draining, stopped, or kept off until the hold ends.
-  const held = heldError(entry.adapterOf || entry.model || modelKey);
-  if (held) throw held;
-
   // Missing weights can only fail: report them before the busy checks and before stopping anything.
   if (fs.existsSync(MODELS_DIR)) {
     let insp = null;
@@ -1535,11 +1398,11 @@ async function prepareModelLocked(modelKey) {
     }
   }
 
-  // single-tenant guard, except lanes that may run together
+  // single-tenant guard
   if (isManaged(name)) {
-    const blockers = await getBlockingManaged(name);
-    if (blockers.length > 0) {
-      const current = blockers[0];
+    const others = await getRunningManagedExcept(name);
+    if (others.length > 0) {
+      const current = await getContainerSummary(others[0]);
       const retryAfterSec = current.timeUntilReleaseSec ?? Math.max(1, Math.ceil(HEALTH_TIMEOUT_MS / 1000));
       const busyModelId = MODELS_CONFIG.byContainer[current.name] || current.name;
       const releaseHint = current.willAutoStop && current.timeUntilReleaseSec !== null
@@ -1562,12 +1425,11 @@ async function prepareModelLocked(modelKey) {
         info: {
           busy: true,
           currentModel: current,
-          running: blockers,
+          running: await Promise.all(others.map(getContainerSummary)),
           retryAfterSec
         }
       });
     }
-    if (coRunShareOf(name) !== null) await waitForCoRunStarts(modelKey, name);
   }
 
   if (entry.lifecycle !== "utility") {
@@ -1603,8 +1465,8 @@ async function prepareModelLocked(modelKey) {
     }
   }
 
-  // Exclusive and co-run lanes start without the utility helper.
-  if (UTILITY_FREE_CONTAINERS.has(name)) {
+  // An exclusive lane starts without the utility helper.
+  if (EXCLUSIVE_CONTAINERS.has(name)) {
     try {
       const utilInsp = await inspectContainer(UTILITY_CONTAINER);
       if (utilInsp?.State?.Running) {
@@ -1644,13 +1506,13 @@ async function prepareModelLocked(modelKey) {
 
   const running = !!insp?.State?.Running;
   if (!running) {
-    // A lane that runs without the utility may still be loading; don't bring the utility back under it.
+    // An exclusive lane owns the GPU, possibly still loading; don't bring the utility back under it.
     const exclusive = entry.lifecycle === "utility" ? await activeExclusiveContainer() : null;
     if (exclusive) {
       const exclusiveModel = MODELS_CONFIG.byContainer[exclusive] || exclusive;
       const current = await getContainerSummary(exclusive);
       throw new BusyError({
-        message: `Model '${modelKey}' cannot start while '${exclusiveModel}', which runs without it, holds the GPU.`,
+        message: `Model '${modelKey}' cannot start while exclusive model '${exclusiveModel}' holds the GPU.`,
         headers: {
           "Retry-After": String(current.timeUntilReleaseSec ?? Math.ceil(HEALTH_TIMEOUT_MS / 1000)),
           "X-DGX-Busy-Container": exclusive,
@@ -1763,15 +1625,9 @@ async function checkModel(modelKey) {
   const name = entry.container || resolveContainerName(modelKey);
   log(`[waker] check request for model key: ${modelKey} -> container: ${name}`);
 
-  const held = heldError(entry.adapterOf || entry.model || modelKey);
-  if (held) {
-    return { status: "error", statusCode: 503, message: held.message, type: held.type, param: held.param,
-      code: held.code, headers: held.headers };
-  }
-
-  let blockers;
+  let others;
   try {
-    blockers = await getBlockingManaged(name);
+    others = await getRunningManagedExcept(name);
   } catch (e) {
     return {
       status: "error",
@@ -1782,8 +1638,8 @@ async function checkModel(modelKey) {
       code: e.code || "docker_unavailable"
     };
   }
-  if (blockers.length > 0) {
-    const current = blockers[0];
+  if (others.length > 0) {
+    const current = await getContainerSummary(others[0]);
     log(`[waker] BUSY on check: ${current.name} is running.`);
     return { status: "busy", ...current };
   }
@@ -1879,10 +1735,6 @@ async function tick() {
       }
     }
 
-    for (const name of inflight.keys()) {
-      if (!running.has(name)) inflight.delete(name);
-    }
-
     for (const name of managed) {
       let insp;
       try { insp = await inspectContainer(name); }
@@ -1930,107 +1782,16 @@ async function tick() {
       }
     }
 
-    // Bring the utility back once no exclusive or co-run lane is running or starting.
+    // Bring the utility back once no exclusive container is running or starting.
     if (utilityRestartPending && !(await activeExclusiveContainer(running))) {
       utilityRestartPending = false;
       if (!running.has(UTILITY_CONTAINER)) {
-        log(`[waker] starting ${UTILITY_CONTAINER} (no exclusive or co-run lanes are active)`);
+        log(`[waker] starting ${UTILITY_CONTAINER} (no exclusive models are active)`);
         startContainer(UTILITY_CONTAINER).catch(e => warn(`[waker] failed to start ${UTILITY_CONTAINER}:`, e.message));
       }
     }
   } finally {
     ticking = false;
-  }
-}
-
-// -------- admin: drain, stop, hold --------
-// New requests to the models are refused at once (the hold); requests already open may finish
-// for drainMs; then their lanes stop, and the hold runs holdMs from there.
-async function adminStop({ models, drainMs, holdMs }) {
-  HOLDS.drain(models, drainMs, holdMs);
-  const containers = [...new Set(models.map((m) => MODELS_CONFIG.byModel[m]?.container).filter(Boolean))];
-  const deadline = now() + drainMs;
-  const open = () => containers.reduce((sum, c) => sum + (inflight.get(c) || 0), 0);
-  while (open() > 0 && now() < deadline) await sleep(500);
-  const cut = open();
-
-  const stopped = [];
-  try {
-    // Lanes running now, including any that started while draining.
-    let running;
-    try {
-      running = new Set((await listContainers(false)).flatMap((c) => (c.Names || []).map((n) => n.replace(/^\//, ""))));
-    } catch {
-      throw dockerUnavailableError("stop lanes");
-    }
-    for (const name of containers) {
-      if (!running.has(name) && !starting.has(name)) continue;
-      log(`[waker] admin: stopping ${name}`);
-      await stopContainer(name, DOCKER_STOP_TIMEOUT_SECONDS);
-      lastStopMs.set(name, now());
-      inflight.delete(name);
-      stopped.push(MODELS_CONFIG.byContainer[name] || name);
-    }
-  } finally {
-    // The hold runs from here even when a stop failed: it must never outlive holdMs.
-    HOLDS.start(models);
-  }
-  return { stopped, requestsCut: cut, held: HOLDS.list() };
-}
-
-function readBody(req, limit) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    let size = 0;
-    req.on("data", (chunk) => {
-      size += chunk.length;
-      if (size > limit) {
-        reject(new AdminError(413, "The admin request is too large.", "invalid_admin_request"));
-        req.destroy();
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-    req.on("error", reject);
-  });
-}
-
-async function handleAdmin(req, res, pathname) {
-  ADMIN.check(req.headers.authorization);
-  if (req.method === "GET" && pathname === "/admin/status") {
-    let lanes = [];
-    try { lanes = await getRunningManagedSummaries(); } catch { /* status degrades without Docker */ }
-    return json(res, 200, {
-      running: lanes.map((l) => ({ model: MODELS_CONFIG.byContainer[l.name] || l.name, uptimeSec: l.uptimeSec,
-        idleSec: l.idleSec, openRequests: inflight.get(l.name) || 0 })),
-      held: HOLDS.list(),
-      busy: adminBusy,
-      lastAction: lastAdminAction
-    });
-  }
-  if (req.method !== "POST" || !["/admin/stop", "/admin/release"].includes(pathname)) {
-    throw new AdminError(404, "Not an admin route.", "route_not_found");
-  }
-  if (!/^application\/json\b/i.test(req.headers["content-type"] || "")) {
-    throw new AdminError(415, "Send the admin request as application/json.", "invalid_admin_request");
-  }
-  const stop = pathname === "/admin/stop";
-  const request = parseAdminRequest(await readBody(req, 4096), ADMIN_MODELS, { stop });
-  if (!stop) {
-    const released = HOLDS.release(request.models);
-    lastAdminAction = { action: "release", models: request.all ? "all" : request.models, atISO: new Date(now()).toISOString() };
-    return json(res, 200, { released, held: HOLDS.list() });
-  }
-  if (adminBusy) throw new AdminError(409, "Another admin stop is running.", "admin_busy");
-  adminBusy = true;
-  try {
-    const out = await adminStop(request);
-    lastAdminAction = { action: "stop", models: request.all ? "all" : request.models, stopped: out.stopped,
-      requestsCut: out.requestsCut, atISO: new Date(now()).toISOString() };
-    return json(res, 200, out);
-  } finally {
-    adminBusy = false;
   }
 }
 
@@ -2101,7 +1862,7 @@ const server = http.createServer(async (req, res) => {
           PORT, MANAGE_PREFIX, IGNORE: [...IGNORE],
           IDLE_STOP_SECONDS, NO_STOP_BEFORE_SECONDS,
           HEALTH_TIMEOUT_MS, DOCKER_STOP_TIMEOUT_SECONDS,
-          TICK_MS, STOP_DEBOUNCE_MS, CO_RUN_BUDGET, MODELS_CONFIG_PATH,
+          TICK_MS, STOP_DEBOUNCE_MS, MODELS_CONFIG_PATH,
           DOCKER_HOST, DOCKER_API_VERSION,
           EXTERNAL_GPU_POLICY,
           EXTERNAL_GPU_CONTAINER_NAMES: [...EXTERNAL_GPU_CONTAINER_NAMES],
@@ -2155,35 +1916,6 @@ const server = http.createServer(async (req, res) => {
       }
       lastSeenMs.set(name, now());
       return json(res, 200, { ok: true, name, lastSeen: lastSeenMs.get(name) });
-    }
-
-    // Requests the validator has open on a lane: +1 when it proxies one, -1 when it ends.
-    if (method === "POST" && u.pathname.startsWith("/inflight/")) {
-      const name = decodeURIComponent(u.pathname.split("/").pop());
-      const delta = Number(u.searchParams.get("delta"));
-      if (!isManaged(name) || (delta !== 1 && delta !== -1)) {
-        return writeOpenAIError(res, 400, {
-          message: "Name a managed container and delta 1 or -1.",
-          type: "invalid_request_error",
-          param: null,
-          code: "invalid_inflight"
-        });
-      }
-      const count = Math.max(0, (inflight.get(name) || 0) + delta);
-      if (count) inflight.set(name, count);
-      else inflight.delete(name);
-      return json(res, 200, { ok: true, name, open: count });
-    }
-
-    // The admin API: only routes that exist once ADMIN_API_KEY is set; the gateway forwards
-    // these three paths and no other waker route.
-    if (ADMIN.enabled && ["/admin/status", "/admin/stop", "/admin/release"].includes(u.pathname)) {
-      try {
-        return await handleAdmin(req, res, u.pathname);
-      } catch (e) {
-        if (e instanceof AdminError || e instanceof WakerHttpError) return writeWakerError(res, e);
-        throw e;
-      }
     }
 
     if (method === "POST" && (u.pathname === "/ensure" || u.pathname.startsWith("/ensure/"))) {
@@ -2295,12 +2027,11 @@ process.on("uncaughtException", (e) => err("[waker] uncaughtException:", e?.mess
 // Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
 import { readFileSync } from "node:fs";
 
-// auto-only: tool calls work under tool_choice auto, but the engine does not enforce "required".
-const ALLOWED_TOOL_SUPPORT = new Set(["full", "auto-only", "force-required", "none"]);
+const ALLOWED_TOOL_SUPPORT = new Set(["full", "force-required", "none"]);
 const ALLOWED_LIFECYCLE = new Set(["normal", "utility", "exclusive"]);
 // Serving engine. It decides whether the validator can leave an omitted max_tokens to the
 // engine (see BACKEND_OWNS_TOKEN_BUDGET in request-validator).
-const ALLOWED_BACKENDS = new Set(["vllm", "sglang", "llamacpp", "maya", "ds4"]);
+const ALLOWED_BACKENDS = new Set(["vllm", "sglang", "llamacpp", "maya"]);
 
 const ALLOWED_VALIDATOR_PROFILES = new Set([
   "default",
@@ -2311,12 +2042,10 @@ const ALLOWED_VALIDATOR_PROFILES = new Set([
 ]);
 
 // How the validator rewrites thinking controls. thinkingDefault "off" forces thinking off
-// unless the client sets it; "always" marks a model that always thinks (Inkling), which the
-// validator leaves as "template" and test-lane checks accordingly. reasoningEffort "binary" maps reasoning_effort onto
-// enable_thinking; "graded" maps it onto the levels Qwen3.8 templates accept, "graded-qwen4" onto
-// Qwen4's (xhigh, high, low, off).
-const ALLOWED_THINKING_DEFAULTS = new Set(["template", "off", "always"]);
-const ALLOWED_REASONING_EFFORT = new Set(["passthrough", "binary", "graded", "graded-qwen4"]);
+// unless the client sets it. reasoningEffort "binary" maps reasoning_effort onto
+// enable_thinking; "graded" maps it onto the levels Qwen3.8 templates accept.
+const ALLOWED_THINKING_DEFAULTS = new Set(["template", "off"]);
+const ALLOWED_REASONING_EFFORT = new Set(["passthrough", "binary", "graded"]);
 const ALLOWED_REASONING_EFFORT_DEFAULTS = new Set(["none", "low", "medium", "high"]);
 
 // How long a lane may send nothing before its request ends with a 504: the whole wait for a
@@ -2371,17 +2100,7 @@ export function normalizeModelsConfig(raw, filePath) {
     if (!container) {
       fail(filePath, `model '${modelId}' is missing required field 'container'`);
     }
-    // A LoRA adapter served by another model's lane: its own model id, the base lane's
-    // container, and the name the lane gives the adapter (--lora-modules NAME=path).
-    const adapterOf = value.adapterOf ?? null;
-    const lora = value.lora ?? null;
-    if ((adapterOf === null) !== (lora === null)) {
-      fail(filePath, `model '${modelId}' must set both adapterOf and lora, or neither`);
-    }
-    if (lora !== null && (typeof lora !== "string" || !/^[A-Za-z0-9_.-]+$/.test(lora))) {
-      fail(filePath, `model '${modelId}' has invalid lora '${lora}' (letters, digits, '.', '_' or '-')`);
-    }
-    if (adapterOf === null && byContainer[container]) {
+    if (byContainer[container]) {
       fail(filePath, `container '${container}' is assigned to both '${byContainer[container]}' and '${modelId}'`);
     }
 
@@ -2402,18 +2121,6 @@ export function normalizeModelsConfig(raw, filePath) {
     const sourceRecipe = value.sourceRecipe ?? null;
     const notes = value.notes ?? null;
     const requestTimeoutSeconds = value.requestTimeoutSeconds ?? DEFAULT_REQUEST_TIMEOUT_SECONDS;
-    // The lane's --gpu-memory-utilization. A lane that has one may run beside other such lanes
-    // while their shares fit the waker's CO_RUN_BUDGET; every other lane runs alone.
-    const coRunShare = value.coRunShare ?? null;
-
-    if (coRunShare !== null) {
-      if (typeof coRunShare !== "number" || !(coRunShare > 0 && coRunShare < 1)) {
-        fail(filePath, `model '${modelId}' has invalid coRunShare '${coRunShare}' (a number above 0 and below 1)`);
-      }
-      if (lifecycle !== "normal") {
-        fail(filePath, `model '${modelId}' sets coRunShare but its lifecycle is '${lifecycle}', not 'normal'`);
-      }
-    }
 
     assertPositiveInteger(filePath, modelId, "port", port);
     assertPositiveInteger(filePath, modelId, "maxModelLen", maxModelLen);
@@ -2428,8 +2135,8 @@ export function normalizeModelsConfig(raw, filePath) {
     assertEnum(filePath, modelId, "reasoningEffort", reasoningEffort, ALLOWED_REASONING_EFFORT);
     if (reasoningEffortDefault !== null) {
       assertEnum(filePath, modelId, "reasoningEffortDefault", reasoningEffortDefault, ALLOWED_REASONING_EFFORT_DEFAULTS);
-      if (!reasoningEffort.startsWith("graded")) {
-        fail(filePath, `model '${modelId}' sets reasoningEffortDefault but reasoningEffort is '${reasoningEffort}', not graded`);
+      if (reasoningEffort !== "graded") {
+        fail(filePath, `model '${modelId}' sets reasoningEffortDefault but reasoningEffort is '${reasoningEffort}', not 'graded'`);
       }
     }
     assertEnum(filePath, modelId, "backend", backend, ALLOWED_BACKENDS);
@@ -2465,13 +2172,6 @@ export function normalizeModelsConfig(raw, filePath) {
     }
 
     const upstream = `http://${container}:${port}`;
-    // A host whose last dot-separated label is a number parses as an IPv4 address, so a
-    // container named like "vllm-model-v1.1" is not a valid URL host and never reports healthy.
-    try {
-      new URL(upstream);
-    } catch {
-      fail(filePath, `model '${modelId}' has container '${container}', which is not a valid URL host (a name must not end in "." and a number)`);
-    }
     const health = `${upstream}/health`;
     const entry = {
       model: modelId,
@@ -2493,37 +2193,13 @@ export function normalizeModelsConfig(raw, filePath) {
       sourceRecipe,
       notes,
       requestTimeoutSeconds,
-      coRunShare,
-      adapterOf,
-      lora,
       upstream,
       health
     };
 
     entries.push(entry);
     byModel[modelId] = entry;
-    if (adapterOf === null) byContainer[container] = modelId;
-  }
-
-  for (const entry of entries.filter((e) => e.adapterOf !== null)) {
-    const base = byModel[entry.adapterOf];
-    if (!base) {
-      fail(filePath, `model '${entry.model}' is an adapter of '${entry.adapterOf}', which is not in the file`);
-    }
-    if (base.adapterOf !== null) {
-      fail(filePath, `model '${entry.model}' is an adapter of '${entry.adapterOf}', which is an adapter itself`);
-    }
-    if (base.container !== entry.container) {
-      fail(filePath, `model '${entry.model}' must use its base's container '${base.container}', not '${entry.container}'`);
-    }
-  }
-  const loraNames = new Set();
-  for (const entry of entries.filter((e) => e.adapterOf !== null)) {
-    const key = `${entry.container}/${entry.lora}`;
-    if (loraNames.has(key)) {
-      fail(filePath, `adapter '${entry.lora}' of '${entry.adapterOf}' is named by two model ids`);
-    }
-    loraNames.add(key);
+    byContainer[container] = modelId;
   }
 
   return {
@@ -2575,9 +2251,6 @@ export function loadModelsConfig(filePath) {
 # Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
 # API gateway. /v1/ and the tokenizer routes go to the request validator.
 
-# No access log: production keeps no request records (AGENTS.md). Errors still go to stderr.
-access_log off;
-
 map $http_authorization $auth_header {
   default $http_authorization;
 }
@@ -2593,9 +2266,6 @@ map $http_x_request_id $dgx_request_id {
   default $http_x_request_id;
   "" $request_id;
 }
-
-# The admin API: 10 requests a minute from one address, beyond a burst of 5.
-limit_req_zone $binary_remote_addr zone=admin:1m rate=10r/m;
 
 map "" $waker_upstream {
   default "http://waker:18080";
@@ -2616,7 +2286,7 @@ server {
   listen 8080;
   server_name localhost 127.0.0.1 host.docker.internal;
 
-  access_log off;
+  access_log /dev/stdout;
   error_log /dev/stderr;
   client_max_body_size 64m;
   add_header X-Request-Id $dgx_request_id always;
@@ -2712,32 +2382,6 @@ server {
     add_header X-Request-Id $dgx_request_id always;
     add_header X-DGX-Gateway "dgx-spark-inference-stack" always;
     return 413 '{"error":{"message":"Request body too large.","type":"invalid_request_error","param":null,"code":"request_too_large"}}';
-  }
-
-  # The admin API: three waker routes and no other. The waker answers 404 unless ADMIN_API_KEY
-  # is set, checks the key and locks after repeated wrong ones; here the rate is bounded. No
-  # CORS headers, and a browser cannot send the Authorization header without a preflight,
-  # which is refused. A stop waits for its drain: up to 15 minutes.
-  location ~ ^/admin/(status|stop|release)$ {
-    limit_req zone=admin burst=5 nodelay;
-    limit_req_status 429;
-    # An error_page here replaces the server's; the waker's own errors pass through as sent.
-    error_page 429 = @json_429;
-    error_page 403 = @json_403;
-    error_page 502 = @json_502;
-    error_page 503 = @json_503;
-    error_page 504 = @json_504;
-    limit_except GET POST { deny all; }
-    proxy_read_timeout 1200s;
-    proxy_pass $waker_upstream;
-  }
-
-  location @json_429 {
-    default_type application/json;
-    add_header X-Request-Id $dgx_request_id always;
-    add_header X-DGX-Gateway "dgx-spark-inference-stack" always;
-    add_header Retry-After 60 always;
-    return 429 '{"error":{"message":"Too many admin requests.","type":"rate_limit_error","param":null,"code":"rate_limited"}}';
   }
 
   # Health and debug endpoints

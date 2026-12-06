@@ -12,9 +12,9 @@ usage: reload-control-plane.sh [--timeout SECONDS] [--stop-stale-utility]
 
 Recreate waker and request-validator so they reload models.json.
 
-It builds both images from the current source first (shared/models-config.mjs is built in:
-an older image crash-loops on a models.json value only the current loader accepts), then
-recreates the containers.
+This recreates containers from the CURRENT IMAGES; it does not rebuild them. If you edited
+waker/ or request-validator/ source, run "docker compose build waker request-validator"
+first -- otherwise the containers come up healthy still running the previous build.
 
 Options:
   --timeout SECONDS       Max wait per control-plane container health check (default: 300)
@@ -62,10 +62,6 @@ if [[ -n "$PREVIOUS_UTILITY_CONTAINER" ]]; then
   echo "Previously loaded utility container: $PREVIOUS_UTILITY_CONTAINER"
 fi
 
-# Build first: models.json can use a value only the current loader accepts (shared/ is built
-# into both images), and an older image crash-loops on it, taking the gateway down.
-echo "Building waker and request-validator from the current source"
-docker compose -f "$ROOT_COMPOSE_FILE" build waker request-validator >/dev/null
 docker compose -f "$ROOT_COMPOSE_FILE" up -d --no-deps --force-recreate waker request-validator >/dev/null
 
 wait_for_container_health "vllm-waker" "$TIMEOUT_SECONDS"

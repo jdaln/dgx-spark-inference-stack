@@ -35,7 +35,7 @@ REQUEST_TIMEOUT_SECONDS="${REQUEST_TIMEOUT_SECONDS:-2700}"
 OUT_ROOT="$WORKSPACE_TMP_DIR/test-lane"
 mkdir -p "$OUT_ROOT"
 SUMMARY="$OUT_ROOT/summary-$(date -u +%Y%m%dT%H%M%SZ).txt"
-PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFklEQVR42mO4q6QER0oud+GIYWhJAADK+0yBCJ3DIgAAAABJRU5ErkJggg=='
+PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+kZ/8AAAAASUVORK5CYII='
 TOOL='{"type":"function","function":{"name":"emit_plan","description":"Return a tiny plan","parameters":{"type":"object","properties":{"summary":{"type":"string"}},"required":["summary"]}}}'
 
 TMP_DIR="$(make_workspace_tmp_dir test-lane)"
@@ -60,11 +60,8 @@ done
 [[ "$missing" -eq 0 ]] || exit 1
 
 # A main lane that is up and not under test would make the first start here fail with 429.
-# A lane counts as under test when any id it serves is (its adapters share its container).
-under_test_containers=" $(for m in "${MODELS[@]}"; do jq -r --arg m "$m" '.[$m].container // empty' "$MODELS_FILE"; done | tr '\n' ' ') "
 for busy in $(jq -r 'to_entries[] | select(.value.lifecycle != "utility") | .key' "$MODELS_FILE"); do
   [[ " ${MODELS[*]} " == *" $busy "* ]] && continue
-  [[ "$under_test_containers" == *" $(jq -r --arg m "$busy" '.[$m].container' "$MODELS_FILE") "* ]] && continue
   if container_is_running "$(jq -r --arg m "$busy" '.[$m].container' "$MODELS_FILE")"; then
     echo "$busy is running; stop it first: docker compose --profile models stop $(resolve_service_json "$TMP_DIR/compose.json" "$busy" | jq -r .serviceName)" >&2
     exit 1
@@ -98,7 +95,7 @@ test_lane() {
   backend="$(jq -r --arg m "$m" '.[$m].backend // "vllm"' "$MODELS_FILE")"
   extra='{}'
   # Keep the basic checks short on lanes that think long by default.
-  [[ "$effort" == graded* || "$backend" == maya || "$backend" == ds4 ]] && extra='{"reasoning_effort":"low"}'
+  [[ "$effort" == graded || "$backend" == maya ]] && extra='{"reasoning_effort":"low"}'
 
   # Cold start. When the waker gives up first, wait for the container and retry once.
   body="$(jq -nc --arg m "$m" --argjson x "$extra" '{model: $m, messages: [{role: "user", content: "Reply with exactly the word: ok"}], max_tokens: 1024} + $x')"
@@ -133,7 +130,7 @@ test_lane() {
     fail "$m stream: status $st, [DONE] $(grep -cF 'data: [DONE]' "$f")"
   fi
 
-  if [[ "$backend" != sglang && "$backend" != ds4 ]]; then
+  if [[ "$backend" != sglang ]]; then
     f="$out/tokenize.json"
     st="$(post /tokenize "$(jq -nc --arg m "$m" '{model: $m, messages: [{role: "user", content: "hello"}]}')" "$f")"
     if [[ "$st" == 200 ]] && jq -e '.count > 0' "$f" >/dev/null 2>&1; then
@@ -150,14 +147,8 @@ test_lane() {
   fi
 
   if [[ "$tools" != none ]]; then
-    local choice choices=(auto required) stream_choice=required
-    # auto-only lanes do not honour "required": check auto, and stream under auto.
-    if [[ "$tools" == auto-only ]]; then
-      choices=(auto)
-      stream_choice=auto
-      echo "SKIP: $m tool_choice=required (toolSupport auto-only)" | tee -a "$SUMMARY"
-    fi
-    for choice in "${choices[@]}"; do
+    local choice
+    for choice in auto required; do
       body="$(jq -nc --arg m "$m" --arg c "$choice" --argjson t "$TOOL" --argjson x "$extra" '{model: $m, messages: [{role: "user", content: "Use the available tool to return a tiny plan."}], tools: [$t], tool_choice: $c, max_tokens: 1024} + $x')"
       f="$out/tools-$choice.json"
       st="$(post /v1/chat/completions "$body" "$f")"
@@ -170,7 +161,7 @@ test_lane() {
 
     # Clients such as OpenCode and Cline stream tool calls: the argument chunks must join into
     # valid JSON.
-    body="$(jq -nc --arg m "$m" --arg c "$stream_choice" --argjson t "$TOOL" --argjson x "$extra" '{model: $m, stream: true, messages: [{role: "user", content: "Use the available tool to return a tiny plan."}], tools: [$t], tool_choice: $c, max_tokens: 1024} + $x')"
+    body="$(jq -nc --arg m "$m" --argjson t "$TOOL" --argjson x "$extra" '{model: $m, stream: true, messages: [{role: "user", content: "Use the available tool to return a tiny plan."}], tools: [$t], tool_choice: "required", max_tokens: 1024} + $x')"
     f="$out/tools-stream.txt"
     st="$(post /v1/chat/completions "$body" "$f")"
     local name args
@@ -207,14 +198,7 @@ test_lane() {
     fi
     f="$out/effort-none.json"
     st="$(post /v1/chat/completions "$(jq -nc --arg m "$m" '{model: $m, messages: [{role: "user", content: "What is 2+2?"}], max_tokens: 256, reasoning_effort: "none"}')" "$f")"
-    if [[ "$(jq -r --arg m "$m" '.[$m].thinkingDefault // ""' "$MODELS_FILE")" == always ]]; then
-      # A model that always thinks (thinkingDefault "always") must still answer.
-      if [[ "$st" == 200 ]] && jq -e '((.choices[0].message.content // "") | length) > 0' "$f" >/dev/null 2>&1; then
-        pass "$m reasoning_effort=none is accepted; the model always thinks"
-      else
-        fail "$m reasoning_effort=none: status $st, $(summary "$f")"
-      fi
-    elif [[ "$st" == 200 ]] && jq -e '((.choices[0].message.reasoning // .choices[0].message.reasoning_content // "") | length) == 0' "$f" >/dev/null 2>&1; then
+    if [[ "$st" == 200 ]] && jq -e '((.choices[0].message.reasoning // .choices[0].message.reasoning_content // "") | length) == 0' "$f" >/dev/null 2>&1; then
       pass "$m reasoning_effort=none turns thinking off"
     else
       fail "$m reasoning_effort=none: status $st, $(summary "$f")"
@@ -222,21 +206,19 @@ test_lane() {
   fi
 
   # Default thinking state, where it is defined: off with thinkingDefault "off", on for graded
-  # lanes unless their default effort is "none". A Maya or ds4 lane names its default in its command.
+  # lanes unless their default effort is "none". A Maya lane names its default in its command.
   local think_default effort_default expect=""
   think_default="$(jq -r --arg m "$m" '.[$m].thinkingDefault // "template"' "$MODELS_FILE")"
   effort_default="$(jq -r --arg m "$m" '.[$m].reasoningEffortDefault // ""' "$MODELS_FILE")"
   if [[ "$think_default" == off ]]; then
     expect=off
-  elif [[ "$think_default" == always ]]; then
+  elif [[ "$effort" == graded && "$effort_default" != none ]]; then
     expect=on
-  elif [[ "$effort" == graded* && "$effort_default" != none ]]; then
-    expect=on
-  elif [[ "$backend" == maya || "$backend" == ds4 ]]; then
+  elif [[ "$backend" == maya ]]; then
     case "$(docker inspect -f '{{json .Config.Cmd}}' "$container" 2>/dev/null |
       jq -r '. as $c | ($c | index("--reasoning-effort")) as $i | if $i == null then "" else $c[$i + 1] end')" in
       none) expect=off ;;
-      minimal | low | medium | high | xhigh | max) expect=on ;;
+      low | high | max) expect=on ;;
     esac
   fi
   if [[ -n "$expect" ]]; then

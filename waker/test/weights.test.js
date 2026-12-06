@@ -63,15 +63,6 @@ test("missing weights are reported per target", async () => {
     assert.deepEqual(missingWeights(["vllm", "serve", "org/s", "--revision", "sss"], modelsDir), ["org/s@sss"]);
     await fs.writeFile(path.join(sharded, "model-00002-of-00002.safetensors"), "");
     assert.deepEqual(missingWeights(["vllm", "serve", "org/s", "--revision", "sss"], modelsDir), []);
-    // A release with SHA256SUMS needs every weight file it lists.
-    await snapshot(modelsDir, "models--org--r", "rrr", false);
-    const release = path.join(modelsDir, "models--org--r", "snapshots", "rrr");
-    await fs.writeFile(path.join(release, "SHA256SUMS"), `${"a".repeat(64)}  body.gguf\n${"b".repeat(64)}  layer-01.gguf\n${"c".repeat(64)}  config.json\n`);
-    await fs.writeFile(path.join(release, "body.gguf"), "");
-    const ds4 = ["ds4-lane", "--model-path", "/models/models--org--r/snapshots/rrr"];
-    assert.deepEqual(missingWeights(ds4, modelsDir), ["/models/models--org--r/snapshots/rrr"]);
-    await fs.writeFile(path.join(release, "layer-01.gguf"), "");
-    assert.deepEqual(missingWeights(ds4, modelsDir), []);
 
     // A GGUF repository: no config.json, one folder of split files per variant, served by path.
     const tierPath = "/models/models--org--g/snapshots/ggg/Tier-S";
@@ -97,28 +88,6 @@ test("missing weights are reported per target", async () => {
     assert.deepEqual(missingWeights(withPack, modelsDir), [`${tierPath}/pack`]);
     await fs.mkdir(path.join(tier, "pack"));
     assert.deepEqual(missingWeights(withPack, modelsDir), []);
-  } finally {
-    await fs.rm(modelsDir, { recursive: true, force: true });
-  }
-});
-
-test("LoRA adapters named in --lora-modules are weight targets, complete with their weights", async () => {
-  const pi = "/models/models--org--pi/snapshots/ppp";
-  assert.deepEqual(
-    weightTargets(["vllm", "serve", "org/m", "--enable-lora", "--lora-modules", `pi=${pi}`, "--max-loras", "4"]),
-    [{ ref: "org/m", revision: "" }, { ref: pi, revision: "" }]
-  );
-  await fs.mkdir(tmpRoot, { recursive: true });
-  const modelsDir = await fs.mkdtemp(path.join(tmpRoot, "waker-weights-lora-test-"));
-  try {
-    await snapshot(modelsDir, "models--org--m", "aaa", true);
-    const adapter = path.join(modelsDir, "models--org--pi", "snapshots", "ppp");
-    await fs.mkdir(adapter, { recursive: true });
-    await fs.writeFile(path.join(adapter, "adapter_config.json"), "{}");
-    const command = ["vllm", "serve", "org/m", "--revision", "aaa", "--lora-modules", `pi=${pi}`];
-    assert.deepEqual(missingWeights(command, modelsDir), [pi]);
-    await fs.writeFile(path.join(adapter, "adapter_model.safetensors"), "");
-    assert.deepEqual(missingWeights(command, modelsDir), []);
   } finally {
     await fs.rm(modelsDir, { recursive: true, force: true });
   }

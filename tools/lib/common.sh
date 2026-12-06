@@ -336,27 +336,8 @@ service_weight_targets() {
     return 1
   fi
   echo "$ref@$rev"
-  draft="$(service_draft_target "$service_json")"
+  draft="$(jq -r '(.command | index("--speculative-config")) as $i | if $i == null then "" else (.command[$i + 1] | fromjson | if .model then "\(.model)@\(.revision // "")" else "" end) end' <<<"$service_json")"
   if [[ -n "$draft" ]]; then echo "$draft"; fi
-  local lora
-  while IFS= read -r lora; do
-    [[ -n "$lora" ]] || continue
-    rest="${lora#/models/models--}"
-    rev="${rest#*/snapshots/}"
-    ref="${rest%%/snapshots/*}"
-    echo "${ref/--//}@${rev%%/*}"
-  done < <(service_lora_paths "$service_json")
-}
-
-# The draft model named in --speculative-config, as repo@revision, or "".
-service_draft_target() {
-  jq -r '(.command | index("--speculative-config")) as $i | if $i == null then "" else (.command[$i + 1] | fromjson | if .model then "\(.model)@\(.revision // "")" else "" end) end' <<<"$1"
-}
-
-# The LoRA adapters a lane serves (--lora-modules name=/models/models--ORG--NAME/snapshots/REV):
-# their snapshot paths, one per line.
-service_lora_paths() {
-  jq -r '.command[] | tostring | select(test("^[A-Za-z0-9_.-]+=/models/models--[^/]+/snapshots/")) | sub("^[^=]+="; "")' <<<"$1"
 }
 
 # The folder a path-served lane serves below its snapshot root, or "" at the root. A GGUF
@@ -415,9 +396,6 @@ model_weights_present() {
   while IFS= read -r extra; do
     [[ -z "$extra" || -e "$MODELS_DIR/${extra#/models/}" ]] || return 1
   done < <(service_extra_model_paths "$service_json")
-  while IFS= read -r extra; do
-    [[ -z "$extra" ]] || snapshot_complete "$MODELS_DIR/${extra#/models/}" || return 1
-  done < <(service_lora_paths "$service_json")
 }
 
 repo_snapshot_present() {
@@ -431,7 +409,7 @@ repo_snapshot_present() {
 # A draft model named in --speculative-config must be on disk too.
 draft_weights_present() {
   local draft
-  draft="$(service_draft_target "$1")"
+  draft="$( (service_weight_targets "$1" || true) | sed -n 2p)"
   [[ -z "$draft" ]] && return 0
   repo_snapshot_present "${draft%@*}" "${draft##*@}"
 }
@@ -457,11 +435,6 @@ gguf_folder_complete() {
 
 snapshot_complete() {
   local dir="$1" hit shards shard
-  # A LoRA adapter (PEFT): its config and its weights.
-  if [[ ! -e "$dir/config.json" && -e "$dir/adapter_config.json" ]]; then
-    [[ -e "$dir/adapter_model.safetensors" ]]
-    return
-  fi
   # GGUF repositories ship no config.json: one folder of GGUF files per variant.
   if [[ ! -e "$dir/config.json" ]]; then
     gguf_folder_complete "$dir"
@@ -476,78 +449,7 @@ snapshot_complete() {
     done <<<"$shards"
     return 0
   fi
-  # A release with a SHA256SUMS file needs every weight file it lists (ds4 releases: GGUF parts
-  # that are not numbered splits).
-  if [[ -e "$dir/SHA256SUMS" ]]; then
-    shards="$(awk '$2 ~ /\.(gguf|safetensors)$/ { sub(/^\*/, "", $2); print $2 }' "$dir/SHA256SUMS")"
-    [[ -n "$shards" ]] || return 1
-    while IFS= read -r shard; do
-      [[ -e "$dir/$shard" ]] || return 1
-    done <<<"$shards"
-    return 0
-  fi
   # `-print -quit`, not `| head -1`: under pipefail, find's SIGPIPE would read as "no weights".
   hit="$(find -L "$dir" -maxdepth 1 \( -name '*.safetensors' -o -name '*.gguf' -o -name '*.bin' \) -print -quit 2>/dev/null || true)"
   [[ -n "$hit" ]]
-}
-
-# Bytes a download of <repo> would still fetch. Reads the Hub's model info on stdin
-# (GET /api/models/<repo>/revision/<rev>?blobs=true) and sums every listed file, or those
-# matching an hf include pattern, that the snapshot in ./models does not hold. A dangling link
-# counts as missing.
-hub_bytes_to_fetch() {
-  local repo="$1" listing sha snap size file pattern wanted total=0
-  shift
-
-  listing="$(jq -r 'if (.sha | type) == "string" and (.siblings | type) == "array"
-    then .sha, (.siblings[] | "\(.size // 0)\t\(.rfilename)") else error("no file listing") end' 2>/dev/null)" || return 1
-  sha="${listing%%$'\n'*}"
-  [[ -n "$sha" ]] || return 1
-  snap="$MODELS_DIR/models--${repo//\//--}/snapshots/$sha"
-  while IFS=$'\t' read -r size file; do
-    if [[ -z "$file" ]]; then continue; fi
-    if [[ "$#" -gt 0 ]]; then
-      wanted=0
-      for pattern in "$@"; do
-        # Unquoted on purpose: an fnmatch pattern, as hf reads --include.
-        if [[ "$file" == $pattern ]]; then wanted=1; break; fi
-      done
-      if [[ "$wanted" -eq 0 ]]; then continue; fi
-    fi
-    if [[ ! -e "$snap/$file" ]]; then total=$((total + size)); fi
-  done < <(tail -n +2 <<<"$listing")
-  echo "$total"
-}
-
-# Bytes of a lane's weights in ./models: its snapshot, or the folder it serves, plus the draft
-# model's. Links are followed, since snapshots link into blobs.
-service_weights_disk_bytes() {
-  local service_json="$1" sub target repo rev dir size total=0 first=1
-
-  sub="$(service_weight_subdir "$service_json")"
-  while IFS= read -r target; do
-    if [[ -z "$target" ]]; then continue; fi
-    repo="${target%@*}"
-    rev="${target##*@}"
-    dir="$MODELS_DIR/models--${repo//\//--}/snapshots${rev:+/$rev}"
-    if [[ "$first" -eq 1 && -n "$sub" ]]; then dir="$dir/$sub"; fi
-    first=0
-    if [[ ! -d "$dir" ]]; then continue; fi
-    size="$(find -L "$dir" -type f -printf '%s\n' 2>/dev/null | awk '{ s += $1 } END { printf "%.0f\n", s }' || true)"
-    if [[ "$size" =~ ^[0-9]+$ ]]; then total=$((total + size)); fi
-  done < <(service_weight_targets "$service_json" 2>/dev/null || true)
-  echo "$total"
-}
-
-# True when fetching <need> bytes leaves at least <floor> GiB of <avail> bytes free. A floor
-# of 0 turns the check off.
-free_space_ok() {
-  local need="$1" avail="$2" floor_gib="$3"
-  if [[ "$floor_gib" -eq 0 ]]; then return 0; fi
-  (( avail - need >= floor_gib * 1073741824 ))
-}
-
-# Bytes as GiB with one decimal.
-format_gib() {
-  printf '%d.%d\n' $(( $1 / 1073741824 )) $(( ($1 % 1073741824) * 10 / 1073741824 ))
 }

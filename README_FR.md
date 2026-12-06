@@ -66,9 +66,9 @@ localement. L'image GPT-OSS tient en une commande et prend environ 20 minutes :
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-Le modèle par défaut `qwen3.8-27b-nvfp4-dflash2` demande `vllm-node-next`, l'utilitaire
+Le modèle par défaut `qwen3.8-27b-nvfp4-dflash2` et l'utilitaire demandent
 `vllm-node-dflash2` ; les modèles Gemma et `qwen3.8-flash-next-nvfp4` demandent
-`vllm-node-b12x` ; `glm-5.3-flash-maya-s` demande `vllm-node-maya` ; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` et `mimo-v2.6-flash-uncensored-ds4` demandent `vllm-node-ds4` ; les modèles Qwen4 demandent `vllm-node-qwen4`. Ces constructions sont
+`vllm-node-b12x` ; `glm-5.3-flash-maya-s` demande `vllm-node-maya`. Ces constructions sont
 décrites dans [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Télécharger les poids
@@ -119,27 +119,22 @@ bash tools/test-lane.sh gpt-oss-20b
 
 ## Modèles
 
-| Modèle | Rôle | Qualité | Contexte | Image |
-|---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | par défaut, réflexion activée, images et vidéo, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
-| `qwen3.8-flash-next-nvfp4` | questions les plus difficiles, ~49 tok/s, occupe le GPU seul | 1.00 | 262144 | `vllm-node-b12x` |
-| `ernie-5.5-flash-ds4` | 280B, texte, ~17 tok/s, une requête à la fois | 0.99 | 262144 | `vllm-node-ds4` |
-| `gemma4-26b-a4b` | chat multilingue, images et vidéo, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
-| `inkling-2-mini` | réflexion toujours activée, images, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | le plus rapide sous charge (191 tok/s à 8 flux), images et vidéo, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
-| `mimo-v2.6-flash-ds4` | images et audio, 23-33 tok/s, une requête à la fois | 0.94 | 262144 | `vllm-node-ds4` |
-| `lfm2.5-1.2b` | modèle utilitaire, reste chargé |  | 32768 | `vllm-node-dflash2` |
+| Modèle | Rôle | Contexte | Image |
+|---|---|---:|---|
+| `qwen3.8-27b-nvfp4-dflash2` | par défaut, raisonnement actif | 262144 | `vllm-node-dflash2` |
+| `qwen3.8-flash-next-nvfp4` | questions les plus difficiles, occupe seul le GPU | 262144 | `vllm-node-b12x` |
+| `gemma4-26b-a4b` | chat multilingue, images | 262144 | `vllm-node-b12x` |
+| `gpt-oss-20b` | rapide, plus petit | 131072 | `vllm-node-mxfp4` |
+| `lfm2.5-1.2b` | utilitaire, reste chargé | 32768 | `vllm-node-dflash2` |
 
-Qualité : la part du jeu de qualité du benchmark réussie à 8 requêtes simultanées.
-
-[docs/models.md](docs/models.md) liste les 37 modèles et leurs limites.
+[docs/models.md](docs/models.md) liste les 13 modèles et leurs limites.
 
 ## Documentation
 
 - [Architecture](docs/architecture.md) : composants, flux des requêtes, endpoints, cycle de vie.
 - [Configuration](docs/configuration.md) : variables d'environnement et champs de `models.json`.
 - [Modèles](docs/models.md) : le catalogue et les contraintes de chaque modèle.
-- [Base d'exécution](docs/runtime-baseline.md) : les six images et leur construction.
+- [Base d'exécution](docs/runtime-baseline.md) : les quatre images et leur construction.
 - [Intégrations](docs/integrations.md) : Cline, OpenCode et pi.
 - [Sécurité](docs/security.md) : durcissement des conteneurs, seccomp, accès distant par SSH.
 - [Dépannage](docs/troubleshooting.md) : pannes courantes et quoi faire.
@@ -165,12 +160,7 @@ Dashboard.
 - **[local-inference-lab](https://github.com/local-inference-lab)** : les forks de vLLM et FlashInfer avec des noyaux GB10, à partir
   desquels l'image B12X est construite, et le checkpoint `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)** : les modèles brouillons DFlash des modèles Qwen3.8 27B et Gemma 4.
-- **[harness-hub](https://huggingface.co/harness-hub)** : les adaptateurs de harness pi, OpenCode et Hermes pour Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
-- **[local-inference-lab](https://github.com/local-inference-lab)** et **eugr** : le checkpoint NVFP4 de Qwen4 et la recette qui l'a choisi.
-- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)** : l'étude de Qwen4 sur un DGX Spark dont viennent la forme et l'image des modèles Qwen4.
-- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)** : le checkpoint Qwen4 non censuré (DealignAI Community Model License v0.3 : usage interne uniquement).
 - **[Project Maya](https://github.com/mw00/project-maya)** : le moteur et les poids Maya-S qui font tourner GLM-5.3-Flash sur un seul Spark.
-- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica) : le moteur qui fait tourner un ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash quantifié vectoriellement sur un seul Spark, et ces poids.
 
 ## Licence
 

@@ -41,7 +41,7 @@ Step-by-step skills are in `skills/` (`.claude/skills` links to it):
 - The waker can stop a slow cold start or long download. Stop it for that phase if
   needed, and restart it before final validation.
 - The waker and the validator read `models.json` at startup. After editing it or their
-  code, run `bash tools/reload-control-plane.sh`: it rebuilds both images, then recreates them.
+  code, rebuild and run `bash tools/reload-control-plane.sh`.
 - Commit the production shape: request, access and stats logs off.
 - Update docs after validation, not before.
 

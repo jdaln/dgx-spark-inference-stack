@@ -391,6 +391,8 @@ for _id in qwen4-35b-a3b-nvfp4 qwen4-35b-a3b-nvfp4-twin qwen4-35b-a3b-uncensored
     assert_flag_value "$_json" "--kv-cache-dtype" "fp8" "$_id keeps FP8 KV (NVFP4 KV lacks sm_121 kernels in the image)"
     assert_equals "$(command_flag_value "$_json" "--engram-config" | jq -r '.disk_offload')" "true" "$_id reads the n-gram table from disk"
     assert_equals "$(command_flag_value "$_json" "--speculative-config" | jq -r '"\(.method) \(.num_speculative_tokens)"')" "mtp 1" "$_id drafts one MTP token"
+    assert_flag_value "$_json" "--max-num-batched-tokens" "8192" "$_id prefills in chunks of 8192 (MTP would cap the scheduler at 2048)"
+    assert_flag_value "$_json" "--load-format" "instanttensor" "$_id loads with InstantTensor"
     assert_equals "$(jq -r --arg id "$_id" '.[$id].reasoningEffort' "$MODELS_FILE")" "graded-qwen4" "$_id maps efforts onto Qwen4's levels"
 done
 

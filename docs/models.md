@@ -116,6 +116,11 @@ waits for a model switch.
   (`custom-docker-containers/vllm-node-qwen4/processor_tokenizer.py`).
 - Images and video. The 20B n-gram table is read from disk on each step, which leaves room for
   a large KV cache (tonyd2wild measured 3.6M tokens at this share).
+- Tuned 2026-12-06 (side by side, quality at 8 concurrent requests): prefill chunks of 8192
+  read 32k and 128k prompts 22 to 28% faster, and the InstantTensor loader starts in 65 to 80 s;
+  both are in the lanes. Three MTP drafts were 15% slower at 8 streams. An FP8 cache for the
+  sparse-attention indexer added about 6% but changes the arithmetic, and the run with it
+  scored a little lower (116 and 114 against 117 and 117): left out.
 - NVFP4 against Qwen's own FP8, 2026-12-05, two quality runs each at 8 concurrent requests:
   117 and 114 against 118 and 116 of 121; 191 against 114 tok/s at 8 streams, prefill 40%
   faster. NVFP4 is kept.

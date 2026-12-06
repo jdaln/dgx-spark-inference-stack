@@ -361,7 +361,7 @@
     "multimodal": true,
     "speculativeDecoding": true,
     "sourceRecipe": "local-inference-lab/Qwen4-35B-A3B-NVFP4 (third-party ModelOpt mixed quant of Qwen/Qwen4-35B-A3B: experts NVFP4, attention MXFP8, n-gram table FP8; eugr/spark-vllm-docker recipe qwen4-35b-nvfp4) on vllm/vllm-openai:qwen4, shape after tonyd2wild/Qwen4-35B-A3B-DGX-Spark",
-    "notes": "Measured 2026-12-05 at 8-way: quality 117 and 114 of 121; ~43 tok/s on one stream, 191 tok/s at 8 streams; prefill ~4000 tok/s. Hard problems can think past 12k tokens. Images and video.",
+    "notes": "Measured 2026-12-05 at 8-way: quality 117 and 114 of 121; ~43 tok/s on one stream, 191 tok/s at 8 streams; prefill ~4000 tok/s (~5000 at 32k and 128k with 8192-token chunks, 2026-12-06). Hard problems can think past 12k tokens. Images and video.",
     "requestTimeoutSeconds": 3600
   },
   "qwen3.8-27b-nvfp4-dflash2-pi": {

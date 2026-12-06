@@ -71,9 +71,10 @@ with the Codex harness adapter (context 262144, output up to 32768). See
 
 - Roster context limits are the measured client ceilings, at most the served context.
   Output is capped at 8192 tokens, less on small models. `ornith-1.5-122b-nvfp4` gets 32768:
-  its thinking has no shorter effort level. The Qwen3.8 27B models (with their adapters and
-  twin), the Qwen4 models and `lfm3-1.7b` get 32768: on hard problems they think past 12k tokens (measured
-  2026-12-05). The GLM lanes get 40960: at `max` they think up to 32768 tokens.
+  its thinking has no shorter effort level. The Qwen3.8 27B models (with their adapters, the
+  abliterated ones and the twins), the Qwen4 models and `lfm3-1.7b` get 32768: on hard problems
+  they think past 12k tokens (measured 2026-12-05). The GLM lanes get 40960: at `max` they
+  think up to 32768 tokens.
 - `reasoning: true` in a roster marks models where `reasoning_effort` controls thinking: the
   validator maps it onto the model's switch, or the engine reads it.
 - The Qwen3.8 models default to `medium` effort. Send `reasoning_effort: "xhigh"` (or

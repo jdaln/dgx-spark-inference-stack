@@ -143,7 +143,7 @@
           "tool_call": true,
           "limit": {
             "context": 262144,
-            "output": 8192
+            "output": 32768
           }
         },
         "inkling-2-mini": {
@@ -179,7 +179,7 @@
           "tool_call": true,
           "limit": {
             "context": 262144,
-            "output": 8192
+            "output": 32768
           }
         },
         "inkling-2-mini-twin": {

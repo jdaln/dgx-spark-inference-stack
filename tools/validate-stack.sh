@@ -348,6 +348,7 @@ done
 for _id in inkling-2-mini inkling-2-mini-abliterated; do
     _json="$(resolve_service_json "$ACTIVE_JSON" "$_id")"
     assert_equals "$(jq -r '.image // ""' <<<"$_json")" "$EXPECTED_NEXT_IMAGE" "$_id runs vllm-node-next, the only image with Inkling 2"
+    assert_flag_value "$_json" "--load-format" "instanttensor" "$_id loads with InstantTensor (cold start 59 s instead of 157 s)"
     assert_flag_value "$_json" "--reasoning-parser" "inkling" "$_id uses the Inkling reasoning parser"
     assert_flag_value "$_json" "--tool-call-parser" "inkling" "$_id uses the Inkling tool parser"
     assert_command_lacks_flag "$_json" "--trust-remote-code" "$_id runs no code from the model repository"

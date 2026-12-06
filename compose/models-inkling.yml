@@ -107,6 +107,9 @@ services:
       # No Ray: it cannot find the node IP on the internal network.
       - --distributed-executor-backend
       - mp
+      # InstantTensor: cold start 59 s instead of 157 s, greedy outputs unchanged (2026-12-06).
+      - --load-format
+      - instanttensor
       - --disable-uvicorn-access-log
       - --disable-log-stats
       - --revision
@@ -188,6 +191,9 @@ services:
       # No Ray: it cannot find the node IP on the internal network.
       - --distributed-executor-backend
       - mp
+      # InstantTensor: cold start 59 s instead of 157 s, greedy outputs unchanged (2026-12-06).
+      - --load-format
+      - instanttensor
       - --disable-uvicorn-access-log
       - --disable-log-stats
       - --revision
@@ -254,6 +260,9 @@ services:
       # No Ray: it cannot find the node IP on the internal network.
       - --distributed-executor-backend
       - mp
+      # InstantTensor: cold start 59 s instead of 157 s, greedy outputs unchanged (2026-12-06).
+      - --load-format
+      - instanttensor
       - --disable-uvicorn-access-log
       - --disable-log-stats
       - --revision
@@ -318,6 +327,9 @@ services:
       # No Ray: it cannot find the node IP on the internal network.
       - --distributed-executor-backend
       - mp
+      # InstantTensor: cold start 59 s instead of 157 s, greedy outputs unchanged (2026-12-06).
+      - --load-format
+      - instanttensor
       - --disable-uvicorn-access-log
       - --disable-log-stats
       - --revision

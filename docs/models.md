@@ -271,6 +271,7 @@ and are stored once). It stays experimental: see its limits below.
   prompt tokens, 8 of 12 requests spent the remaining 26k tokens thinking. Keep long prompts
   well under the window, or leave a large answer budget.
 - A 128k prompt reads in about 72 s. The cache holds about four full windows.
+- A cold start takes about a minute (InstantTensor loading; 2.6 minutes before 2026-12-06).
 - The card warns of long reasoning loops.
 
 ### `llm-jp-4.1-32b-a3b`

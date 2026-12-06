@@ -127,7 +127,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 Quality: the share of the benchmark's quality set passed at 8 concurrent requests.
 
-[docs/models.md](docs/models.md) lists all 31 models and their limits.
+[docs/models.md](docs/models.md) lists all 35 models and their limits.
 
 ## Documentation
 

@@ -496,5 +496,15 @@
     "sourceRecipe": "harness-hub/Inkling-2-Mini-codex-adapted (RL-trained LoRA for the Codex CLI, vllm/ copy) on the inkling-2-mini lane",
     "notes": "For Codex CLI: the Codex harness adapter on inkling-2-mini. Measured 2026-12-05 at 8-way: quality 119/121 (bare 120/121).",
     "thinkingDefault": "always"
+  },
+  "lfm3-1.7b": {
+    "container": "vllm-lfm3-1.7b",
+    "port": 8000,
+    "maxModelLen": 131072,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "binary",
+    "sourceRecipe": "LiquidAI/LFM3-1.7B (agent-tuned 1.7B, LFM Open License v1.0)",
+    "notes": "Small agent model to choose by id; not the utility helper (worse titles than lfm2.5-1.2b). Measured 2026-12-06: ~50 tok/s on one stream, 445 tok/s at 8 streams, quality 107/117 at 8-way (7 hard cases cut off still thinking at 8192-12288 tokens: clients get 32768). Thinking on by default; reasoning_effort none turns it off, unreliably (card). Follows instructions injected into tool results."
   }
 }

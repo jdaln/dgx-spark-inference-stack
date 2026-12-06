@@ -235,6 +235,15 @@
             "context": 262144,
             "output": 32768
           }
+        },
+        "lfm3-1.7b": {
+          "name": "LFM3 1.7B",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          }
         }
       }
     }

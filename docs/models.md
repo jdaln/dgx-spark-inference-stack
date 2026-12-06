@@ -41,6 +41,7 @@ Model containers run offline. Download a model's weights before its first reques
 | `qwen4-35b-a3b-nvfp4-twin` | Qwen4 | 262144 | yes | twin | Executor, beside an Inkling twin. |
 | `inkling-2-mini-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
 | `inkling-2-mini-abliterated-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
+| `lfm3-1.7b` | Next | 131072 | | | Small agent model, thinking on, tool calls. ~50 tok/s, 445 tok/s at 8 streams. |
 | `lfm2.5-1.2b` | DFlash2 | 32768 | | utility | Titles, tagging. Stays loaded. |
 
 All models support tool calling except `lfm2.5-1.2b`. On `llm-jp-4.1-32b-a3b` and
@@ -273,6 +274,20 @@ and are stored once). It stays experimental: see its limits below.
   the 100k and 120k recall tasks. At 59K prompt tokens the context soak falls into repeating
   one word, with or without the vision tower loaded: long prompts are not reliable.
 - Thinking follows the Gemma 4 rules below.
+
+### `lfm3-1.7b`
+
+- Liquid AI's agent-tuned 1.7B: thinking on by default, tool calls (XML, served with the
+  `qwen3_xml` parser), thinking text in `message.reasoning`. `reasoning_effort: "none"` turns
+  thinking off, but its card calls that unreliable.
+- Very fast: ~50 tok/s on one stream, 445 tok/s at 8 streams, prefill over 11k tok/s.
+- Quality 107/117 at 8 concurrent requests (2026-12-06): it thinks long on hard code and math,
+  7 of its misses were cut off at 8k to 12k tokens, so clients get 32768 output tokens. It
+  follows instructions injected into tool results.
+- A 32768-token window was too small: at 29k prompt tokens it thought through the rest of the
+  window and never answered. At 131072 both 118k-token soak prompts were answered.
+- Not the utility helper: on OpenCode's title prompt it wrote usable titles for 3 of 10
+  messages, answering instead of naming, against 10 of 10 for `lfm2.5-1.2b`.
 
 ### `apertus-v1.5-70b`
 

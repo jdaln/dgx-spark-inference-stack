@@ -7,7 +7,7 @@ locally. `bash tools/download-weights.sh --list` shows which images are built.
 |---|---|---|---|
 | `vllm-node-mxfp4` | `VLLM_TRACK_IMAGE_MXFP4` | The three GPT-OSS models | One Dockerfile, about 20 minutes |
 | `vllm-node-dflash2` | `VLLM_TRACK_IMAGE_DFLASH2` | `ornith-1.5-122b-nvfp4`, both abliterated Qwen3.8 models, `lfm2.5-1.2b` | Upstream helper, from its prebuilt vLLM wheel |
-| `vllm-node-next` | `VLLM_TRACK_IMAGE_NEXT` | `qwen3.8-27b-nvfp4-dflash2` with its harness adapters and its twin, the four Inkling 2 Mini models, `llm-jp-4.1-32b-a3b`, `apertus-v1.5-70b` | Upstream helper, compiles vLLM main with the Apertus patch |
+| `vllm-node-next` | `VLLM_TRACK_IMAGE_NEXT` | `qwen3.8-27b-nvfp4-dflash2` with its harness adapters and its twin, the four Inkling 2 Mini models, `lfm3-1.7b`, `llm-jp-4.1-32b-a3b`, `apertus-v1.5-70b` | Upstream helper, compiles vLLM main with the Apertus patch |
 | `vllm-node-b12x` | `VLLM_TRACK_IMAGE_B12X` | `qwen3.8-flash-next-nvfp4`, `gemma4-26b-a4b`, `gemma4-31b`, `artemis-31b` | Upstream helper, about 25 minutes with a cached FlashInfer wheel |
 | `vllm-node-maya` | `VLLM_TRACK_IMAGE_MAYA` | `glm-5.3-flash-maya-s`, `glm-5.3-flash-maya-s-ablated` | One Dockerfile, about 15 minutes |
 | `vllm-node-ds4` | `VLLM_TRACK_IMAGE_DS4` | `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4`, `mimo-v2.6-flash-uncensored-ds4` | One Dockerfile, about 15 minutes |

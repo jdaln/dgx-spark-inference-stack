@@ -128,7 +128,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 品質: 8 並列リクエストでベンチマークの品質セットを通過した割合。
 
-[docs/models.md](docs/models.md) に全 31 モデルとその制限があります。
+[docs/models.md](docs/models.md) に全 35 モデルとその制限があります。
 
 ## ドキュメント
 

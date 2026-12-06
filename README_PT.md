@@ -131,7 +131,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 Qualidade: a parte do conjunto de qualidade do benchmark aprovada com 8 pedidos simultâneos.
 
-[docs/models.md](docs/models.md) lista os 31 modelos e os seus limites.
+[docs/models.md](docs/models.md) lista os 35 modelos e os seus limites.
 
 ## Documentação
 

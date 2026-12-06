@@ -124,7 +124,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 品質：在 8 個並行請求下通過基準品質集的比例。
 
-[docs/models.md](docs/models.md) 列出全部 31 個模型及其限制。
+[docs/models.md](docs/models.md) 列出全部 35 個模型及其限制。
 
 ## 文件
 

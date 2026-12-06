@@ -506,5 +506,41 @@
     "reasoningEffort": "binary",
     "sourceRecipe": "LiquidAI/LFM3-1.7B (agent-tuned 1.7B, LFM Open License v1.0)",
     "notes": "Small agent model to choose by id; not the utility helper (worse titles than lfm2.5-1.2b). Measured 2026-12-06: ~50 tok/s on one stream, 445 tok/s at 8 streams, quality 107/117 at 8-way (7 hard cases cut off still thinking at 8192-12288 tokens: clients get 32768). Thinking on by default; reasoning_effort none turns it off, unreliably (card). Follows instructions injected into tool results."
+  },
+  "qwen3.8-27b-nvfp4-dflash2-super": {
+    "container": "vllm-qwen3.8-27b-nvfp4-dflash2",
+    "port": 8000,
+    "maxModelLen": 262144,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "graded",
+    "reasoningEffortDefault": "medium",
+    "lifecycle": "normal",
+    "multimodal": true,
+    "speculativeDecoding": true,
+    "requestTimeoutSeconds": 3600,
+    "adapterOf": "qwen3.8-27b-nvfp4-dflash2",
+    "lora": "super",
+    "experimental": true,
+    "sourceRecipe": "harness-hub/Qwen3.8-27B-super-adapter (one rank-96 LoRA merged from the pi, OpenCode and Hermes adapters) on the qwen3.8-27b-nvfp4-dflash2 lane",
+    "notes": "The harness super-adapter on the default lane: one adapter for pi, OpenCode and Hermes. Its card reports higher scores with thinking on. Wired 2026-12-06 without its own benchmark."
+  },
+  "qwen3.8-27b-nvfp4-dflash2-think-pi": {
+    "container": "vllm-qwen3.8-27b-nvfp4-dflash2",
+    "port": 8000,
+    "maxModelLen": 262144,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "graded",
+    "reasoningEffortDefault": "medium",
+    "lifecycle": "normal",
+    "multimodal": true,
+    "speculativeDecoding": true,
+    "requestTimeoutSeconds": 3600,
+    "adapterOf": "qwen3.8-27b-nvfp4-dflash2",
+    "lora": "think-pi",
+    "experimental": true,
+    "sourceRecipe": "harness-hub/Qwen3.8-27B-think-pi-adapted (pi adapter trained with thinking on) on the qwen3.8-27b-nvfp4-dflash2 lane",
+    "notes": "For pi with thinking on: the thinking-on pi adapter on the default lane. Wired 2026-12-06 without its own benchmark."
   }
 }

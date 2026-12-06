@@ -48,8 +48,9 @@ If you already have a registry, merge the `dgx` block instead. The file lists th
 models and limits as `opencode.json`, with `input: ["text", "image"]` on multimodal models.
 Replace the shipped `apiKey` with `"$VLLM_API_KEY"` to read it from the environment.
 
-`qwen3.8-27b-nvfp4-dflash2-pi` is the default model with the pi harness adapter: see
-[Harness adapters](models.md#harness-adapters).
+`qwen3.8-27b-nvfp4-dflash2-pi` is the default model with the pi harness adapter, and
+`qwen3.8-27b-nvfp4-dflash2-think-pi` the one trained with thinking on; `-super` is one adapter
+for pi, OpenCode and Hermes. See [Harness adapters](models.md#harness-adapters).
 
 ## Hermes Agent
 

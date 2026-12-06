@@ -690,6 +690,11 @@ ADAPTER_SLOTS_SHORT="$(jq -r --slurpfile models "$MODELS_FILE" '.services[] | se
   | ([$c[] | select(test("^[A-Za-z0-9_.-]+=/models/"))] | length) as $n
   | select($i == null or ($c[$i + 1] | tonumber) < $n) | .container_name' "$ACTIVE_JSON" | tr '\n' ' ')"
 assert_equals "${ADAPTER_SLOTS_SHORT% }" "" "every lane that serves adapters has a slot for each (--max-loras)"
+# vLLM accepts only these --max-lora-rank values; another one (96) fails the start.
+ADAPTER_BAD_RANK="$(jq -r '.services[] | select(.command | index("--enable-lora"))
+  | .command as $c | ($c | index("--max-lora-rank")) as $i
+  | select($i == null or ([$c[$i + 1]] | inside(["1","8","16","32","64","128","256","320","512"]) | not)) | .container_name' "$ACTIVE_JSON" | tr '\n' ' ')"
+assert_equals "${ADAPTER_BAD_RANK% }" "" "every lane that serves adapters sets a --max-lora-rank vLLM accepts"
 # Compile and autotune results outlive a container recreate, so a recreated lane starts as
 # fast as a restarted one. They hold kernels and tuning tables, never request data. Lanes on
 # another engine are pinned by their own block above.

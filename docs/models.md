@@ -12,6 +12,8 @@ Model containers run offline. Download a model's weights before its first reques
 | `qwen3.8-27b-nvfp4-dflash2-pi` | Next | 262144 | yes | adapter | The default model with the pi harness adapter. |
 | `qwen3.8-27b-nvfp4-dflash2-opencode` | Next | 262144 | yes | adapter | The default model with the OpenCode harness adapter. |
 | `qwen3.8-27b-nvfp4-dflash2-hermes` | Next | 262144 | yes | adapter | The default model with the Hermes Agent harness adapter. |
+| `qwen3.8-27b-nvfp4-dflash2-super` | Next | 262144 | yes | adapter | The default model with the harness super-adapter (pi, OpenCode and Hermes in one). Experimental. |
+| `qwen3.8-27b-nvfp4-dflash2-think-pi` | Next | 262144 | yes | adapter | The default model with the pi adapter trained with thinking on. Experimental. |
 | `qwen3.8-flash-next-nvfp4` | B12X | 262144 | yes | exclusive | Hardest questions. ~49 tok/s. |
 | `qwen4-35b-a3b-nvfp4` | Qwen4 | 262144 | yes | exclusive | Qwen4 35B-A3B. Fastest under load: ~43 tok/s, 191 tok/s at 8 streams. |
 | `qwen4-35b-a3b-uncensored-nvfp4` | Qwen4 | 262144 | yes | exclusive | The lane above on dealignai's uncensored edit. Internal use only (license). |
@@ -90,6 +92,11 @@ waits for a model switch.
   the 0.26 lane: prefill 10 to 22% faster, 8 streams 8% faster, one stream 5% slower.
 - Renovate proposes new adapter revisions. Download and re-check them before deploying (the
   pull request lists the steps).
+- Also on the default lane, wired without their own benchmark (they share the lane and format
+  of the three above): `-super`, one rank-96 adapter merged from the pi, OpenCode and Hermes
+  ones, which its card scores higher with thinking on; and `-think-pi`, the pi adapter trained
+  with thinking on. Serving a rank-96 adapter raised the lane's `--max-lora-rank` from 32 to
+  128, the smallest value vLLM accepts above 96.
 - Inkling 2 Mini: `inkling-2-mini-pi`, `-hermes` and `-codex`, served by `inkling-2-mini` (each
   repo's `vllm/` copy, which uses vLLM's module names). Measured on 2026-12-05 at 8 concurrent
   requests with 32768 tokens: quality 121/121 (pi), 119/121 (Codex), 115/121 (Hermes: weaker on
@@ -287,7 +294,8 @@ and are stored once). It stays experimental: see its limits below.
 - A 32768-token window was too small: at 29k prompt tokens it thought through the rest of the
   window and never answered. At 131072 both 118k-token soak prompts were answered.
 - Not the utility helper: on OpenCode's title prompt it wrote usable titles for 3 of 10
-  messages, answering instead of naming, against 10 of 10 for `lfm2.5-1.2b`.
+  messages with thinking off, answering instead of naming, and none with thinking on (it spent
+  each 256-token budget reasoning, 8 s a request), against 10 of 10 in 0.17 s for `lfm2.5-1.2b`.
 
 ### `apertus-v1.5-70b`
 

@@ -40,6 +40,40 @@
           }
         },
         {
+          "id": "qwen3.8-27b-nvfp4-dflash2-think-pi",
+          "name": "Qwen 3.8 27B NVFP4 DFlash2 + think-pi adapter",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
+          "id": "qwen3.8-27b-nvfp4-dflash2-super",
+          "name": "Qwen 3.8 27B NVFP4 DFlash2 + harness super-adapter",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
           "id": "gpt-oss-20b",
           "name": "GPT-OSS 20B",
           "reasoning": false,

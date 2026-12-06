@@ -123,9 +123,11 @@ services:
       # The DFlash2 drafter runs without the adapter.
       - --enable-lora
       - --max-loras
-      - "4"
+      - "5"
+      # The super-adapter (one merged adapter for all three harnesses) is rank 96; the others 32.
+      # vLLM takes 8, 16, 32, 64, 128 and up: 128 is the smallest that fits 96.
       - --max-lora-rank
-      - "32"
+      - "128"
       # Renovate proposes new adapter revisions (renovate.json, "harness adapters").
       - --lora-modules
       # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Qwen3.8-27B-pi-adapted currentValue=main
@@ -134,6 +136,10 @@ services:
       - opencode=/models/models--harness-hub--Qwen3.8-27B-opencode-adapted/snapshots/81b37e96be2c3a49a86ee54ec127a98a3949ccd3
       # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Qwen3.8-27B-hermes-adapted currentValue=main
       - hermes=/models/models--harness-hub--Qwen3.8-27B-hermes-adapted/snapshots/bcf89b300f81f89715fe357e4e2f7bafee32a043
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Qwen3.8-27B-super-adapter currentValue=main
+      - super=/models/models--harness-hub--Qwen3.8-27B-super-adapter/snapshots/a7300a2a023afec7e7a629a377452d08129f7fe2
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Qwen3.8-27B-think-pi-adapted currentValue=main
+      - think-pi=/models/models--harness-hub--Qwen3.8-27B-think-pi-adapted/snapshots/1bf7759c39831f13b21a0801d72bbd4b10cdb43b
     volumes:
       - ../cache/vllm-qwen3.8-27b-nvfp4-dflash2/huggingface:/root/.cache/huggingface
       - ../models:/models:ro

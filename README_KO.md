@@ -128,7 +128,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 품질: 동시 요청 8개에서 벤치마크 품질 세트를 통과한 비율.
 
-[docs/models.md](docs/models.md)에 35개 모델 전체와 한계가 있습니다.
+[docs/models.md](docs/models.md)에 37개 모델 전체와 한계가 있습니다.
 
 ## 문서
 

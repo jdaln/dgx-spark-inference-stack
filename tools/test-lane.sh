@@ -60,8 +60,11 @@ done
 [[ "$missing" -eq 0 ]] || exit 1
 
 # A main lane that is up and not under test would make the first start here fail with 429.
+# A lane counts as under test when any id it serves is (its adapters share its container).
+under_test_containers=" $(for m in "${MODELS[@]}"; do jq -r --arg m "$m" '.[$m].container // empty' "$MODELS_FILE"; done | tr '\n' ' ') "
 for busy in $(jq -r 'to_entries[] | select(.value.lifecycle != "utility") | .key' "$MODELS_FILE"); do
   [[ " ${MODELS[*]} " == *" $busy "* ]] && continue
+  [[ "$under_test_containers" == *" $(jq -r --arg m "$busy" '.[$m].container' "$MODELS_FILE") "* ]] && continue
   if container_is_running "$(jq -r --arg m "$busy" '.[$m].container' "$MODELS_FILE")"; then
     echo "$busy is running; stop it first: docker compose --profile models stop $(resolve_service_json "$TMP_DIR/compose.json" "$busy" | jq -r .serviceName)" >&2
     exit 1

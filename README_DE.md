@@ -129,7 +129,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 Qualität: der Anteil des Qualitätssatzes des Benchmarks, der bei 8 gleichzeitigen Anfragen bestanden wurde.
 
-[docs/models.md](docs/models.md) listet alle 35 Modelle und ihre Grenzen.
+[docs/models.md](docs/models.md) listet alle 37 Modelle und ihre Grenzen.
 
 ## Dokumentation
 

@@ -130,7 +130,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 Kalite: 8 eşzamanlı istekte kıyaslamanın kalite setinden geçilen oran.
 
-[docs/models.md](docs/models.md) 35 modelin tamamını ve sınırlarını listeler.
+[docs/models.md](docs/models.md) 37 modelin tamamını ve sınırlarını listeler.
 
 ## Belgeler
 

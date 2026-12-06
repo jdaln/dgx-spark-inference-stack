@@ -244,6 +244,15 @@
             "context": 131072,
             "output": 32768
           }
+        },
+        "qwen3.8-27b-nvfp4-dflash2-super": {
+          "name": "Qwen 3.8 27B NVFP4 DFlash2 + harness super-adapter",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
         }
       }
     }

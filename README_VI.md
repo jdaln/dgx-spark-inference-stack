@@ -129,7 +129,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 Chất lượng: tỉ lệ bộ chất lượng của benchmark vượt qua với 8 yêu cầu đồng thời.
 
-[docs/models.md](docs/models.md) liệt kê cả 35 mô hình và giới hạn của chúng.
+[docs/models.md](docs/models.md) liệt kê cả 37 mô hình và giới hạn của chúng.
 
 ## Tài liệu
 

@@ -60,9 +60,9 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-預設模型 `qwen3.8-27b-nvfp4-dflash2` 和輔助模型需要 `vllm-node-dflash2`；Gemma 模型和
+預設模型 `qwen3.8-27b-nvfp4-dflash2` 需要 `vllm-node-next`，輔助模型需要 `vllm-node-dflash2`；Gemma 模型和
 `qwen3.8-flash-next-nvfp4` 需要 `vllm-node-b12x`；`glm-5.3-flash-maya-s` 需要
-`vllm-node-maya`。這些映像的建置見
+`vllm-node-maya`；`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4` 和 `mimo-v2.6-flash-uncensored-ds4` 需要 `vllm-node-ds4`；Qwen4 模型需要 `vllm-node-qwen4`。這些映像的建置見
 [docs/runtime-baseline.md](docs/runtime-baseline.md)。
 
 ### 4. 下載權重
@@ -111,22 +111,27 @@ bash tools/test-lane.sh gpt-oss-20b
 
 ## 模型
 
-| 模型 | 角色 | 上下文 | 映像 |
-|---|---|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | 預設，開啟思考 | 262144 | `vllm-node-dflash2` |
-| `qwen3.8-flash-next-nvfp4` | 最難的問題，獨佔 GPU | 262144 | `vllm-node-b12x` |
-| `gemma4-26b-a4b` | 多語言對話，影像 | 262144 | `vllm-node-b12x` |
-| `gpt-oss-20b` | 快速，較小 | 131072 | `vllm-node-mxfp4` |
-| `lfm2.5-1.2b` | 輔助模型，常駐 | 32768 | `vllm-node-dflash2` |
+| 模型 | 角色 | 品質 | 上下文 | 映像 |
+|---|---|---:|---:|---|
+| `qwen3.8-27b-nvfp4-dflash2` | 預設，開啟思考，影像與影片，約 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
+| `qwen3.8-flash-next-nvfp4` | 最難的問題，約 49 tok/s，獨占 GPU | 1.00 | 262144 | `vllm-node-b12x` |
+| `ernie-5.5-flash-ds4` | 280B，文字，約 17 tok/s，一次一個請求 | 0.99 | 262144 | `vllm-node-ds4` |
+| `gemma4-26b-a4b` | 多語言對話，影像與影片，約 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
+| `inkling-2-mini` | 思考始終開啟，影像，約 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `qwen4-35b-a3b-nvfp4` | 負載下最快（8 路並行 191 tok/s），影像與影片，約 43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `mimo-v2.6-flash-ds4` | 影像與音訊，23-33 tok/s，一次一個請求 | 0.94 | 262144 | `vllm-node-ds4` |
+| `lfm2.5-1.2b` | 輔助模型，常駐 |  | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) 列出全部 13 個模型及其限制。
+品質：在 8 個並行請求下通過基準品質集的比例。
+
+[docs/models.md](docs/models.md) 列出全部 37 個模型及其限制。
 
 ## 文件
 
 - [架構](docs/architecture.md)：元件、請求流程、端點、生命週期。
 - [設定](docs/configuration.md)：環境變數和 `models.json` 欄位。
 - [模型](docs/models.md)：目錄和各模型的限制。
-- [執行基線](docs/runtime-baseline.md)：四個映像及其建置方法。
+- [執行基線](docs/runtime-baseline.md)：六個映像及其建置方法。
 - [整合](docs/integrations.md)：Cline、OpenCode 和 pi。
 - [安全](docs/security.md)：容器強化、seccomp、SSH 遠端存取。
 - [疑難排解](docs/troubleshooting.md)：常見故障及處理方法。
@@ -151,7 +156,12 @@ Renovate Dependency Dashboard issue 中核准它。
 - **[local-inference-lab](https://github.com/local-inference-lab)**：B12X 映像所基於的、帶 GB10 核心的 vLLM 和 FlashInfer
   分支，以及 `qwen3.8-flash-next-nvfp4` 檢查點。
 - **[z-lab](https://huggingface.co/z-lab)**：Qwen3.8 27B 和 Gemma 4 模型使用的 DFlash 草稿模型。
+- **[harness-hub](https://huggingface.co/harness-hub)**：Qwen3.8 27B 的 pi、OpenCode 與 Hermes harness 轉接器; Inkling 2 Mini: pi, Hermes, Codex（[harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)）。
+- **[local-inference-lab](https://github.com/local-inference-lab)** 與 **eugr**：Qwen4 的 NVFP4 檢查點，以及選中它的配方。
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**：Qwen4 模型的配置與映像所依據的 DGX Spark 上的 Qwen4 研究。
+- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**：去審查版 Qwen4 檢查點（DealignAI Community Model License v0.3：僅限內部使用）。
 - **[Project Maya](https://github.com/mw00/project-maya)**：讓 GLM-5.3-Flash 在單台 Spark 上執行的引擎和 Maya-S 權重。
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica)： 讓向量量化的 ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash 在單台 Spark 上執行的引擎及其權重。
 
 ## 授權
 

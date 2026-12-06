@@ -18,7 +18,8 @@
 # drops under VARIANT_MIN_FREE_GIB (default 10) during startup.
 #
 #   bash tools/run-variant.sh [--image IMAGE] [--volume SPEC]... [--mem-limit SIZE] <model-id> <variant> '<jq filter>' ['<env JSON object>']
-#   bash tools/run-variant.sh --restore <model-id>    # back to the committed shape, not started
+#   bash tools/run-variant.sh --restore <model-id>    # back to the committed shape, not started;
+#                                                     # restarts the utility helper if this script stopped it
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -51,9 +52,28 @@ TMP_DIR="$(make_workspace_tmp_dir run-variant)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 render_active_compose_json "$TMP_DIR/compose.json"
 
+# The waker restarts the utility helper only after stopping it itself; a stop from here looks
+# manual to it. This file records ours, so --restore can bring the helper back.
+UTILITY_MARK="$WORKSPACE_TMP_DIR/run-variant-utility-stopped"
+
 if [[ "$1" == --restore ]]; then
   service="$(resolve_service_json "$TMP_DIR/compose.json" "$2" | jq -r .serviceName)"
-  compose_cmd --profile models -f "$ROOT_COMPOSE_FILE" up --no-start --no-deps --force-recreate "$service"
+  # The committed shape, whatever the testing shell sets: no container log, engine logging off.
+  (unset DOCKER_LOG_DRIVER VLLM_LOGGING; compose_cmd --profile models -f "$ROOT_COMPOSE_FILE" up --no-start --no-deps --force-recreate "$service")
+  if [[ -f "$UTILITY_MARK" ]]; then
+    utility="$(cat "$UTILITY_MARK")"
+    blocker=""
+    for other in $(jq -r 'to_entries[] | select(.value.lifecycle == "exclusive" or .value.coRunShare != null) | .value.container' "$MODELS_FILE"); do
+      if container_is_running "$other"; then blocker="$other"; break; fi
+    done
+    if [[ -n "$blocker" ]]; then
+      echo "leaving the utility helper $utility stopped: $blocker is running"
+    else
+      echo "starting the utility helper $utility again"
+      docker start "$utility" >/dev/null
+      rm -f "$UTILITY_MARK"
+    fi
+  fi
   exit
 fi
 
@@ -70,18 +90,33 @@ service="$(jq -r .serviceName <<<"$SERVICE_JSON")"
 container="$(jq -r .containerName <<<"$SERVICE_JSON")"
 lifecycle="$(jq -r --arg m "$model_id" '.[$m].lifecycle // "normal"' "$MODELS_FILE")"
 
-# The waker's single-tenant rule: no second main lane next to this one.
-for other in $(jq -r --arg m "$model_id" 'to_entries[] | select(.key != $m and .value.lifecycle != "utility") | .value.container' "$MODELS_FILE"); do
+# The waker's single-tenant rule: no second main lane next to this one. Entries on this lane's
+# own container (its LoRA adapters, adapterOf) are this lane, which the variant replaces.
+for other in $(jq -r --arg m "$model_id" --arg c "$container" 'to_entries[] | select(.key != $m and .value.lifecycle != "utility" and .value.container != $c) | .value.container' "$MODELS_FILE" | sort -u); do
   if container_is_running "$other"; then
     echo "$other is running; stop it before starting a variant: docker stop $other" >&2
     exit 1
   fi
 done
+
+# The lane's cache folders must belong to the user it runs as, or the engine fails on
+# "Permission denied". download-weights.sh creates them, also for a lane whose weights exist.
+lane_uid="$(jq -r '.user // "" | split(":")[0]' <<<"$SERVICE_JSON")"
+if [[ "$lane_uid" =~ ^[0-9]+$ ]]; then
+  while IFS= read -r src; do
+    if [[ ! -d "$src" || "$(stat -c %u "$src")" != "$lane_uid" ]]; then
+      echo "$src is missing or not owned by uid $lane_uid; run: bash tools/download-weights.sh $model_id" >&2
+      exit 1
+    fi
+  done < <(jq -r --arg c "$REPO_DIR/cache/" '.volumes[]? | select(.type == "bind" and (.source | startswith($c))) | .source' <<<"$SERVICE_JSON")
+fi
 if [[ "$lifecycle" == exclusive ]]; then
   utility="$(jq -r 'first(to_entries[] | select(.value.lifecycle == "utility") | .value.container) // empty' "$MODELS_FILE")"
   if [[ -n "$utility" ]] && container_is_running "$utility"; then
-    echo "stopping the utility helper $utility for exclusive lane $model_id (the waker restarts it later)"
+    echo "stopping the utility helper $utility for exclusive lane $model_id (--restore starts it again)"
     docker stop -t 30 "$utility" >/dev/null
+    mkdir -p "$WORKSPACE_TMP_DIR"
+    echo "$utility" > "$UTILITY_MARK"
   fi
 fi
 

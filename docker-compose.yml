@@ -5,6 +5,12 @@ include:
   - compose/models-gemma.yml
   - compose/models-glm.yml
   - compose/models-liquid.yml
+  - compose/models-inkling.yml
+  - compose/models-apertus.yml
+  - compose/models-llmjp.yml
+  - compose/models-ernie.yml
+  - compose/models-mimo.yml
+  - compose/models-qwen4.yml
 
 services:
   waker:
@@ -15,6 +21,9 @@ services:
     # Node as PID 1 ignores SIGTERM; tini forwards it so stops take seconds, not the 10 s timeout.
     init: true
     cap_drop: [ALL]
+    # Lanes run as uid 65532 and own their cache files; clearing them (CACHE_MAX_AGE_DAYS,
+    # tools/clean-caches.sh) needs this one back. The Docker socket gives the waker more anyway.
+    cap_add: [DAC_OVERRIDE]
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs:
@@ -33,11 +42,13 @@ services:
       TICK_MS: "1000"
       BUSY_STATUS_CODE: "429"
       VERBOSE: ${WAKER_VERBOSE:-0}
+      # GPU memory per lane run, with timestamps; off unless set (/stats/gpu_memory_stats.csv).
+      STATS_FILE: ${WAKER_STATS_FILE:-}
+      # The admin API (docs/security.md#admin-api): off unless set, 32 characters at least.
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+    # No logs in production. While testing, DOCKER_LOG_DRIVER=local keeps rotating logs.
     logging:
-      driver: ${DOCKER_LOG_DRIVER:-json-file}
-      options:
-        max-size: "10m"
-        max-file: "3"
+      driver: ${DOCKER_LOG_DRIVER:-none}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./stats:/stats
@@ -62,6 +73,9 @@ services:
       dockerfile: ./request-validator/Dockerfile
     container_name: vllm-request-validator
     init: true
+    # A uid with no host account: the image's node user is uid 1000, which on a host is usually
+    # the first person's account.
+    user: "65531:65531"
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
@@ -71,11 +85,9 @@ services:
       PORT: "18081"
       VERBOSE: ${WAKER_VERBOSE:-0}
       VLLM_API_KEY: ${VLLM_API_KEY:-63TestTOKEN0REPLACEME}
+    # No logs in production. While testing, DOCKER_LOG_DRIVER=local keeps rotating logs.
     logging:
-      driver: ${DOCKER_LOG_DRIVER:-json-file}
-      options:
-        max-size: "10m"
-        max-file: "3"
+      driver: ${DOCKER_LOG_DRIVER:-none}
     restart: unless-stopped
     networks:
       - vllm_internal
@@ -88,26 +100,27 @@ services:
       retries: 3
 
   api-gateway:
-    image: nginx:1.27-alpine@sha256:63ffc0d1f14e4082b832c6a42e606e9a0384a526f16ddd720af7c1f018f2f7c4
+    image: nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
     container_name: vllm-gateway
     entrypoint: ["nginx", "-g", "daemon off;"]
+    # Not root, and a uid with no host account (nginx's own, 101, is a system account on many
+    # hosts): it starts as that uid, so it needs no capability to switch. Its pid file and temp
+    # folders are RAM, owned by it.
+    user: "65533:65533"
     cap_drop: [ALL]
-    cap_add: [CHOWN, SETGID, SETUID]
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs:
-      - /tmp:noexec,nosuid,size=10m
-      - /var/cache/nginx:noexec,nosuid,size=10m
-      - /run:noexec,nosuid,size=1m
+      - /tmp:noexec,nosuid,size=10m,uid=65533,gid=65533
+      - /var/cache/nginx:noexec,nosuid,size=10m,uid=65533,gid=65533
+      - /run:noexec,nosuid,size=1m,uid=65533,gid=65533
     depends_on:
       request-validator:
         condition: service_healthy
     ports: ["127.0.0.1:8009:8080"]
+    # No logs in production. While testing, DOCKER_LOG_DRIVER=local keeps rotating logs.
     logging:
-      driver: ${DOCKER_LOG_DRIVER:-json-file}
-      options:
-        max-size: "10m"
-        max-file: "3"
+      driver: ${DOCKER_LOG_DRIVER:-none}
     volumes:
       - ./gateway.conf:/etc/nginx/conf.d/gateway.conf:ro 
     restart: unless-stopped

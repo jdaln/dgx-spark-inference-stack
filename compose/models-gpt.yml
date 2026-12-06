@@ -11,15 +11,23 @@ x-model-common: &model-common
   devices:
     - /dev/infiniband:/dev/infiniband
   shm_size: "16g"
+  # Scratch in RAM: what an engine or library leaves in /tmp never reaches the disk.
+  # Not root: the engine runs as uid 65532 (docs/security.md#users-inside-the-containers). Its
+  # HOME, /root, is RAM owned by that uid, exec allowed: JIT kernels load from it (as from the
+  # cache folders inside, which are ./cache/<lane>/ mounts).
+  user: "65532:65532"
+  tmpfs:
+    - /tmp:noexec,nosuid,size=8g
+    - /root:exec,nosuid,size=1g,uid=65532,gid=65532,mode=0700
+    # Its own RAM: Docker creates /root/.cache as root to hold the cache mounts.
+    - /root/.cache:exec,nosuid,size=1g,uid=65532,gid=65532,mode=0700
   ulimits:
     memlock: -1
     stack: 67108864
   restart: "no"
+  # No logs in production. While testing, DOCKER_LOG_DRIVER=local keeps rotating logs.
   logging:
-    driver: ${DOCKER_LOG_DRIVER:-json-file}
-    options:
-      max-size: "10m"
-      max-file: "3"
+    driver: ${DOCKER_LOG_DRIVER:-none}
   # No egress, no capabilities, no setuid gain; weights come from ./models (docs/security.md).
   cap_drop:
     - ALL
@@ -33,6 +41,13 @@ x-env-common: &env-common
   TRANSFORMERS_OFFLINE: "1"
   HF_HUB_CACHE: /models
   HF_HOME: /root/.cache/huggingface
+  # The uid has no passwd entry: name it (Torch asks at import), its home, and the Torch cache
+  # folder the mount serves.
+  USER: lane
+  HOME: /root
+  TORCHINDUCTOR_CACHE_DIR: /tmp/torchinductor_root
+  # Numba caches next to its source by default, in site-packages, which the uid cannot write.
+  NUMBA_CACHE_DIR: /root/.cache/numba
   TIKTOKEN_ENCODINGS_BASE: ${GPT_TIKTOKEN_ENCODINGS_BASE:-/workspace/vllm/tiktoken_encodings}
   VLLM_API_KEY: ${VLLM_API_KEY:-63TestTOKEN0REPLACEME}
   VLLM_NO_USAGE_STATS: "1"
@@ -98,12 +113,16 @@ services:
       - fastsafetensors
       - --disable-log-stats
       - --disable-log-requests
+      - --disable-uvicorn-access-log
       - --enable-auto-tool-choice
       - --tool-call-parser
       - openai
     volumes:
       - ../cache/vllm-oss20b/huggingface:/root/.cache/huggingface
       - ../cache/vllm-oss20b/flashinfer:/root/.cache/flashinfer
+      # This FlashInfer writes the MoE kernels it generates into its own package: not root, the
+      # lane cannot, so that folder (absent from the image) is a cache folder too.
+      - ../cache/vllm-oss20b/flashinfer_gen:/usr/local/lib/python3.12/dist-packages/flashinfer/data/csrc/nv_internal/tensorrt_llm/cutlass_instantiations
       - ../cache/vllm-oss20b/vllm:/root/.cache/vllm
       - ../cache/vllm-oss20b/ccache:/root/.ccache
       - ../models:/models:ro
@@ -155,6 +174,7 @@ services:
       - fastsafetensors
       - --disable-log-stats
       - --disable-log-requests
+      - --disable-uvicorn-access-log
       - --enable-auto-tool-choice
       - --tool-call-parser
       - openai
@@ -168,6 +188,9 @@ services:
     volumes:
       - ../cache/vllm-oss120b/huggingface:/root/.cache/huggingface
       - ../cache/vllm-oss120b/flashinfer:/root/.cache/flashinfer
+      # This FlashInfer writes the MoE kernels it generates into its own package: not root, the
+      # lane cannot, so that folder (absent from the image) is a cache folder too.
+      - ../cache/vllm-oss120b/flashinfer_gen:/usr/local/lib/python3.12/dist-packages/flashinfer/data/csrc/nv_internal/tensorrt_llm/cutlass_instantiations
       - ../cache/vllm-oss120b/vllm:/root/.cache/vllm
       - ../cache/vllm-oss120b/ccache:/root/.ccache
       - ../models:/models:ro
@@ -218,6 +241,7 @@ services:
       - fastsafetensors
       - --disable-log-stats
       - --disable-log-requests
+      - --disable-uvicorn-access-log
       - --enable-auto-tool-choice
       - --tool-call-parser
       - openai
@@ -231,6 +255,9 @@ services:
     volumes:
       - ../cache/vllm-huihui-gpt-oss-120b-abliterated/huggingface:/root/.cache/huggingface
       - ../cache/vllm-huihui-gpt-oss-120b-abliterated/flashinfer:/root/.cache/flashinfer
+      # This FlashInfer writes the MoE kernels it generates into its own package: not root, the
+      # lane cannot, so that folder (absent from the image) is a cache folder too.
+      - ../cache/vllm-huihui-gpt-oss-120b-abliterated/flashinfer_gen:/usr/local/lib/python3.12/dist-packages/flashinfer/data/csrc/nv_internal/tensorrt_llm/cutlass_instantiations
       - ../cache/vllm-huihui-gpt-oss-120b-abliterated/vllm:/root/.cache/vllm
       - ../cache/vllm-huihui-gpt-oss-120b-abliterated/ccache:/root/.ccache
       - ../models:/models:ro

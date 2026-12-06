@@ -103,6 +103,7 @@ function makeResult(entry, explicitModelId = null) {
     build: entry.service.build ?? null,
     ipc: entry.service.ipc ?? null,
     shm_size: entry.service.shm_size ?? null,
+    user: entry.service.user ?? null,
     privileged: entry.service.privileged ?? false,
     security_opt: entry.service.security_opt ?? [],
     cap_drop: entry.service.cap_drop ?? [],

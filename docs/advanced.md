@@ -10,7 +10,8 @@ Adding a model, changing the scheduler, keeping a model loaded. Coding agents: r
 Copy the nearest existing lane in the matching `compose/models-*.yml` file. Keep its
 anchors: they carry the hardening that `tools/validate-stack.sh` requires (see
 [security.md](security.md#model-containers)). Pin `--revision`. A new fragment must be listed
-under `include:` in `docker-compose.yml`.
+under `include:` in `docker-compose.yml`. The anchors also run the lane as uid 65532;
+`tools/download-weights.sh` creates its cache folders for that uid (step 3).
 
 ```yaml
 services:
@@ -119,13 +120,15 @@ the lane's `notes`. Then set client limits, update [models.md](models.md) and dr
 
 ## Changing scheduler policy
 
-The waker runs one main model plus the utility lane. To allow more:
+The waker runs one main model plus the utility lane, or two lanes that carry a `coRunShare`
+while their shares fit `CO_RUN_BUDGET` ([configuration.md](configuration.md#waker)). To pair
+another lane:
 
-- Change the busy check in `waker/index.js` (`getRunningManagedExcept()`), not single call
-  sites.
-- Re-check the `--gpu-memory-utilization` totals. Concurrent main models on this host must
-  stay under about 0.94 together.
-- Decide what `exclusive` and `utility` mean once main models share the GPU.
+- Give it a `coRunShare` equal to its `--gpu-memory-utilization`. Each engine uses about
+  11 GiB above its share, so two shares must stay near 0.75 together on this host.
+- Pass `tools/test-corun.sh` with each lane it may meet, then `tools/bench-swarm.mjs` with
+  the load it is for, keeping at least 10 GiB of `MemAvailable`.
+- The rule lives in `getBlockingManaged()` in `waker/index.js`, not in single call sites.
 
 ## Keeping a model loaded
 

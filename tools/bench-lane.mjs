@@ -9,14 +9,13 @@
 //               quality is measured under load, not just in isolation
 // Speculative-decoding acceptance and preemptions are read from the lane container's
 // /metrics when the engine exposes them (vLLM drops engine stats with --disable-log-stats).
-import http from "node:http";
-import https from "node:https";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildQualityCases, selfTest } from "./lib/bench-quality.mjs";
+import { errorText, request } from "./lib/gateway-client.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_DIR = resolve(SCRIPT_DIR, "..");
@@ -31,7 +30,7 @@ const SAMPLING = {
 };
 
 const USAGE = `usage: bench-lane.mjs --model ID [--suites speed,prefill,throughput,quality] [--quick]
-  [--quality-concurrency N] [--throughput-levels 1,2,4,8] [--throughput-per-worker N]
+  [--quality-concurrency N] [--quality-max-tokens N (0: no cap)] [--throughput-levels 1,2,4,8] [--throughput-per-worker N]
   [--speed-max-tokens N] [--speed-repeats N] [--prefill-sizes 1000,32000,128000]
   [--sampling default|greedy|qwen-instruct|JSON] [--thinking default|off] [--reasoning-effort X]
   [--label NAME] [--out PATH] [--url URL] [--api-key KEY] [--request-timeout-seconds N]
@@ -43,6 +42,9 @@ function parseArgs(argv) {
     suites: ["speed", "prefill", "throughput", "quality"],
     quick: false,
     qualityConcurrency: 8,
+    // null: each quality case keeps its own max_tokens; N: at least N; 0: none (the lane's
+    // context is the limit), so long thinking is never cut short.
+    qualityMaxTokens: null,
     throughputLevels: [1, 2, 4, 8],
     throughputPerWorker: 2,
     speedMaxTokens: 512,
@@ -68,6 +70,7 @@ function parseArgs(argv) {
       case "--suites": config.suites = list(next()); break;
       case "--quick": config.quick = true; break;
       case "--quality-concurrency": config.qualityConcurrency = Number(next()); break;
+      case "--quality-max-tokens": config.qualityMaxTokens = Number(next()); break;
       case "--throughput-levels": config.throughputLevels = list(next()).map(Number); break;
       case "--throughput-per-worker": config.throughputPerWorker = Number(next()); break;
       case "--speed-max-tokens": config.speedMaxTokens = Number(next()); break;
@@ -94,6 +97,16 @@ function parseArgs(argv) {
   return config;
 }
 
+// A quality case's request with --quality-max-tokens applied (see config.qualityMaxTokens).
+function qualityRequest(request, maxTokens) {
+  if (maxTokens === null || maxTokens === undefined) return request;
+  if (maxTokens === 0) {
+    const { max_tokens: _dropped, ...rest } = request;
+    return rest;
+  }
+  return { ...request, max_tokens: Math.max(request.max_tokens ?? 0, maxTokens) };
+}
+
 function samplingParams(name) {
   if (SAMPLING[name]) return SAMPLING[name];
   try {
@@ -108,7 +121,7 @@ function buildBody(config, lane, request) {
   const body = { model: config.model, ...request, ...samplingParams(config.sampling) };
   if (config.reasoningEffort) body.reasoning_effort = config.reasoningEffort;
   if (config.thinking === "off") {
-    if (lane.reasoningEffort === "graded" || lane.reasoningEffort === "binary") {
+    if (lane.reasoningEffort?.startsWith("graded") || lane.reasoningEffort === "binary") {
       body.reasoning_effort = "none";
     } else {
       body.chat_template_kwargs = { ...(body.chat_template_kwargs ?? {}), enable_thinking: false };
@@ -117,70 +130,6 @@ function buildBody(config, lane, request) {
   return body;
 }
 
-// node:http, not fetch: undici's 300 s headers timeout would cut off long requests.
-function request(config, path, body, { onEvent } = {}) {
-  return new Promise((resolvePromise) => {
-    const url = new URL(path, config.url);
-    const payload = JSON.stringify(body);
-    const started = performance.now();
-    const lib = url.protocol === "https:" ? https : http;
-    let settled = false;
-    const finish = (value) => {
-      if (settled) return;
-      settled = true;
-      resolvePromise({ ...value, elapsedMs: performance.now() - started });
-    };
-    const req = lib.request(url, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${config.apiKey}`,
-        "content-length": Buffer.byteLength(payload),
-      },
-    }, (res) => {
-      let raw = "";
-      let buffer = "";
-      res.setEncoding("utf8");
-      res.on("data", (chunk) => {
-        if (!onEvent || res.statusCode !== 200) {
-          raw += chunk;
-          return;
-        }
-        buffer += chunk;
-        let index;
-        while ((index = buffer.indexOf("\n")) >= 0) {
-          const line = buffer.slice(0, index).trim();
-          buffer = buffer.slice(index + 1);
-          if (!line.startsWith("data:")) continue;
-          const data = line.slice(5).trim();
-          if (!data || data === "[DONE]") continue;
-          try {
-            onEvent(JSON.parse(data), performance.now());
-          } catch {
-            // ignore keep-alive or malformed lines
-          }
-        }
-      });
-      res.on("end", () => {
-        let json = null;
-        if (raw) {
-          try {
-            json = JSON.parse(raw);
-          } catch {
-            json = null;
-          }
-        }
-        finish({ status: res.statusCode, json, raw: json ? undefined : raw.slice(0, 300) });
-      });
-      res.on("error", (error) => finish({ status: 0, error: String(error) }));
-    });
-    req.setTimeout(config.requestTimeoutMs, () => req.destroy(new Error("client timeout")));
-    req.on("error", (error) => finish({ status: 0, error: String(error) }));
-    req.end(payload);
-  });
-}
-
-const errorText = (res) => res.error ?? res.json?.error?.message ?? res.raw ?? `HTTP ${res.status}`;
 
 async function timedStream(config, body) {
   const t0 = performance.now();
@@ -388,7 +337,7 @@ async function runQuality(config, lane) {
     while (next < cases.length) {
       const item = cases[next];
       next += 1;
-      const res = await request(config, "/v1/chat/completions", buildBody(config, lane, item.request));
+      const res = await request(config, "/v1/chat/completions", buildBody(config, lane, qualityRequest(item.request, config.qualityMaxTokens)));
       const choice = res.json?.choices?.[0];
       const message = choice?.message ?? {};
       const reasoning = message.reasoning ?? message.reasoning_content ?? "";
@@ -441,6 +390,11 @@ async function main() {
   const config = parseArgs(process.argv.slice(2));
   if (config.selfTest) {
     const failures = await selfTest({ fillerPath: FILLER_PATH, withSandbox: config.withSandbox });
+    const r = { messages: [], max_tokens: 4096 };
+    if (qualityRequest(r, null).max_tokens !== 4096) failures.push("qualityRequest: default keeps the case cap");
+    if (qualityRequest(r, 12288).max_tokens !== 12288) failures.push("qualityRequest: N raises the cap");
+    if (qualityRequest({ ...r, max_tokens: 16384 }, 12288).max_tokens !== 16384) failures.push("qualityRequest: N never lowers a cap");
+    if ("max_tokens" in qualityRequest(r, 0)) failures.push("qualityRequest: 0 drops the cap");
     if (failures.length) {
       console.error(`self-test FAILED:\n  ${failures.join("\n  ")}`);
       process.exit(1);
@@ -458,7 +412,7 @@ async function main() {
     startedAt: new Date().toISOString(),
     settings: {
       sampling: config.sampling, thinking: config.thinking, reasoningEffort: config.reasoningEffort, quick: config.quick,
-      qualityConcurrency: config.qualityConcurrency, speedMaxTokens: config.speedMaxTokens,
+      qualityConcurrency: config.qualityConcurrency, qualityMaxTokens: config.qualityMaxTokens, speedMaxTokens: config.speedMaxTokens,
     },
     suites: {},
   };

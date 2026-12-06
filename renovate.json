@@ -5,14 +5,22 @@
   "timezone": "Etc/UTC",
   "dependencyDashboard": true,
   "docker-compose": {
-    "fileMatch": ["(^|/)compose/[^/]+\\.ya?ml$"]
+    "managerFilePatterns": ["/(^|/)compose/[^/]+\\.ya?ml$/"]
   },
   "customManagers": [
     {
       "customType": "regex",
-      "fileMatch": ["^\\.github/workflows/.*\\.ya?ml$"],
+      "managerFilePatterns": ["/^\\.github/workflows/.*\\.ya?ml$/"],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s*\\n\\s*(?:[A-Za-z_][A-Za-z0-9_]*=)?(?:[^@\\s]+:)?(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "LoRA adapters pinned to a Hugging Face commit in a lane's --lora-modules",
+      "managerFilePatterns": ["/(^|/)compose/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>git-refs) depName=(?<depName>\\S+) currentValue=(?<currentValue>\\S+)\\s*\\n\\s*- [A-Za-z0-9_.-]+=/models/models--[^/\\s]+/snapshots/(?<currentDigest>[0-9a-f]{40})"
       ]
     }
   ],
@@ -20,14 +28,22 @@
     {
       "matchDatasources": ["docker"],
       "groupName": "docker images",
+      "schedule": ["before 4am on the first day of the month"]
+    },
+    {
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["git-refs"],
+      "matchDepNames": ["/^https://huggingface\\.co//"],
+      "groupName": "harness adapters",
       "schedule": ["before 4am on the first day of the month"],
-      "dependencyDashboardApproval": true
+      "prBodyNotes": [
+        "New adapter weights. Before deploying: `bash tools/download-weights.sh <lane>` for the lane that serves the adapter (it will not start until they are on disk), vet them like the current ones (safetensors only, `adapter_config.json` naming the lane's base model, rank within `--max-lora-rank`), then `bash tools/test-lane.sh` on the adapter ids and `tools/bench-lane.mjs --suites quality` on each."
+      ]
     },
     {
       "matchManagers": ["github-actions"],
       "groupName": "github actions",
-      "schedule": ["before 4am on the first day of the month"],
-      "dependencyDashboardApproval": true
+      "schedule": ["before 4am on the first day of the month"]
     }
   ]
 }

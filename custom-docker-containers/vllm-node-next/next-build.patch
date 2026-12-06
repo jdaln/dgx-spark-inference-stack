@@ -1,0 +1,42 @@
+diff --git a/Dockerfile b/Dockerfile
+index 176ec73..78ed186 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -289,11 +289,10 @@ ENV PROTOC_INCLUDE=/usr/include
+ RUN apt update && \
+     apt install -y --no-install-recommends \
+         ca-certificates pkg-config protobuf-compiler libprotobuf-dev libdw-dev && \
+-    rm -rf /var/lib/apt/lists/* && \
+-    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
+-      sh -s -- -y --profile minimal --default-toolchain ${RUSTUP_TOOLCHAIN} --no-modify-path && \
+-    rustc --version && \
+-    cargo --version
++    rm -rf /var/lib/apt/lists/*
++# No Rust toolchain: its download hosts are not reachable from this build network. vLLM
++# builds its Rust frontend (vllm-rs) only when VLLM_REQUIRE_RUST_FRONTEND is set, and no
++# lane here uses it (VLLM_USE_RUST_FRONTEND stays 0).
+ 
+ ARG TORCH_CUDA_ARCH_LIST="12.1a"
+ ENV TORCH_CUDA_ARCH_LIST=${TORCH_CUDA_ARCH_LIST}
+@@ -718,7 +717,7 @@ RUN --mount=type=cache,id=ccache,target=/root/.ccache \
+     --mount=type=cache,id=cargo-registry,target=/opt/cargo/registry \
+     --mount=type=cache,id=cargo-git,target=/opt/cargo/git \
+     --mount=type=cache,id=vllm-rust-target,target=/workspace/vllm/vllm/target \
+-    VLLM_REQUIRE_RUST_FRONTEND=1 CARGO_BUILD_JOBS=${MAX_JOBS} \
++    VLLM_REQUIRE_RUST_FRONTEND=0 CARGO_BUILD_JOBS=${MAX_JOBS} \
+     uv build --no-build-isolation --wheel . --out-dir=/workspace/wheels -v
+ 
+ # Keep this optional example with the selected source build for the runner.
+@@ -790,9 +789,9 @@ RUN --mount=type=bind,from=base,source=/workspace/vllm/nccl/build/pkg/deb,target
+ WORKDIR $VLLM_BASE_DIR
+ 
+ # Download Tiktoken files
+-RUN mkdir -p tiktoken_encodings && \
+-    wget -O tiktoken_encodings/o200k_base.tiktoken "https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken" && \
+-    wget -O tiktoken_encodings/cl100k_base.tiktoken "https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken"
++# The encodings come from tiktoken_encodings/ (custom-docker-containers/vllm-node-dflash2/
++# fetch-tiktoken.sh, sha256-checked): their host is not reachable from the build network.
++COPY tiktoken_encodings ./tiktoken_encodings
+ 
+ ARG PRE_TRANSFORMERS=0
+ 

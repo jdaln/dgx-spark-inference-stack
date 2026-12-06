@@ -8,15 +8,23 @@ x-model-common: &model-common
             count: "all"
             capabilities: ["gpu"]
   shm_size: "16g"
+  # Scratch in RAM: what an engine or library leaves in /tmp never reaches the disk.
+  # Not root: the engine runs as uid 65532 (docs/security.md#users-inside-the-containers). Its
+  # HOME, /root, is RAM owned by that uid, exec allowed: JIT kernels load from it (as from the
+  # cache folders inside, which are ./cache/<lane>/ mounts).
+  user: "65532:65532"
+  tmpfs:
+    - /tmp:noexec,nosuid,size=8g
+    - /root:exec,nosuid,size=1g,uid=65532,gid=65532,mode=0700
+    # Its own RAM: Docker creates /root/.cache as root to hold the cache mounts.
+    - /root/.cache:exec,nosuid,size=1g,uid=65532,gid=65532,mode=0700
   ulimits:
     memlock: -1
     stack: 67108864
   restart: "no"
+  # No logs in production. While testing, DOCKER_LOG_DRIVER=local keeps rotating logs.
   logging:
-    driver: ${DOCKER_LOG_DRIVER:-json-file}
-    options:
-      max-size: "10m"
-      max-file: "3"
+    driver: ${DOCKER_LOG_DRIVER:-none}
   # No egress, no capabilities, no setuid gain; weights come from ./models (docs/security.md).
   cap_drop:
     - ALL
@@ -34,6 +42,13 @@ x-env-common: &env-common
   TRANSFORMERS_OFFLINE: "1"
   HF_HUB_CACHE: /models
   HF_HOME: /root/.cache/huggingface
+  # The uid has no passwd entry: name it (Torch asks at import), its home, and the Torch cache
+  # folder the mount serves.
+  USER: lane
+  HOME: /root
+  TORCHINDUCTOR_CACHE_DIR: /tmp/torchinductor_root
+  # Numba caches next to its source by default, in site-packages, which the uid cannot write.
+  NUMBA_CACHE_DIR: /root/.cache/numba
   VLLM_API_KEY: ${VLLM_API_KEY:-63TestTOKEN0REPLACEME}
   VLLM_NO_USAGE_STATS: "1"
   VLLM_CONFIGURE_LOGGING: ${VLLM_LOGGING:-0}
@@ -91,6 +106,8 @@ services:
       # No Ray: it cannot find the node IP on the internal network.
       - --distributed-executor-backend
       - mp
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
       # Depth 8: deeper or load-scaled drafts were no faster.
       - --speculative-config
       - '{"method":"dflash","model":"z-lab/gemma-4-26B-A4B-it-DFlash","revision":"77d4202772dfe50b2396ec7bac9cfffc7b9e7057","num_speculative_tokens":8}'
@@ -168,6 +185,8 @@ services:
       # No Ray: it cannot find the node IP on the internal network.
       - --distributed-executor-backend
       - mp
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
       - --speculative-config
       - '{"method":"dflash","model":"z-lab/gemma-4-31B-it-DFlash","revision":"eabd648301ce28583cc14757912e5e0f84e152e1","num_speculative_tokens":8}'
       # Validated snapshot. Re-validate before changing it.
@@ -188,6 +207,84 @@ services:
       - ../cache/vllm-gemma4-31b/tilelang:/root/.tilelang
       - ../shared/tool_chat_template_gemma4.jinja:/workspace/tool_chat_template_gemma4.jinja:ro
       - ../shared/gemma4-31b-nvfp4-config:/workspace/gemma4-31b-nvfp4-config:ro
+    environment:
+      <<: *env-common
+      CUTE_DSL_ARCH: sm_121a
+      VLLM_WORKER_MULTIPROC_METHOD: spawn
+      # The draft needs the V2 model runner.
+      VLLM_USE_V2_MODEL_RUNNER: "1"
+    healthcheck:
+      <<: *healthcheck-default
+      start_period: 1800s
+
+  vllm-artemis-31b:
+    <<: *model-profiled
+    # Shape of vllm-gemma4-31b: same draft, window and share until measured.
+    image: ${VLLM_TRACK_IMAGE_B12X:-vllm-node-b12x}
+    container_name: vllm-artemis-31b
+    entrypoint: []
+    command:
+      - vllm
+      - serve
+      # Roleplay fine-tune of Gemma 4 31B (TheDrummer/Artemis-31B-v1.1), third-party weight-only
+      # NVFP4 (compressed-tensors NVFP4A16); lm_head, embeddings and the vision tower stay BF16.
+      # Images as on vllm-gemma4-31b; the base model has no audio tower.
+      - Dirys/Artemis-31B-v1.1-NVFP4A16
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --served-model-name
+      - artemis-31b
+      - --chat-template
+      - /workspace/tool_chat_template_gemma4.jinja
+      # 65536, not the base model's 180224: the weight-only FP4 requant reads 128k prompts at
+      # ~255 tok/s (500 s) and failed the 100k/120k long-context tasks; RP needs no more.
+      - --max-model-len
+      - "${ARTEMIS_31B_MAX_MODEL_LEN:-65536}"
+      - --gpu-memory-utilization
+      - "${ARTEMIS_31B_GPU_MEMORY_UTILIZATION:-0.75}"
+      # Admission gate off, as on vllm-gemma4-26b-a4b.
+      - --no-scheduler-reserve-full-isl
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - gemma4
+      - --reasoning-parser
+      - gemma4
+      # The checkpoint declares no KV quantization: BF16 KV, which Gemma system turns need.
+      - --kv-cache-dtype
+      - auto
+      # fastsafetensors, as on vllm-gemma4-26b-a4b.
+      - --load-format
+      - fastsafetensors
+      - --max-num-batched-tokens
+      - "${ARTEMIS_31B_MAX_NUM_BATCHED_TOKENS:-8192}"
+      - --tensor-parallel-size
+      - "${ARTEMIS_31B_TENSOR_PARALLEL_SIZE:-1}"
+      # No Ray: it cannot find the node IP on the internal network.
+      - --distributed-executor-backend
+      - mp
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
+      - --speculative-config
+      - '{"method":"dflash","model":"z-lab/gemma-4-31B-it-DFlash","revision":"eabd648301ce28583cc14757912e5e0f84e152e1","num_speculative_tokens":8}'
+      # Validated snapshot. Re-validate before changing it.
+      - --revision
+      - f121254a13b8acdd5233b0a0ee2db60b0f538780
+      - --tokenizer-revision
+      - f121254a13b8acdd5233b0a0ee2db60b0f538780
+    volumes:
+      - ../cache/vllm-artemis-31b/huggingface:/root/.cache/huggingface
+      - ../models:/models:ro
+      - ../cache/vllm-artemis-31b/flashinfer:/root/.cache/flashinfer
+      - ../cache/vllm-artemis-31b/torch_extensions:/root/.cache/torch_extensions
+      - ../cache/vllm-artemis-31b/torchinductor:/tmp/torchinductor_root
+      - ../cache/vllm-artemis-31b/vllm:/root/.cache/vllm
+      - ../cache/vllm-artemis-31b/b12x:/root/.cache/b12x
+      - ../cache/vllm-artemis-31b/triton:/root/.triton
+      - ../cache/vllm-artemis-31b/nv:/root/.nv
+      - ../cache/vllm-artemis-31b/tilelang:/root/.tilelang
+      - ../shared/tool_chat_template_gemma4.jinja:/workspace/tool_chat_template_gemma4.jinja:ro
     environment:
       <<: *env-common
       CUTE_DSL_ARCH: sm_121a

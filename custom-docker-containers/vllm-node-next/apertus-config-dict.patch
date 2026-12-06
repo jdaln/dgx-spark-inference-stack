@@ -1,0 +1,19 @@
+diff --git a/vllm/model_executor/models/apertus_mm.py b/vllm/model_executor/models/apertus_mm.py
+index 121bf3ff53..fbe6d92354 100644
+--- a/vllm/model_executor/models/apertus_mm.py
++++ b/vllm/model_executor/models/apertus_mm.py
+@@ -115,7 +115,13 @@ def _init_component_model(
+     component_config: PreTrainedConfig,
+     model_cls: type[torch.nn.Module] | None = None,
+ ) -> torch.nn.Module:
+-    config_dict = component_config.to_dict()
++    # Checkpoints with the older sub-config keys (vision_tokenizer_config, audio_tokenizer_config)
++    # leave them as plain dicts: transformers maps only vision_config and audio_config.
++    config_dict = (
++        dict(component_config)
++        if isinstance(component_config, dict)
++        else component_config.to_dict()
++    )
+     config = AutoConfig.for_model(config_dict.pop("model_type"), **config_dict)
+     return AutoModel.from_config(config) if model_cls is None else model_cls(config)
+ 

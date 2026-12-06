@@ -1,11 +1,12 @@
 // Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
 import { readFileSync } from "node:fs";
 
-const ALLOWED_TOOL_SUPPORT = new Set(["full", "force-required", "none"]);
+// auto-only: tool calls work under tool_choice auto, but the engine does not enforce "required".
+const ALLOWED_TOOL_SUPPORT = new Set(["full", "auto-only", "force-required", "none"]);
 const ALLOWED_LIFECYCLE = new Set(["normal", "utility", "exclusive"]);
 // Serving engine. It decides whether the validator can leave an omitted max_tokens to the
 // engine (see BACKEND_OWNS_TOKEN_BUDGET in request-validator).
-const ALLOWED_BACKENDS = new Set(["vllm", "sglang", "llamacpp", "maya"]);
+const ALLOWED_BACKENDS = new Set(["vllm", "sglang", "llamacpp", "maya", "ds4"]);
 
 const ALLOWED_VALIDATOR_PROFILES = new Set([
   "default",
@@ -16,10 +17,12 @@ const ALLOWED_VALIDATOR_PROFILES = new Set([
 ]);
 
 // How the validator rewrites thinking controls. thinkingDefault "off" forces thinking off
-// unless the client sets it. reasoningEffort "binary" maps reasoning_effort onto
-// enable_thinking; "graded" maps it onto the levels Qwen3.8 templates accept.
-const ALLOWED_THINKING_DEFAULTS = new Set(["template", "off"]);
-const ALLOWED_REASONING_EFFORT = new Set(["passthrough", "binary", "graded"]);
+// unless the client sets it; "always" marks a model that always thinks (Inkling), which the
+// validator leaves as "template" and test-lane checks accordingly. reasoningEffort "binary" maps reasoning_effort onto
+// enable_thinking; "graded" maps it onto the levels Qwen3.8 templates accept, "graded-qwen4" onto
+// Qwen4's (xhigh, high, low, off).
+const ALLOWED_THINKING_DEFAULTS = new Set(["template", "off", "always"]);
+const ALLOWED_REASONING_EFFORT = new Set(["passthrough", "binary", "graded", "graded-qwen4"]);
 const ALLOWED_REASONING_EFFORT_DEFAULTS = new Set(["none", "low", "medium", "high"]);
 
 // How long a lane may send nothing before its request ends with a 504: the whole wait for a
@@ -74,7 +77,17 @@ export function normalizeModelsConfig(raw, filePath) {
     if (!container) {
       fail(filePath, `model '${modelId}' is missing required field 'container'`);
     }
-    if (byContainer[container]) {
+    // A LoRA adapter served by another model's lane: its own model id, the base lane's
+    // container, and the name the lane gives the adapter (--lora-modules NAME=path).
+    const adapterOf = value.adapterOf ?? null;
+    const lora = value.lora ?? null;
+    if ((adapterOf === null) !== (lora === null)) {
+      fail(filePath, `model '${modelId}' must set both adapterOf and lora, or neither`);
+    }
+    if (lora !== null && (typeof lora !== "string" || !/^[A-Za-z0-9_.-]+$/.test(lora))) {
+      fail(filePath, `model '${modelId}' has invalid lora '${lora}' (letters, digits, '.', '_' or '-')`);
+    }
+    if (adapterOf === null && byContainer[container]) {
       fail(filePath, `container '${container}' is assigned to both '${byContainer[container]}' and '${modelId}'`);
     }
 
@@ -95,6 +108,18 @@ export function normalizeModelsConfig(raw, filePath) {
     const sourceRecipe = value.sourceRecipe ?? null;
     const notes = value.notes ?? null;
     const requestTimeoutSeconds = value.requestTimeoutSeconds ?? DEFAULT_REQUEST_TIMEOUT_SECONDS;
+    // The lane's --gpu-memory-utilization. A lane that has one may run beside other such lanes
+    // while their shares fit the waker's CO_RUN_BUDGET; every other lane runs alone.
+    const coRunShare = value.coRunShare ?? null;
+
+    if (coRunShare !== null) {
+      if (typeof coRunShare !== "number" || !(coRunShare > 0 && coRunShare < 1)) {
+        fail(filePath, `model '${modelId}' has invalid coRunShare '${coRunShare}' (a number above 0 and below 1)`);
+      }
+      if (lifecycle !== "normal") {
+        fail(filePath, `model '${modelId}' sets coRunShare but its lifecycle is '${lifecycle}', not 'normal'`);
+      }
+    }
 
     assertPositiveInteger(filePath, modelId, "port", port);
     assertPositiveInteger(filePath, modelId, "maxModelLen", maxModelLen);
@@ -109,8 +134,8 @@ export function normalizeModelsConfig(raw, filePath) {
     assertEnum(filePath, modelId, "reasoningEffort", reasoningEffort, ALLOWED_REASONING_EFFORT);
     if (reasoningEffortDefault !== null) {
       assertEnum(filePath, modelId, "reasoningEffortDefault", reasoningEffortDefault, ALLOWED_REASONING_EFFORT_DEFAULTS);
-      if (reasoningEffort !== "graded") {
-        fail(filePath, `model '${modelId}' sets reasoningEffortDefault but reasoningEffort is '${reasoningEffort}', not 'graded'`);
+      if (!reasoningEffort.startsWith("graded")) {
+        fail(filePath, `model '${modelId}' sets reasoningEffortDefault but reasoningEffort is '${reasoningEffort}', not graded`);
       }
     }
     assertEnum(filePath, modelId, "backend", backend, ALLOWED_BACKENDS);
@@ -146,6 +171,13 @@ export function normalizeModelsConfig(raw, filePath) {
     }
 
     const upstream = `http://${container}:${port}`;
+    // A host whose last dot-separated label is a number parses as an IPv4 address, so a
+    // container named like "vllm-model-v1.1" is not a valid URL host and never reports healthy.
+    try {
+      new URL(upstream);
+    } catch {
+      fail(filePath, `model '${modelId}' has container '${container}', which is not a valid URL host (a name must not end in "." and a number)`);
+    }
     const health = `${upstream}/health`;
     const entry = {
       model: modelId,
@@ -167,13 +199,37 @@ export function normalizeModelsConfig(raw, filePath) {
       sourceRecipe,
       notes,
       requestTimeoutSeconds,
+      coRunShare,
+      adapterOf,
+      lora,
       upstream,
       health
     };
 
     entries.push(entry);
     byModel[modelId] = entry;
-    byContainer[container] = modelId;
+    if (adapterOf === null) byContainer[container] = modelId;
+  }
+
+  for (const entry of entries.filter((e) => e.adapterOf !== null)) {
+    const base = byModel[entry.adapterOf];
+    if (!base) {
+      fail(filePath, `model '${entry.model}' is an adapter of '${entry.adapterOf}', which is not in the file`);
+    }
+    if (base.adapterOf !== null) {
+      fail(filePath, `model '${entry.model}' is an adapter of '${entry.adapterOf}', which is an adapter itself`);
+    }
+    if (base.container !== entry.container) {
+      fail(filePath, `model '${entry.model}' must use its base's container '${base.container}', not '${entry.container}'`);
+    }
+  }
+  const loraNames = new Set();
+  for (const entry of entries.filter((e) => e.adapterOf !== null)) {
+    const key = `${entry.container}/${entry.lora}`;
+    if (loraNames.has(key)) {
+      fail(filePath, `adapter '${entry.lora}' of '${entry.adapterOf}' is named by two model ids`);
+    }
+    loraNames.add(key);
   }
 
   return {

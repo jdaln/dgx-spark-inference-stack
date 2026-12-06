@@ -61,9 +61,9 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-يحتاج النموذج الافتراضي `qwen3.8-27b-nvfp4-dflash2` والنموذج المساعد إلى `vllm-node-dflash2`،
+يحتاج النموذج الافتراضي `qwen3.8-27b-nvfp4-dflash2` إلى `vllm-node-next` والنموذج المساعد إلى `vllm-node-dflash2`،
 وتحتاج نماذج Gemma و`qwen3.8-flash-next-nvfp4` إلى `vllm-node-b12x`، ويحتاج
-`glm-5.3-flash-maya-s` إلى `vllm-node-maya`. خطوات بنائها في
+`glm-5.3-flash-maya-s` إلى `vllm-node-maya`، و`ernie-5.5-flash-ds4` و`mimo-v2.6-flash-ds4` و`mimo-v2.6-flash-uncensored-ds4` إلى `vllm-node-ds4`، ونماذج Qwen4 إلى `vllm-node-qwen4`. خطوات بنائها في
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. تنزيل الأوزان
@@ -112,22 +112,27 @@ bash tools/test-lane.sh gpt-oss-20b
 
 ## النماذج
 
-| النموذج | الدور | السياق | الصورة |
-|---|---|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | الافتراضي، التفكير مفعّل | 262144 | `vllm-node-dflash2` |
-| `qwen3.8-flash-next-nvfp4` | أصعب الأسئلة، يستخدم وحدة GPU وحده | 262144 | `vllm-node-b12x` |
-| `gemma4-26b-a4b` | محادثة متعددة اللغات، صور | 262144 | `vllm-node-b12x` |
-| `gpt-oss-20b` | سريع، أصغر | 131072 | `vllm-node-mxfp4` |
-| `lfm2.5-1.2b` | مساعد، يبقى محمّلًا | 32768 | `vllm-node-dflash2` |
+| النموذج | الدور | الجودة | السياق | الصورة |
+|---|---|---:|---:|---|
+| `qwen3.8-27b-nvfp4-dflash2` | الافتراضي، التفكير مفعّل، صور وفيديو، نحو 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
+| `qwen3.8-flash-next-nvfp4` | أصعب الأسئلة، نحو 49 tok/s، يستخدم وحدة GPU وحده | 1.00 | 262144 | `vllm-node-b12x` |
+| `ernie-5.5-flash-ds4` | 280B، نص، نحو 17 tok/s، طلب واحد في كل مرة | 0.99 | 262144 | `vllm-node-ds4` |
+| `gemma4-26b-a4b` | محادثة متعددة اللغات، صور وفيديو، نحو 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
+| `inkling-2-mini` | التفكير مفعّل دائمًا، صور، نحو 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `qwen4-35b-a3b-nvfp4` | الأسرع تحت الحمل (191 tok/s عند 8 تدفقات)، صور وفيديو، نحو 43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `mimo-v2.6-flash-ds4` | صور وصوت، 23-33 tok/s، طلب واحد في كل مرة | 0.94 | 262144 | `vllm-node-ds4` |
+| `lfm2.5-1.2b` | مساعد، يبقى محمّلًا |  | 32768 | `vllm-node-dflash2` |
 
-يسرد [docs/models.md](docs/models.md) النماذج الثلاثة عشر كلها وحدودها.
+الجودة: نسبة ما اجتازه النموذج من مجموعة الجودة في الاختبار عند 8 طلبات متزامنة.
+
+يسرد [docs/models.md](docs/models.md) النماذج الـ37 كلها وحدودها.
 
 ## التوثيق
 
 - [البنية](docs/architecture.md): المكوّنات، مسار الطلب، نقاط النهاية، دورة الحياة.
 - [الإعداد](docs/configuration.md): متغيرات البيئة وحقول `models.json`.
 - [النماذج](docs/models.md): الكتالوج وقيود كل نموذج.
-- [أساس التشغيل](docs/runtime-baseline.md): الصور الأربع وطريقة بنائها.
+- [أساس التشغيل](docs/runtime-baseline.md): الصور الست وطريقة بنائها.
 - [التكاملات](docs/integrations.md): Cline وOpenCode وpi.
 - [الأمان](docs/security.md): تقوية الحاويات، seccomp، الوصول عن بُعد عبر SSH.
 - [استكشاف الأخطاء](docs/troubleshooting.md): الأعطال الشائعة وما العمل.
@@ -152,7 +157,12 @@ AGPL-3.0-or-later.
 - **[local-inference-lab](https://github.com/local-inference-lab)**: فروع من vLLM وFlashInfer بأنوية GB10 التي تُبنى منها صورة
   B12X، ونقطة الحفظ `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: نماذج المسودة DFlash لنماذج Qwen3.8 27B وGemma 4.
+- **[harness-hub](https://huggingface.co/harness-hub)**: محولات pi وOpenCode وHermes لنموذج Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+- **[local-inference-lab](https://github.com/local-inference-lab)** و**eugr**: نقطة تحقق Qwen4 بصيغة NVFP4، والوصفة التي اختارتها.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: دراسة Qwen4 على DGX Spark التي بُني عليها شكل نماذج Qwen4 وصورتها.
+- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: نقطة تحقق Qwen4 غير المقيّدة (ترخيص DealignAI Community Model License v0.3: للاستخدام الداخلي فقط).
 - **[Project Maya](https://github.com/mw00/project-maya)**: المحرّك وأوزان Maya-S التي تشغّل GLM-5.3-Flash على جهاز Spark واحد.
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): المحرّك الذي يشغّل نسخة مكمّمة متجهيًا من ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash على جهاز Spark واحد، وتلك الأوزان.
 
 ## الرخصة
 

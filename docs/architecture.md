@@ -7,7 +7,7 @@ Components, endpoints, request flow and model lifecycle.
 | API gateway (nginx) | 8009 | Single entry point. Routes `/v1/` traffic to the validator. |
 | Request validator | 18081 | Checks the key, reads `model`, normalizes the request, asks the waker for the model, proxies to it. |
 | Waker | 18080 | Starts and stops model containers, tracks health and idle time, allows one main model at a time. |
-| Model containers | 8000 | vLLM, one model each, Compose profile `models`. The two GLM lanes run Project Maya. |
+| Model containers | 8000 | vLLM, one model each, Compose profile `models`. The two GLM lanes run Project Maya, the ERNIE and MiMo lanes ds4-dfm-rs. |
 
 The first three run all the time. Model containers start and stop on demand.
 
@@ -24,6 +24,8 @@ the next request for it.
 - `GET /healthz`: gateway health.
 - `POST /v1/*`: chat, completions, responses.
 - `GET /debug/*`: the waker's debug endpoints, read-only.
+- `GET /admin/status`, `POST /admin/stop`, `POST /admin/release`: the admin API, which frees
+  the GPU. Off unless `ADMIN_API_KEY` is set: [security.md](security.md#admin-api).
 - `POST /tokenize`, `POST /detokenize`: the engine's tokenizer endpoints. They pass through
   the validator, so the model wakes on demand and the count covers the normalized body.
   Same body as `/v1/chat/completions`, chat template applied. Returns
@@ -37,6 +39,9 @@ the next request for it.
 - `POST /check/<model>`: non-blocking. 200 ready, 202 initializing, 429 busy, or a stored
   start failure.
 - `POST /touch/<container>`: reset the idle timer. Internal network only.
+- `POST /inflight/<container>?delta=1|-1`: the validator reports a request opening and
+  ending, so an admin stop can let open requests finish. Internal network only.
+- `/admin/status`, `/admin/stop`, `/admin/release`: as at the gateway, with the admin key.
 
 ## Request flow
 
@@ -50,6 +55,8 @@ the next request for it.
    - otherwise: start the container and wait for health.
 5. On 200 the validator rewrites the request per the lane's `models.json` flags (tool
    handling, thinking and reasoning-effort mapping) and proxies it to the model container.
+   An adapter id (`adapterOf`) goes to its base model's container, with `model` set to the
+   adapter's LoRA name.
    Message structure belongs to the model's chat template.
 6. On 429 the validator returns the busy response and `Retry-After` to the client.
 7. When the model sends nothing for the lane's `requestTimeoutSeconds` (1200 s unless
@@ -57,7 +64,7 @@ the next request for it.
    does not stream, that is the whole wait.
 
 The validator does not budget tokens. When a client omits `max_tokens`, vLLM uses
-`max_model_len - prompt_tokens`, and so does Maya. Other engines have their own defaults, so
+`max_model_len - prompt_tokens`, and so do Maya and ds4. Other engines have their own defaults, so
 `models.json` declares a `backend` per lane and the validator warns for a backend it has not
 verified.
 

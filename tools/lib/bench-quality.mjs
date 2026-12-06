@@ -682,7 +682,7 @@ export function extractCode(text) {
   return match ? match[1] : null;
 }
 
-export function runJsSandbox(source, { timeoutMs = 20000, image = "node:20-alpine" } = {}) {
+export function runJsSandbox(source, { timeoutMs = 20000, image = "node:24-alpine" } = {}) {
   const name = `bench-js-${randomBytes(4).toString("hex")}`;
   return new Promise((resolve) => {
     const child = spawn("docker", [
@@ -893,7 +893,7 @@ function imageCases() {
 
 // ---------------------------------------------------------------------------------------
 
-export function buildQualityCases({ quick = false, multimodal = false, tools = true, seed = 20261008, fillerPath, sandboxImage = "node:20-alpine" }) {
+export function buildQualityCases({ quick = false, multimodal = false, tools = true, seed = 20261008, fillerPath, sandboxImage = "node:24-alpine" }) {
   const cases = [
     ...mathCases(quick ? 12 : 24, seed),
     ...mathHardCases(quick ? 10 : 20, seed),

@@ -64,9 +64,9 @@ GPT-OSS imajı tek bir komuttur ve yaklaşık 20 dakika sürer:
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-Varsayılan model `qwen3.8-27b-nvfp4-dflash2` ve yardımcı model `vllm-node-dflash2`
+Varsayılan model `qwen3.8-27b-nvfp4-dflash2` `vllm-node-next`, yardımcı model `vllm-node-dflash2`
 gerektirir; Gemma modelleri ve `qwen3.8-flash-next-nvfp4` ise `vllm-node-b12x`,
-`glm-5.3-flash-maya-s` ise `vllm-node-maya` gerektirir. Bu derlemeler
+`glm-5.3-flash-maya-s` ise `vllm-node-maya`, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` ve `mimo-v2.6-flash-uncensored-ds4` ise `vllm-node-ds4`, Qwen4 modelleri ise `vllm-node-qwen4` gerektirir. Bu derlemeler
 [docs/runtime-baseline.md](docs/runtime-baseline.md) içindedir.
 
 ### 4. Ağırlıkları indirin
@@ -117,22 +117,27 @@ bash tools/test-lane.sh gpt-oss-20b
 
 ## Modeller
 
-| Model | Rol | Bağlam | İmaj |
-|---|---|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | varsayılan, düşünme açık | 262144 | `vllm-node-dflash2` |
-| `qwen3.8-flash-next-nvfp4` | en zor sorular, GPU'yu tek başına kullanır | 262144 | `vllm-node-b12x` |
-| `gemma4-26b-a4b` | çok dilli sohbet, görseller | 262144 | `vllm-node-b12x` |
-| `gpt-oss-20b` | hızlı, daha küçük | 131072 | `vllm-node-mxfp4` |
-| `lfm2.5-1.2b` | yardımcı, yüklü kalır | 32768 | `vllm-node-dflash2` |
+| Model | Rol | Kalite | Bağlam | İmaj |
+|---|---|---:|---:|---|
+| `qwen3.8-27b-nvfp4-dflash2` | varsayılan, düşünme açık, görsel ve video, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
+| `qwen3.8-flash-next-nvfp4` | en zor sorular, ~49 tok/s, GPU'yu tek başına kullanır | 1.00 | 262144 | `vllm-node-b12x` |
+| `ernie-5.5-flash-ds4` | 280B, metin, ~17 tok/s, aynı anda tek istek | 0.99 | 262144 | `vllm-node-ds4` |
+| `gemma4-26b-a4b` | çok dilli sohbet, görsel ve video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
+| `inkling-2-mini` | düşünme hep açık, görsel, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `qwen4-35b-a3b-nvfp4` | yük altında en hızlı (8 akışta 191 tok/s), görsel ve video, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `mimo-v2.6-flash-ds4` | görsel ve ses, 23-33 tok/s, aynı anda tek istek | 0.94 | 262144 | `vllm-node-ds4` |
+| `lfm2.5-1.2b` | yardımcı model, yüklü kalır |  | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) 13 modelin tamamını ve sınırlarını listeler.
+Kalite: 8 eşzamanlı istekte kıyaslamanın kalite setinden geçilen oran.
+
+[docs/models.md](docs/models.md) 37 modelin tamamını ve sınırlarını listeler.
 
 ## Belgeler
 
 - [Mimari](docs/architecture.md): bileşenler, istek akışı, uç noktalar, yaşam döngüsü.
 - [Yapılandırma](docs/configuration.md): ortam değişkenleri ve `models.json` alanları.
 - [Modeller](docs/models.md): katalog ve her modelin kısıtları.
-- [Çalışma temeli](docs/runtime-baseline.md): dört imaj ve nasıl derlendikleri.
+- [Çalışma temeli](docs/runtime-baseline.md): altı imaj ve nasıl derlendikleri.
 - [Entegrasyonlar](docs/integrations.md): Cline, OpenCode ve pi.
 - [Güvenlik](docs/security.md): konteyner sıkılaştırma, seccomp, SSH ile uzaktan erişim.
 - [Sorun giderme](docs/troubleshooting.md): sık arızalar ve yapılacaklar.
@@ -157,7 +162,12 @@ Bir güncellemeyi daha erken almak için Renovate Dependency Dashboard issue'sun
 - **[local-inference-lab](https://github.com/local-inference-lab)**: B12X imajının derlendiği, GB10 çekirdekleri içeren vLLM ve
   FlashInfer fork'ları ile `qwen3.8-flash-next-nvfp4` checkpoint'i.
 - **[z-lab](https://huggingface.co/z-lab)**: Qwen3.8 27B ve Gemma 4 modellerinin DFlash taslak modelleri.
+- **[harness-hub](https://huggingface.co/harness-hub)**: Qwen3.8 27B için pi, OpenCode ve Hermes harness adaptörleri; Inkling 2 Mini: pi, Hermes, Codex ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+- **[local-inference-lab](https://github.com/local-inference-lab)** ve **eugr**: Qwen4 NVFP4 checkpoint'i ve onu seçen tarif.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: Qwen4 modellerinin yapılandırmasına ve imajına temel olan, DGX Spark üzerindeki Qwen4 çalışması.
+- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: sansürsüz Qwen4 checkpoint'i (DealignAI Community Model License v0.3: yalnızca dahili kullanım).
 - **[Project Maya](https://github.com/mw00/project-maya)**: GLM-5.3-Flash'i tek bir Spark üzerinde çalıştıran motor ve Maya-S ağırlıkları.
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): vektör nicemlenmiş ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash'u tek bir Spark üzerinde çalıştıran motor ve bu ağırlıklar.
 
 ## Lisans
 

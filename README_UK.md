@@ -64,9 +64,9 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-Моделі за замовчуванням `qwen3.8-27b-nvfp4-dflash2` і службовій моделі потрібен
+Моделі за замовчуванням `qwen3.8-27b-nvfp4-dflash2` потрібен `vllm-node-next`, службовій моделі —
 `vllm-node-dflash2`; моделям Gemma і `qwen3.8-flash-next-nvfp4` потрібен `vllm-node-b12x`;
-моделі `glm-5.3-flash-maya-s` потрібен `vllm-node-maya`. Ці збірки описані в
+моделі `glm-5.3-flash-maya-s` потрібен `vllm-node-maya`, моделям `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` і `mimo-v2.6-flash-uncensored-ds4` потрібен `vllm-node-ds4`, моделям Qwen4 — `vllm-node-qwen4`. Ці збірки описані в
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Завантажити ваги
@@ -117,22 +117,27 @@ bash tools/test-lane.sh gpt-oss-20b
 
 ## Моделі
 
-| Модель | Роль | Контекст | Образ |
-|---|---|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | за замовчуванням, міркування увімкнено | 262144 | `vllm-node-dflash2` |
-| `qwen3.8-flash-next-nvfp4` | найскладніші питання, займає GPU сама | 262144 | `vllm-node-b12x` |
-| `gemma4-26b-a4b` | багатомовний чат, зображення | 262144 | `vllm-node-b12x` |
-| `gpt-oss-20b` | швидка, менша | 131072 | `vllm-node-mxfp4` |
-| `lfm2.5-1.2b` | службова, лишається завантаженою | 32768 | `vllm-node-dflash2` |
+| Модель | Роль | Якість | Контекст | Образ |
+|---|---|---:|---:|---|
+| `qwen3.8-27b-nvfp4-dflash2` | за замовчуванням, міркування увімкнено, зображення й відео, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
+| `qwen3.8-flash-next-nvfp4` | найскладніші запитання, ~49 tok/s, займає GPU сама | 1.00 | 262144 | `vllm-node-b12x` |
+| `ernie-5.5-flash-ds4` | 280B, текст, ~17 tok/s, по одному запиту | 0.99 | 262144 | `vllm-node-ds4` |
+| `gemma4-26b-a4b` | багатомовний чат, зображення й відео, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
+| `inkling-2-mini` | міркування завжди увімкнено, зображення, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
+| `qwen4-35b-a3b-nvfp4` | найшвидша під навантаженням (191 tok/s при 8 потоках), зображення та відео, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `mimo-v2.6-flash-ds4` | зображення й аудіо, 23-33 tok/s, по одному запиту | 0.94 | 262144 | `vllm-node-ds4` |
+| `lfm2.5-1.2b` | допоміжна модель, лишається завантаженою |  | 32768 | `vllm-node-dflash2` |
 
-[docs/models.md](docs/models.md) перелічує всі 13 моделей та їхні обмеження.
+Якість: частка набору якості бенчмарка, пройдена за 8 одночасних запитів.
+
+[docs/models.md](docs/models.md) перелічує всі 37 моделей та їхні обмеження.
 
 ## Документація
 
 - [Архітектура](docs/architecture.md): компоненти, шлях запиту, ендпоінти, життєвий цикл.
 - [Конфігурація](docs/configuration.md): змінні середовища та поля `models.json`.
 - [Моделі](docs/models.md): каталог і обмеження кожної моделі.
-- [Базові образи](docs/runtime-baseline.md): чотири образи та їхня збірка.
+- [Базові образи](docs/runtime-baseline.md): шість образів та їхня збірка.
 - [Інтеграції](docs/integrations.md): Cline, OpenCode і pi.
 - [Безпека](docs/security.md): захист контейнерів, seccomp, віддалений доступ через SSH.
 - [Усунення несправностей](docs/troubleshooting.md): типові збої та що робити.
@@ -157,7 +162,12 @@ Renovate щомісяця оновлює дайджести базових об�
 - **[local-inference-lab](https://github.com/local-inference-lab)**: форки vLLM і FlashInfer з ядрами для GB10, з яких
   збирається образ B12X, і чекпоінт `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: чернеткові моделі DFlash для моделей Qwen3.8 27B і Gemma 4.
+- **[harness-hub](https://huggingface.co/harness-hub)**: адаптери для harness pi, OpenCode і Hermes до Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+- **[local-inference-lab](https://github.com/local-inference-lab)** і **eugr**: чекпойнт Qwen4 у NVFP4 і рецепт, за яким його обрано.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: дослідження Qwen4 на DGX Spark, на якому ґрунтуються конфігурація та образ моделей Qwen4.
+- **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: нецензурований чекпойнт Qwen4 (DealignAI Community Model License v0.3: лише для внутрішнього використання).
 - **[Project Maya](https://github.com/mw00/project-maya)**: рушій і ваги Maya-S, на яких GLM-5.3-Flash працює на одному Spark.
+- **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): рушій, на якому векторно квантована ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash працює на одному Spark, і ці ваги.
 
 ## Ліцензія
 

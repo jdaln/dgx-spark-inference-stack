@@ -42,7 +42,14 @@ Benchmark with the GPU otherwise idle: stop other main lanes first.
    - On speculative lanes compare acceptance and preemptions in the report. A depth that
      helps one stream can hurt eight; scale it with load (`num_speculative_tokens_per_batch_size`).
    - Quality: compare pass counts per category. Truncations and gateway timeouts under load
-     are failures, and long default reasoning is a common cause.
+     are failures, and long default reasoning is a common cause. To compare models or quants
+     that think long, give both the same higher cap (`--quality-max-tokens 32768`, request
+     timeout raised to match) and run each twice: one case moves between runs.
+   - Prefill batch limit (`--max-num-batched-tokens`): a smaller limit frees activation
+     memory for KV cache (Inkling: 4096 instead of 16384 gave 2.5x the cache); compare the
+     `prefill` suite for its cost. When a soak fails near the full window, rerun the failing
+     prompt at the old limit before blaming the change: the Inkling failures (thinking through
+     the whole remaining budget) came at 4096 and 16384 alike, a model limit.
    - Maya lanes: check the start before trusting a run.
      `docker logs <container> 2>&1 | grep "maya-lane:"` must show `memory at ready` with 3.5 GB
      or more free, and no line about cache the lane cannot drop. A start short of free memory
@@ -57,6 +64,14 @@ Benchmark with the GPU otherwise idle: stop other main lanes first.
      completions of fixed prompts before and after, on the same persisted autotune cache: a
      cold FlashInfer autotune can pick other kernels and change greedy text. The Gemma lanes
      are not deterministic; compare their quality benchmark instead.
+   - LoRA adapters: compare the bare model with and without `--enable-lora` on the same
+     image, and the old image without LoRA, so the engine change and the LoRA cost read
+     apart. Bench each adapter id for quality. On the Qwen3.8 27B lane: one stream -2% for
+     LoRA, -4% for vLLM 0.34 against 0.26; prefill and 8 streams gained.
+   - A batch of variants: check each `run-variant.sh` exit status and skip the variant's runs
+     when its start fails, or they measure the shape still running. Speeds drift down over
+     hours of continuous load: compare runs made side by side, and repeat the first variant's
+     greedy speed at the end to measure the drift.
 4. Adopt: edit the compose fragment, then rerun the checks from the `model-bring-up` skill,
    steps 3 and 7 to 9: offline checks, `test-lane.sh`, `smoke-errors.sh` with
    `SPEC_MODEL=<model-id>` if the speculative config changed, and the context soak in a

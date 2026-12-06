@@ -14,6 +14,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 ACTIVE_JSON="$TMP_DIR/active.json"
 EXPECTED_DFLASH2_IMAGE="${VLLM_TRACK_IMAGE_DFLASH2:-vllm-node-dflash2}"
 EXPECTED_FLASHNEXT_IMAGE="${VLLM_TRACK_IMAGE_B12X:-vllm-node-b12x}"
+EXPECTED_NEXT_IMAGE="${VLLM_TRACK_IMAGE_NEXT:-vllm-node-next}"
 
 render_active_compose_json "$ACTIVE_JSON"
 echo "OK: rendered active compose config with models profile"
@@ -224,7 +225,7 @@ assert_flag_value "$UTILITY_JSON" "--tensor-parallel-size" "1" "lfm2.5-1.2b keep
 assert_command_has_flag "$UTILITY_JSON" "--enforce-eager" "lfm2.5-1.2b stays eager so the utility footprint stays small"
 assert_env_value "$UTILITY_JSON" "HF_HUB_CACHE" "/models" "lfm2.5-1.2b reuses the shared Hugging Face cache"
 
-assert_equals "$(jq -r '.image // ""' <<<"$QWEN38_27B_NVFP4_DFLASH2_JSON")" "$EXPECTED_DFLASH2_IMAGE" "qwen3.8-27b-nvfp4-dflash2 uses the DFlash2 track image"
+assert_equals "$(jq -r '.image // ""' <<<"$QWEN38_27B_NVFP4_DFLASH2_JSON")" "$EXPECTED_NEXT_IMAGE" "qwen3.8-27b-nvfp4-dflash2 runs vllm-node-next, which serves its harness adapters beside DFlash2"
 assert_json_value "$QWEN38_27B_NVFP4_DFLASH2_JSON" '.command[3] // ""' "RadixArk/Qwen3.8-27B-NVFP4" "qwen3.8-27b-nvfp4-dflash2 points at the upstream NVFP4 checkpoint"
 assert_flag_value "$QWEN38_27B_NVFP4_DFLASH2_JSON" "--served-model-name" "qwen3.8-27b-nvfp4-dflash2" "qwen3.8-27b-nvfp4-dflash2 keeps the local served model id"
 assert_flag_value "$QWEN38_27B_NVFP4_DFLASH2_JSON" "--max-model-len" "262144" "qwen3.8-27b-nvfp4-dflash2 keeps the upstream max model length"
@@ -309,6 +310,7 @@ assert_flag_value "$HUIHUI_QWEN38_27B_JSON" "--reasoning-parser" "qwen3" "huihui
 assert_flag_value "$HUIHUI_QWEN38_27B_JSON" "--speculative-config" '{"method":"dflash","model":"z-lab/Qwen3.8-27B-DFlash2","revision":"50307d4c4cde6860d4eee73e2547cd786fe8e8a4","num_speculative_tokens":8,"draft_tensor_parallel_size":1,"num_speculative_tokens_per_batch_size":[[1,2,8],[3,4,6],[5,8,4]]}' "huihui-qwen3.8-27b-abliterated runs the stock DFlash2 draft (measured: acceptance held on the abliterated weights)"
 
 # The NVFP4 and BF16 lanes differ only in the checkpoint, so they stay comparable.
+assert_equals "$(jq -r '.image // ""' <<<"$HUIHUI_QWEN38_27B_NVFP4_JSON")" "$EXPECTED_NEXT_IMAGE" "huihui-qwen3.8-27b-abliterated-nvfp4 runs vllm-node-next, as the default Qwen3.8 lane"
 assert_flag_value "$HUIHUI_QWEN38_27B_NVFP4_JSON" "--model" "sakamakismile/Huihui-Qwen3.8-27B-abliterated-NVFP4" "huihui-qwen3.8-27b-abliterated-nvfp4 serves the third-party NVFP4 requant under test"
 assert_flag_value "$HUIHUI_QWEN38_27B_NVFP4_JSON" "--served-model-name" "huihui-qwen3.8-27b-abliterated-nvfp4" "huihui-qwen3.8-27b-abliterated-nvfp4 uses a distinct served-model-name"
 for _flag in --max-model-len --kv-cache-dtype --gpu-memory-utilization --max-num-seqs --tool-call-parser --reasoning-parser --speculative-config; do
@@ -317,9 +319,104 @@ for _flag in --max-model-len --kv-cache-dtype --gpu-memory-utilization --max-num
     assert_equals "$_nvfp4" "$_bf16" "huihui-qwen3.8-27b-abliterated-nvfp4 matches the BF16 lane on $_flag, so the A/B isolates quantization"
 done
 
+# A twin is its parent at a share small enough to run beside another twin. Same image,
+# weights, draft and parsers, so what the twin answers is what the parent would.
+for _twin in $(jq -r 'keys[] | select(endswith("-twin"))' "$MODELS_FILE"); do
+    _parent="${_twin%-twin}"
+    _twin_json="$(resolve_service_json "$ACTIVE_JSON" "$_twin")"
+    _parent_json="$(resolve_service_json "$ACTIVE_JSON" "$_parent")"
+    assert_equals "$(jq -r '.image // ""' <<<"$_twin_json")" "$(jq -r '.image // ""' <<<"$_parent_json")" "$_twin runs the image of $_parent"
+    for _flag in --model --revision --tokenizer-revision --kv-cache-dtype --tool-call-parser --reasoning-parser --speculative-config; do
+        assert_equals "$(command_flag_value "$_twin_json" "$_flag")" "$(command_flag_value "$_parent_json" "$_flag")" "$_twin matches $_parent on $_flag"
+    done
+    assert_equals "$(jq -r --arg m "$_twin" '.[$m] | "\(.coRunShare != null) \(.lifecycle)"' "$MODELS_FILE")" "true normal" "$_twin declares the share it books, so the waker can run it beside another twin"
+done
+
 assert_repo_file "custom-docker-containers/vllm-node-dflash2/vendor-tiktoken.patch" "DFlash2 local delta is vendored rather than living only in a tmp/ clone"
 assert_repo_file "custom-docker-containers/vllm-node-dflash2/fetch-tiktoken.sh" "DFlash2 tiktoken fetch helper is vendored"
 assert_repo_file "custom-docker-containers/vllm-node-dflash2/build-metadata.yaml" "DFlash2 records the upstream commit its patch applies to"
+
+# vllm-node-next: vLLM main plus the Apertus 1.5 PR, for Inkling 2 and Apertus 1.5.
+NEXT_RECIPE="custom-docker-containers/vllm-node-next"
+for _f in README.md build-metadata.yaml apertus-1.5-pr50496.patch apertus-config-dict.patch next-build.patch; do
+    assert_repo_file "$NEXT_RECIPE/$_f" "vllm-node-next build input $_f is vendored"
+done
+assert_equals "$(sha256sum < "$REPO_DIR/$NEXT_RECIPE/apertus-1.5-pr50496.patch" | cut -c1-64)" "$(sed -n 's/^apertus_patch_sha256: *\([0-9a-f]*\).*/\1/p' "$REPO_DIR/$NEXT_RECIPE/build-metadata.yaml")" "the vendored Apertus patch is the one build-metadata.yaml records"
+for _key in upstream_commit vllm_base_commit apertus_pr_head apertus_pr_merge_base; do
+    assert_equals "$(sed -n "s/^$_key: *\([0-9a-f]*\).*/\1/p" "$REPO_DIR/$NEXT_RECIPE/build-metadata.yaml" | grep -cE '^[0-9a-f]{40}$')" "1" "vllm-node-next pins $_key to a full commit"
+done
+
+for _id in inkling-2-mini inkling-2-mini-abliterated; do
+    _json="$(resolve_service_json "$ACTIVE_JSON" "$_id")"
+    assert_equals "$(jq -r '.image // ""' <<<"$_json")" "$EXPECTED_NEXT_IMAGE" "$_id runs vllm-node-next, the only image with Inkling 2"
+    assert_flag_value "$_json" "--load-format" "instanttensor" "$_id loads with InstantTensor (cold start 59 s instead of 157 s)"
+    assert_flag_value "$_json" "--reasoning-parser" "inkling" "$_id uses the Inkling reasoning parser"
+    assert_flag_value "$_json" "--tool-call-parser" "inkling" "$_id uses the Inkling tool parser"
+    assert_command_lacks_flag "$_json" "--trust-remote-code" "$_id runs no code from the model repository"
+    assert_command_lacks_flag "$_json" "--quantization" "$_id takes its NVFP4 layout from the checkpoint"
+    assert_flag_value "$_json" "--distributed-executor-backend" "mp" "$_id runs the multiprocess executor (no Ray on the internal network)"
+done
+INKLING_JSON="$(resolve_service_json "$ACTIVE_JSON" "inkling-2-mini")"
+INKLING_ABL_JSON="$(resolve_service_json "$ACTIVE_JSON" "inkling-2-mini-abliterated")"
+assert_flag_value "$INKLING_JSON" "--model" "thinkingmachines/Inkling-2-Mini" "inkling-2-mini serves the official checkpoint"
+assert_flag_value "$INKLING_ABL_JSON" "--model" "heswithme/Inkling-2-Mini-Orca-Abliterated-NVFP4" "inkling-2-mini-abliterated serves the reviewed third-party abliteration"
+assert_flag_value "$INKLING_ABL_JSON" "--revision" "47d07289c9902f99f28e97321437afa7612a85e6" "inkling-2-mini-abliterated pins the reviewed snapshot"
+for _flag in --max-model-len --gpu-memory-utilization --max-num-seqs --max-num-batched-tokens --reasoning-parser --tool-call-parser; do
+    assert_equals "$(command_flag_value "$INKLING_ABL_JSON" "$_flag")" "$(command_flag_value "$INKLING_JSON" "$_flag")" "inkling-2-mini-abliterated matches inkling-2-mini on $_flag, so the pair compares the abliteration alone"
+done
+
+APERTUS_JSON="$(resolve_service_json "$ACTIVE_JSON" "apertus-v1.5-70b")"
+assert_equals "$(jq -r '.image // ""' <<<"$APERTUS_JSON")" "$EXPECTED_NEXT_IMAGE" "apertus-v1.5-70b runs vllm-node-next, which carries the Apertus 1.5 patch"
+assert_flag_value "$APERTUS_JSON" "--model" "onprem-ai/Apertus-v1.5-70B-NVFP4" "apertus-v1.5-70b serves the NVFP4 requant under test"
+assert_flag_value "$APERTUS_JSON" "--revision" "0c20716d42b432ee098d64023c92bd308c8a019e" "apertus-v1.5-70b pins the reviewed snapshot"
+assert_flag_value "$APERTUS_JSON" "--reasoning-parser" "apertus" "apertus-v1.5-70b uses the Apertus reasoning parser from the patch"
+assert_flag_value "$APERTUS_JSON" "--tool-call-parser" "apertus" "apertus-v1.5-70b uses the Apertus tool parser"
+assert_flag_value "$APERTUS_JSON" "--chat-template-content-format" "string" "apertus-v1.5-70b sends message content as strings, as its template expects"
+assert_command_lacks_flag "$APERTUS_JSON" "--trust-remote-code" "apertus-v1.5-70b runs no code from the model repository"
+assert_command_has_flag "$APERTUS_JSON" "--language-model-only" "apertus-v1.5-70b loads the language model only: the requant's encoder weights predate the official renames"
+assert_equals "$(jq -r '.["apertus-v1.5-70b"] | "\(.lifecycle) \(.thinkingDefault)"' "$MODELS_FILE")" "exclusive off" "apertus-v1.5-70b runs alone and thinks only when asked: tools do not work in thinking mode"
+
+# Qwen4: vLLM's day-0 image with the processor-tokenizer patch; no checkpoint code; the Spark
+# shape from tonyd2wild's study (one MTP draft, FP8 KV, n-gram table read from disk).
+EXPECTED_QWEN4_IMAGE="${VLLM_TRACK_IMAGE_QWEN4:-vllm-node-qwen4}"
+QWEN4_RECIPE="custom-docker-containers/vllm-node-qwen4"
+assert_repo_file "$QWEN4_RECIPE/processor_tokenizer.py" "vllm-node-qwen4 vendors its processor-tokenizer patch"
+assert_repo_file_contains "$QWEN4_RECIPE/Dockerfile" "RUN --network=none python3 -I /opt/vllm-node-qwen4/processor_tokenizer.py" "vllm-node-qwen4 applies and checks the patch at build time, offline"
+for _id in qwen4-35b-a3b-nvfp4 qwen4-35b-a3b-nvfp4-twin qwen4-35b-a3b-uncensored-nvfp4; do
+    _json="$(resolve_service_json "$ACTIVE_JSON" "$_id")"
+    _model="$(jq -r '.command[2] // ""' <<<"$_json")"
+    assert_equals "$(jq -r '.image // ""' <<<"$_json")" "$EXPECTED_QWEN4_IMAGE" "$_id runs vllm-node-qwen4"
+    assert_equals "$(grep -cE '^/models/models--[^/]+/snapshots/[0-9a-f]{40}$' <<<"$_model")" "1" "$_id serves a pinned snapshot"
+    assert_flag_value "$_json" "--tokenizer" "$_model/tokenizer-compat" "$_id reads the Jinja tokenizer its snapshot ships"
+    assert_flag_value "$_json" "--tokenizer-mode" "hf" "$_id renders with that template, not the reference encoder"
+    assert_command_lacks_flag "$_json" "--trust-remote-code" "$_id runs none of the Python files in its model repository"
+    assert_flag_value "$_json" "--kv-cache-dtype" "fp8" "$_id keeps FP8 KV (NVFP4 KV lacks sm_121 kernels in the image)"
+    assert_equals "$(command_flag_value "$_json" "--engram-config" | jq -r '.disk_offload')" "true" "$_id reads the n-gram table from disk"
+    assert_equals "$(command_flag_value "$_json" "--speculative-config" | jq -r '"\(.method) \(.num_speculative_tokens)"')" "mtp 1" "$_id drafts one MTP token"
+    assert_flag_value "$_json" "--max-num-batched-tokens" "8192" "$_id prefills in chunks of 8192 (MTP would cap the scheduler at 2048)"
+    assert_flag_value "$_json" "--load-format" "instanttensor" "$_id loads with InstantTensor"
+    assert_equals "$(jq -r --arg id "$_id" '.[$id].reasoningEffort' "$MODELS_FILE")" "graded-qwen4" "$_id maps efforts onto Qwen4's levels"
+done
+
+# LLM-jp parses its Harmony-style output with LLM-jp's own vLLM plugin, vendored and mounted.
+LLMJP_JSON="$(resolve_service_json "$ACTIVE_JSON" "llm-jp-4.1-32b-a3b")"
+assert_equals "$(jq -r '.image // ""' <<<"$LLMJP_JSON")" "$EXPECTED_NEXT_IMAGE" "llm-jp-4.1-32b-a3b runs vllm-node-next: its parser plugin needs vLLM 0.30 or later"
+assert_flag_value "$LLMJP_JSON" "--model" "InfiniCloud/llm-jp-4.1-32b-a3b-thinking-NVFP4" "llm-jp-4.1-32b-a3b serves the reviewed NVFP4 requant"
+assert_flag_value "$LLMJP_JSON" "--revision" "01b9c523629c7f44d75270c581e6b52c92cee9a8" "llm-jp-4.1-32b-a3b pins the reviewed snapshot"
+assert_command_lacks_flag "$LLMJP_JSON" "--trust-remote-code" "llm-jp-4.1-32b-a3b runs none of the Python files in its model repository"
+for _flag in --reasoning-parser --tool-call-parser; do
+    assert_flag_value "$LLMJP_JSON" "$_flag" "llmjp4" "llm-jp-4.1-32b-a3b uses the llmjp4 parser for $_flag"
+done
+for _flag in --reasoning-parser-plugin --tool-parser-plugin; do
+    assert_flag_value "$LLMJP_JSON" "$_flag" "llm_jp_vllm.llmjp4" "llm-jp-4.1-32b-a3b loads $_flag from the vendored package by module name"
+done
+assert_volume_mount "$LLMJP_JSON" "$REPO_DIR/shared/llm-jp-vllm" "/opt/llm-jp-vllm" "llm-jp-4.1-32b-a3b mounts the vendored parser package"
+assert_json_value "$LLMJP_JSON" '[.volumes[] | select(.target == "/opt/llm-jp-vllm") | .read_only] | first | tostring' "true" "the parser package is mounted read-only"
+assert_env_value "$LLMJP_JSON" "PYTHONPATH" "/opt/llm-jp-vllm" "llm-jp-4.1-32b-a3b imports the parser package from its mount"
+for _f in README.md local-delta.patch pyproject.toml llm_jp_vllm/llmjp4/reasoning_parser.py llm_jp_vllm/llmjp4/tool_parser.py llm_jp_vllm/llmjp4/harmony.py tests/test_tool_parser.py; do
+    assert_repo_file "shared/llm-jp-vllm/$_f" "vendored llm-jp-vllm keeps $_f"
+done
+assert_repo_file_contains "shared/llm-jp-vllm/README.md" "1bf592e139408061fc6a92e74e353deb915929cb" "vendored llm-jp-vllm records the upstream commit it was copied from"
 
 # Token budgeting is left to the engine: the gateway exposes the tokenizer endpoints and
 # each lane declares its backend.
@@ -344,6 +441,7 @@ for model_id in $(jq -r 'keys[]' "$MODELS_FILE"); do
     actual="vllm"
     case "$command_line" in
         *maya-lane*) actual="maya" ;;
+        *ds4-lane*) actual="ds4" ;;
         *sglang*) actual="sglang" ;;
         *llama-server*|*llama_cpp*) actual="llamacpp" ;;
     esac
@@ -406,6 +504,21 @@ assert_equals "$(jq -r '.quantization_config | (.quant_algo + "/" + ((.kv_cache_
 assert_repo_file "shared/gemma4-31b-nvfp4-config/generation_config.json" "gemma4-31b config copy keeps the checkpoint's sampling defaults"
 assert_command_has_flag "$GEMMA4_31B_JSON" "--no-scheduler-reserve-full-isl" "gemma4-31b turns off the full-prompt admission gate that stalls long prompts"
 
+# Artemis is a third-party requant of a Gemma 4 31B fine-tune, served like gemma4-31b, images included.
+ARTEMIS_31B_JSON="$(resolve_service_json "$ACTIVE_JSON" "artemis-31b")"
+assert_equals "$(jq -r '.image // ""' <<<"$ARTEMIS_31B_JSON")" "$EXPECTED_FLASHNEXT_IMAGE" "artemis-31b runs the B12X image, as gemma4-31b"
+assert_json_value "$ARTEMIS_31B_JSON" '.command[2] // ""' "Dirys/Artemis-31B-v1.1-NVFP4A16" "artemis-31b serves the weight-only NVFP4 requant"
+assert_flag_value "$ARTEMIS_31B_JSON" "--revision" "f121254a13b8acdd5233b0a0ee2db60b0f538780" "artemis-31b pins the reviewed snapshot"
+assert_command_lacks_flag "$ARTEMIS_31B_JSON" "--language-model-only" "artemis-31b loads its vision tower, as gemma4-31b"
+assert_command_lacks_flag "$ARTEMIS_31B_JSON" "--trust-remote-code" "artemis-31b runs no code from the third-party repository"
+assert_command_lacks_flag "$ARTEMIS_31B_JSON" "--quantization" "artemis-31b takes its quantization from the checkpoint"
+assert_flag_value "$ARTEMIS_31B_JSON" "--kv-cache-dtype" "auto" "artemis-31b keeps BF16 KV: fp8 KV breaks Gemma system turns, and the checkpoint declares none"
+assert_command_lacks_flag "$ARTEMIS_31B_JSON" "--hf-config-path" "artemis-31b reads the checkpoint's own config, which has no KV scheme to remove"
+for _flag in --chat-template --tool-call-parser --reasoning-parser --speculative-config --distributed-executor-backend; do
+    assert_equals "$(command_flag_value "$ARTEMIS_31B_JSON" "$_flag")" "$(command_flag_value "$GEMMA4_31B_JSON" "$_flag")" "artemis-31b matches gemma4-31b on $_flag"
+done
+assert_env_value "$ARTEMIS_31B_JSON" "VLLM_USE_V2_MODEL_RUNNER" "1" "artemis-31b runs the V2 model runner the Gemma DFlash draft needs"
+
 # The two GLM lanes run Project Maya, the one engine here that is not vLLM. Upstream is not
 # trusted, so the lanes' shape and the build recipe are pinned. Both serve the same weights and
 # differ in one flag: with --ablate on, Maya projects the refusal direction out of the answers.
@@ -435,7 +548,7 @@ for _lane in "glm-5.3-flash-maya-s off" "glm-5.3-flash-maya-s-ablated on"; do
     assert_flag_value "$GLM53_MAYA_JSON" "--ablate" "$_ablate" "$_id has refusal ablation $_ablate: the model id says which, no setting switches it"
     assert_flag_value "$GLM53_MAYA_JSON" "--ablate-direction" "${GLM53_MAYA_DIR%/*}/refusal-directions/GLM-5.3-Flash-refusal-direction.gguf" "$_id names the pinned refusal direction file, so the weight checks require it"
     assert_json_value "$GLM53_MAYA_RAW" '.read_only' "true" "$_id has a read-only root filesystem"
-    assert_json_value "$GLM53_MAYA_RAW" '.tmpfs | sort | join(" ")' "/run/maya:noexec,nosuid,size=64m /tmp:noexec,nosuid,size=64m" "$_id writes to two small RAM-backed folders only"
+    assert_json_value "$GLM53_MAYA_RAW" '.tmpfs | sort | join(" ")' "/run/maya:noexec,nosuid,size=64m,uid=65532,gid=65532 /tmp:noexec,nosuid,size=64m,uid=65532,gid=65532" "$_id writes to two small RAM-backed folders only, its uid's"
     assert_json_value "$GLM53_MAYA_RAW" '[.volumes[] | select((.read_only // false) != true)] | length' "0" "$_id has no writable mount: no request data can reach the disk"
     assert_json_value "$GLM53_MAYA_RAW" '.oom_score_adj' "1000" "$_id is the first the kernel takes when memory runs out"
     assert_json_value "$GLM53_MAYA_JSON" '.security_opt | join(",")' "no-new-privileges:true" "$_id runs under Docker's default seccomp profile"
@@ -458,6 +571,69 @@ assert_equals "$(grep -c -- '^RUN --network=none' "$REPO_DIR/$MAYA_RECIPE/Docker
 assert_repo_file_contains "$MAYA_RECIPE/Dockerfile" 'require-hashes --only-binary :all: --no-deps' "the Maya image installs Python packages from hashed wheels only"
 assert_equals "$(grep -E '^[A-Za-z0-9_.-]+==' "$REPO_DIR/$MAYA_RECIPE/requirements.lock" | grep -vc '\\$')" "0" "every package in the Maya lock carries hashes"
 
+# ERNIE runs on ds4-dfm-rs behind ds4-lane. The engine compiles in the hash of the
+# weights release it serves, so engine commit and snapshot are pinned together.
+DS4_RECIPE="custom-docker-containers/vllm-node-ds4"
+ERNIE_DS4_DIR="/models/models--Baekpica--ERNIE-5.5-Flash-Preview-VQ-GGUF/snapshots/ea01bb256530b6f78395cbc9cf825d1a1b5a18ac"
+ERNIE_DS4_JSON="$(resolve_service_json "$ACTIVE_JSON" "ernie-5.5-flash-ds4")"
+ERNIE_DS4_RAW="$(jq '.services["vllm-ernie-5.5-flash-ds4"]' "$ACTIVE_JSON")"
+assert_equals "$(jq -r '.image // ""' <<<"$ERNIE_DS4_JSON")" "${VLLM_TRACK_IMAGE_DS4:-vllm-node-ds4}" "ernie-5.5-flash-ds4 uses the ds4 image"
+assert_json_value "$ERNIE_DS4_JSON" '.build.dockerfile // ""' "vllm-node-ds4/Dockerfile" "ernie-5.5-flash-ds4 builds from the repo's ds4 Dockerfile"
+assert_json_value "$ERNIE_DS4_JSON" '.build.context // ""' "$REPO_DIR/custom-docker-containers" "the ds4 build sees only custom-docker-containers/"
+assert_json_value "$ERNIE_DS4_JSON" '.command[0]' "ds4-lane" "ernie-5.5-flash-ds4 starts through the wrapper; the engine is never reachable"
+assert_flag_value "$ERNIE_DS4_JSON" "--model-path" "$ERNIE_DS4_DIR" "ernie-5.5-flash-ds4 serves the pinned snapshot by path"
+assert_flag_value "$ERNIE_DS4_JSON" "--served-model-name" "ernie-5.5-flash-ds4" "ernie-5.5-flash-ds4 keeps the local served model id"
+assert_flag_value "$ERNIE_DS4_JSON" "--port" "8000" "ernie-5.5-flash-ds4 listens where the healthcheck and the tools look"
+assert_flag_value "$ERNIE_DS4_JSON" "--context-length" "262144" "ernie-5.5-flash-ds4 serves a 262,144-token context"
+assert_flag_value "$ERNIE_DS4_JSON" "--reasoning-effort" "high" "ernie-5.5-flash-ds4 thinks at the model's own default unless a request names a level"
+assert_flag_value "$ERNIE_DS4_JSON" "--draft" "off" "ernie-5.5-flash-ds4 runs without the drafter, which would leave about 3 GB free"
+assert_flag_value "$ERNIE_DS4_JSON" "--mem-floor-gb" "4" "ernie-5.5-flash-ds4 asks the engine to leave 4 GB free"
+assert_json_value "$ERNIE_DS4_RAW" '.read_only' "true" "ernie-5.5-flash-ds4 has a read-only root filesystem"
+assert_json_value "$ERNIE_DS4_RAW" '.tmpfs | sort | join(" ")' "/run/ds4:noexec,nosuid,size=16m,uid=65532,gid=65532,mode=0700 /tmp:noexec,nosuid,size=64m" "ernie-5.5-flash-ds4 writes to two small RAM-backed folders only"
+assert_json_value "$ERNIE_DS4_RAW" '[.volumes[] | select((.read_only // false) != true)] | length' "0" "ernie-5.5-flash-ds4 has no writable mount: no request data can reach the disk"
+assert_json_value "$ERNIE_DS4_RAW" '.oom_score_adj' "1000" "ernie-5.5-flash-ds4 is the first the kernel takes when memory runs out"
+assert_json_value "$ERNIE_DS4_JSON" '.security_opt | join(",")' "no-new-privileges:true" "ernie-5.5-flash-ds4 runs under Docker's default seccomp profile"
+assert_json_value "$ERNIE_DS4_JSON" '[.environment | keys[] | select(startswith("DS4_") and . != "DS4_LANE_LOGGING")] | length' "0" "ernie-5.5-flash-ds4 sets no engine variable (the wrapper passes none on)"
+assert_equals "$(jq -r '.["ernie-5.5-flash-ds4"] | "\(.backend) \(.lifecycle) \(.multimodal) \(.speculativeDecoding) \(.reasoningEffort) \(.requestTimeoutSeconds)"' "$MODELS_FILE")" "ds4 exclusive false false passthrough 3600" "ernie-5.5-flash-ds4 is declared as an exclusive, text-only ds4 lane with a one-hour limit"
+for _file in Dockerfile ds4_lane.py tests/test_ds4_lane.py tests/selftest.py tests/fake_ds4.py build-metadata.yaml README.md; do
+    assert_repo_file "$DS4_RECIPE/$_file" "the ds4 recipe keeps $_file in the repo"
+done
+assert_equals "$(sed -n 's/^ARG DS4_SHA=//p' "$REPO_DIR/$DS4_RECIPE/Dockerfile")" "$(sed -n 's/^upstream_commit: //p' "$REPO_DIR/$DS4_RECIPE/build-metadata.yaml")" "the ds4 Dockerfile and its metadata name the same upstream commit"
+assert_equals "$(grep -cE '^ARG DS4_SHA=[0-9a-f]{40}$' "$REPO_DIR/$DS4_RECIPE/Dockerfile")" "1" "the ds4 Dockerfile pins the engine by full commit"
+assert_equals "$(sed -n 's/^ARG ERNIE_RELEASE_SHA256=//p' "$REPO_DIR/$DS4_RECIPE/Dockerfile")" "$(sed -n 's/^  release_manifest_sha256: //p' "$REPO_DIR/$DS4_RECIPE/build-metadata.yaml")" "the ds4 Dockerfile and its metadata name the same weights release"
+assert_equals "$(grep -c -- '^RUN --network=none' "$REPO_DIR/$DS4_RECIPE/Dockerfile")" "3" "the ds4 Dockerfile checks, compiles and tests with no network"
+assert_repo_file_contains "$DS4_RECIPE/Dockerfile" 'cargo vendor --locked' "the ds4 image takes crates exactly as Cargo.lock pins them"
+assert_repo_file_contains "$DS4_RECIPE/Dockerfile" "IMAGE_MAX_PIXELS: u32 = 1_638_400;" "the ds4 image shrinks MiMo images to 1280x1280 (21 minutes at upstream's 8.4 Mpx)"
+assert_equals "$(grep -c '^  - ' <(sed -n '/^local_delta:/,/^[a-z_]*:$/p' "$REPO_DIR/$DS4_RECIPE/build-metadata.yaml"))" "2" "the ds4 metadata lists the two local changes, the image cap among them"
+
+# MiMo-V2.6-Flash runs on the same image. The engine admits a release by the source checkpoint it
+# was converted from and checks every part against the release's hashes; the snapshot is pinned here.
+for _mimo in "mimo-v2.6-flash-ds4 Baekpica--MiMo-V2.6-Flash-RL-VQ-GGUF/snapshots/6bc285f47088db59af9ed028402ac7d20bc4e1b6" \
+             "mimo-v2.6-flash-uncensored-ds4 Baekpica--MiMo-V2.6-Flash-RL-UNCENSORED-VQ-GGUF/snapshots/2b65148d9a95a7768ef2e553823c39149ee18c6b"; do
+    _id="${_mimo%% *}"
+    _json="$(resolve_service_json "$ACTIVE_JSON" "$_id")"
+    _raw="$(jq --arg c "vllm-$_id" '.services[$c]' "$ACTIVE_JSON")"
+    assert_equals "$(jq -r '.image // ""' <<<"$_json")" "${VLLM_TRACK_IMAGE_DS4:-vllm-node-ds4}" "$_id uses the ds4 image"
+    assert_json_value "$_json" '.build.dockerfile // ""' "vllm-node-ds4/Dockerfile" "$_id builds from the repo's ds4 Dockerfile"
+    assert_json_value "$_json" '.command[0]' "ds4-lane" "$_id starts through the wrapper; the engine is never reachable"
+    assert_flag_value "$_json" "--model-path" "/models/models--${_mimo#* }" "$_id serves the pinned snapshot by path"
+    assert_flag_value "$_json" "--served-model-name" "$_id" "$_id keeps the local served model id"
+    assert_flag_value "$_json" "--port" "8000" "$_id listens where the healthcheck and the tools look"
+    assert_flag_value "$_json" "--context-length" "262144" "$_id serves a 262,144-token context (1M would leave about 3 GB free)"
+    assert_flag_value "$_json" "--reasoning-effort" "high" "$_id thinks unless a request turns thinking off"
+    assert_flag_value "$_json" "--draft" "on" "$_id drafts with the release's MTP blocks"
+    assert_flag_value "$_json" "--media" "on" "$_id takes images and audio, checked by the wrapper first"
+    assert_equals "$(jq -r '.command | index("--keep-tool-choice") != null' <<<"$_json")" "true" "$_id sends a forced tool_choice as given (MiMo calls the tool while thinking)"
+    assert_flag_value "$_json" "--mem-floor-gb" "4" "$_id asks the engine to leave 4 GB free"
+    assert_json_value "$_raw" '.read_only' "true" "$_id has a read-only root filesystem"
+    assert_json_value "$_raw" '.tmpfs | sort | join(" ")' "/run/ds4:noexec,nosuid,size=16m,uid=65532,gid=65532,mode=0700 /tmp:noexec,nosuid,size=64m" "$_id writes to two small RAM-backed folders only"
+    assert_json_value "$_raw" '[.volumes[] | select((.read_only // false) != true)] | length' "0" "$_id has no writable mount: no request data can reach the disk"
+    assert_json_value "$_raw" '.oom_score_adj' "1000" "$_id is the first the kernel takes when memory runs out"
+    assert_json_value "$_json" '.security_opt | join(",")' "no-new-privileges:true" "$_id runs under Docker's default seccomp profile"
+    assert_json_value "$_json" '[.environment | keys[] | select(startswith("DS4_") and . != "DS4_LANE_LOGGING")] | length' "0" "$_id sets no engine variable (the wrapper passes none on)"
+    assert_equals "$(jq -r --arg m "$_id" '.[$m] | "\(.backend) \(.lifecycle) \(.multimodal) \(.speculativeDecoding) \(.reasoningEffort) \(.requestTimeoutSeconds)"' "$MODELS_FILE")" "ds4 exclusive true false passthrough 3600" "$_id is declared as an exclusive, multimodal ds4 lane with a one-hour limit"
+done
+
 # Every model lane: no egress, no capabilities, no setuid gain, Hugging Face offline from a
 # read-only ./models.
 UNHARDENED_LANES="$(jq -r '.services | to_entries[]
@@ -471,6 +647,20 @@ UNHARDENED_LANES="$(jq -r '.services | to_entries[]
       or ([.value.volumes[]? | select(.target == "/models") | .read_only] | first) != true)
   | .value.container_name' "$ACTIVE_JSON" | tr '\n' ' ')"
 assert_equals "${UNHARDENED_LANES% }" "" "every model lane drops capabilities, sets no-new-privileges, has no egress and runs Hugging Face offline from a read-only ./models"
+LANES_AS_ROOT="$(jq -r '.services | to_entries[]
+  | select((.value.container_name // "") | startswith("vllm-"))
+  | select(.key | test("^(waker|request-validator|api-gateway)$") | not)
+  | select((.value.user // "") != "65532:65532")
+  | .value.container_name' "$ACTIVE_JSON" | tr '\n' ' ')"
+assert_equals "${LANES_AS_ROOT% }" "" "every model lane runs as uid 65532, not root"
+LANES_WITHOUT_HOME="$(jq -r '.services | to_entries[]
+  | select((.value.container_name // "") | startswith("vllm-"))
+  | select([.value.volumes[]? | select(.target == "/root/.cache/vllm")] | length > 0)
+  | select(([.value.tmpfs[]? | select(startswith("/root:") and contains("uid=65532"))] | length) != 1
+      or ([.value.tmpfs[]? | select(startswith("/root/.cache:") and contains("uid=65532"))] | length) != 1
+      or .value.environment.HOME != "/root")
+  | .value.container_name' "$ACTIVE_JSON" | tr '\n' ' ')"
+assert_equals "${LANES_WITHOUT_HOME% }" "" "every vLLM lane has its HOME (/root) and ~/.cache in RAM owned by its uid, the cache mounts inside"
 # Caches hold code a lane runs; a shared writable mount would let one lane plant code in another.
 SHARED_WRITABLE_MOUNTS="$(jq -r '[.services | to_entries[]
   | select((.value.container_name // "") | startswith("vllm-"))
@@ -480,6 +670,35 @@ SHARED_WRITABLE_MOUNTS="$(jq -r '[.services | to_entries[]
   | {s: .source, c: $c}]
   | group_by(.s) | map(select(length > 1) | "\(.[0].s) (\(map(.c) | join(",")))") | .[]' "$ACTIVE_JSON" | tr '\n' ' ')"
 assert_equals "${SHARED_WRITABLE_MOUNTS% }" "" "no two lanes share a writable mount"
+# LoRA adapters (models.json adapterOf/lora): a model id served by its base lane's engine. Its
+# entry repeats the base's settings, which tools read as they are; its LoRA name must be one the
+# base lane serves, from a pinned snapshot, within the lane's adapter slots.
+ADAPTER_FIELD_DRIFT="$(jq -r 'to_entries as $all | ($all | map({(.key): .value}) | add) as $m
+  | $all[] | select(.value.adapterOf) | .key as $id | .value as $a | $m[$a.adapterOf] as $b
+  | ($a | del(.adapterOf, .lora, .notes, .sourceRecipe, .experimental)) as $x
+  | ($b | del(.notes, .sourceRecipe, .experimental)) as $y
+  | select($x != $y) | $id' "$MODELS_FILE" | tr '\n' ' ')"
+assert_equals "${ADAPTER_FIELD_DRIFT% }" "" "every adapter entry repeats its base lane's settings"
+ADAPTER_NOT_SERVED=""
+for _adapter in $(jq -r 'to_entries[] | select(.value.adapterOf) | .key' "$MODELS_FILE"); do
+    _base="$(jq -r --arg a "$_adapter" '.[$a].adapterOf' "$MODELS_FILE")"
+    _lora="$(jq -r --arg a "$_adapter" '.[$a].lora' "$MODELS_FILE")"
+    _base_json="$(resolve_service_json "$ACTIVE_JSON" "$_base")"
+    jq -e --arg l "$_lora" '(.command | index("--enable-lora")) != null
+      and ([.command[] | select(test("^" + $l + "=/models/models--[^/]+/snapshots/[0-9a-f]{40}(/[A-Za-z0-9_.-]+)*$"))] | length) == 1' \
+      <<<"$_base_json" >/dev/null || ADAPTER_NOT_SERVED+="$_adapter "
+done
+assert_equals "${ADAPTER_NOT_SERVED% }" "" "every adapter's LoRA name is served by its base lane from a pinned snapshot"
+ADAPTER_SLOTS_SHORT="$(jq -r --slurpfile models "$MODELS_FILE" '.services[] | select(.command | index("--enable-lora"))
+  | .command as $c | ($c | index("--max-loras")) as $i
+  | ([$c[] | select(test("^[A-Za-z0-9_.-]+=/models/"))] | length) as $n
+  | select($i == null or ($c[$i + 1] | tonumber) < $n) | .container_name' "$ACTIVE_JSON" | tr '\n' ' ')"
+assert_equals "${ADAPTER_SLOTS_SHORT% }" "" "every lane that serves adapters has a slot for each (--max-loras)"
+# vLLM accepts only these --max-lora-rank values; another one (96) fails the start.
+ADAPTER_BAD_RANK="$(jq -r '.services[] | select(.command | index("--enable-lora"))
+  | .command as $c | ($c | index("--max-lora-rank")) as $i
+  | select($i == null or ([$c[$i + 1]] | inside(["1","8","16","32","64","128","256","320","512"]) | not)) | .container_name' "$ACTIVE_JSON" | tr '\n' ' ')"
+assert_equals "${ADAPTER_BAD_RANK% }" "" "every lane that serves adapters sets a --max-lora-rank vLLM accepts"
 # Compile and autotune results outlive a container recreate, so a recreated lane starts as
 # fast as a restarted one. They hold kernels and tuning tables, never request data. Lanes on
 # another engine are pinned by their own block above.
@@ -523,6 +742,34 @@ RAY_LANES_WITHOUT_HOST_IP="$(jq -r '.services | to_entries[]
   | select((.value.environment.VLLM_HOST_IP // "") == "")
   | .value.container_name' "$ACTIVE_JSON" | tr '\n' ' ')"
 assert_equals "${RAY_LANES_WITHOUT_HOST_IP% }" "" "every Ray-executor lane pins VLLM_HOST_IP for the internal network"
+
+# Production keeps no logs: rendered without the testing variables, nothing logs requests.
+PROD_JSON="$TMP_DIR/prod.json"
+(unset DOCKER_LOG_DRIVER VLLM_LOGGING WAKER_VERBOSE WAKER_STATS_FILE; render_active_compose_json "$PROD_JSON")
+LOGGED_SERVICES="$(jq -r '.services | to_entries[] | select((.value.logging.driver // "") != "none") | .key' "$PROD_JSON" | tr '\n' ' ')"
+assert_equals "${LOGGED_SERVICES% }" "" "every service runs with the none log driver by default"
+VLLM_LANES_LOGGING="$(jq -r '.services | to_entries[]
+  | select((.value.command // []) | type == "array" and index(["serve"]) != null)
+  | select(((.value.command | index("--disable-uvicorn-access-log")) == null) or ((.value.command | index("--disable-log-stats")) == null)
+      or ((.value.command | index("--enable-log-requests")) != null) or ((.value.environment.VLLM_CONFIGURE_LOGGING // "") != "0"))
+  | .key' "$PROD_JSON" | tr '\n' ' ')"
+assert_equals "${VLLM_LANES_LOGGING% }" "" "every vLLM lane turns off access, stats and request logs and the engine log config"
+assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.STATS_FILE // ""' "" "the waker records no GPU stats file by default"
+assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.VERBOSE' "0" "the waker logs no requests by default"
+assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '.environment.ADMIN_API_KEY // ""' "${ADMIN_API_KEY:-}" "the admin API is off unless ADMIN_API_KEY is set"
+assert_repo_file_contains "gateway.conf" '^\s*location ~ \^/admin/\(status\|stop\|release\)\$ \{' "the gateway forwards three admin routes and no other waker route"
+assert_json_value "$(jq -c '.services["api-gateway"]' "$PROD_JSON")" '.user // ""' "65533:65533" "the gateway runs as a uid with no host account, not root"
+assert_json_value "$(jq -c '.services["request-validator"]' "$PROD_JSON")" '.user // ""' "65531:65531" "the validator runs as a uid with no host account (the image's node is uid 1000)"
+assert_json_value "$(jq -c '.services["api-gateway"]' "$PROD_JSON")" '(.cap_add // []) | length' "0" "the gateway adds no capability back"
+assert_json_value "$(jq -c '.services.waker' "$PROD_JSON")" '(.cap_add // []) | join(",")' "DAC_OVERRIDE" "the waker adds back only what clearing the lanes' cache files needs"
+assert_repo_file_contains "gateway.conf" '^limit_req_zone \$binary_remote_addr zone=admin:' "the gateway rate-limits the admin API"
+assert_equals "$(awk '/location ~ \^\/admin\//,/^  }/' "$REPO_DIR/gateway.conf" | grep -c 'Access-Control')" "0" "the admin routes send no CORS headers"
+assert_repo_file_contains "waker/Dockerfile" 'waker/admin\.js' "the waker image carries admin.js"
+assert_json_value "$(jq -c '.services["request-validator"]' "$PROD_JSON")" '.environment.VERBOSE' "0" "the validator logs no requests by default"
+assert_repo_file_contains "gateway.conf" '^access_log off;' "nginx keeps no access log"
+LANES_DISK_TMP="$(jq -r '.services | to_entries[] | select(.key | startswith("vllm-"))
+  | select([(.value.tmpfs // [])[] | select(test("^/tmp(:|$)"))] | length == 0) | .key' "$PROD_JSON" | tr '\n' ' ')"
+assert_equals "${LANES_DISK_TMP% }" "" "every lane keeps /tmp in RAM"
 
 if [[ "$FAILURES" -ne 0 ]]; then
   echo

@@ -7,7 +7,8 @@ import path from 'node:path';
 
 const execAsync = promisify(exec);
 
-const STATS_FILE = process.env.STATS_FILE || '/stats/gpu_memory_stats.csv';
+// Off unless set (e.g. /stats/gpu_memory_stats.csv): each row records when a model ran.
+const STATS_FILE = process.env.STATS_FILE || '';
 const MONITOR_INTERVAL_MS = Number(process.env.MONITOR_INTERVAL_MS || 5000);
 
 async function ensureStatsDir() {
@@ -37,20 +38,23 @@ async function getGPUMemory() {
 }
 
 // The running main model, judged by the waker's own predicate so the always-on utility
-// helper is never credited with the main lane's memory.
+// helper is never credited with the main lane's memory. Lanes that run together are one
+// session, "a+b": the memory is theirs jointly, and each lane's own rows stay comparable.
 async function getRunningModel(dockerode, isMainModel) {
+  const names = new Set();
   try {
     const containers = await dockerode.listContainers({ all: false });
     for (const container of containers) {
       for (const raw of container.Names || []) {
         const name = raw.replace(/^\//, '');
-        if (isMainModel(name, container)) return name;
+        if (isMainModel(name, container)) names.add(name);
       }
     }
   } catch (err) {
     console.error('[gpu-monitor] Error listing containers:', err.message);
+    return null;
   }
-  return null;
+  return names.size > 0 ? [...names].sort().join('+') : null;
 }
 
 const sessions = new Map(); // model -> { start, min, max, sum, count }
@@ -123,6 +127,7 @@ async function appendStats(stats) {
 }
 
 export async function startMonitoring(dockerode, { isMainModel }) {
+  if (!STATS_FILE) return;
   console.log(`[gpu-monitor] Starting GPU memory monitoring (interval: ${MONITOR_INTERVAL_MS}ms)`);
   console.log(`[gpu-monitor] Stats file: ${STATS_FILE}`);
 

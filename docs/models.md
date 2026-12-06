@@ -8,26 +8,53 @@ Model containers run offline. Download a model's weights before its first reques
 
 | Model | Image | Context | Images | Lifecycle | Notes |
 |---|---|---:|---|---|---|
-| `qwen3.8-27b-nvfp4-dflash2` | DFlash2 | 262144 | yes | | Default. Thinking on. ~30 tok/s. |
+| `qwen3.8-27b-nvfp4-dflash2` | Next | 262144 | yes | | Default. Thinking on. ~39 tok/s. Serves the three harness adapters below. |
+| `qwen3.8-27b-nvfp4-dflash2-pi` | Next | 262144 | yes | adapter | The default model with the pi harness adapter. |
+| `qwen3.8-27b-nvfp4-dflash2-opencode` | Next | 262144 | yes | adapter | The default model with the OpenCode harness adapter. |
+| `qwen3.8-27b-nvfp4-dflash2-hermes` | Next | 262144 | yes | adapter | The default model with the Hermes Agent harness adapter. |
+| `qwen3.8-27b-nvfp4-dflash2-super` | Next | 262144 | yes | adapter | The default model with the harness super-adapter (pi, OpenCode and Hermes in one). Experimental. |
+| `qwen3.8-27b-nvfp4-dflash2-think-pi` | Next | 262144 | yes | adapter | The default model with the pi adapter trained with thinking on. Experimental. |
 | `qwen3.8-flash-next-nvfp4` | B12X | 262144 | yes | exclusive | Hardest questions. ~49 tok/s. |
+| `qwen4-35b-a3b-nvfp4` | Qwen4 | 262144 | yes |  | Qwen4 35B-A3B. Fastest under load: ~43 tok/s, 191 tok/s at 8 streams. |
+| `qwen4-35b-a3b-uncensored-nvfp4` | Qwen4 | 262144 | yes |  | The lane above on dealignai's uncensored edit. Internal use only (license). |
 | `ornith-1.5-122b-nvfp4` | DFlash2 | 262144 | yes | exclusive | Qwen3.5 MoE fine-tune. Thinking on. ~41 tok/s. |
 | `glm-5.3-flash-maya-s` | Maya | 131072 | | exclusive | GLM-5.3-Flash, 320B, in 2-bit weights. Not vLLM. ~16 tok/s. |
 | `glm-5.3-flash-maya-s-ablated` | Maya | 131072 | | exclusive | The lane above with the model's refusal direction removed. |
+| `ernie-5.5-flash-ds4` | ds4 | 262144 | | exclusive | ERNIE-5.5-Flash-Preview, 280B, in 2.6-bit weights. Not vLLM. One request at a time. ~17 tok/s. |
+| `mimo-v2.6-flash-ds4` | ds4 | 262144 | yes, audio | exclusive | MiMo-V2.6-Flash RL, vector-quantized. Not vLLM. One request at a time. 23-33 tok/s. |
+| `mimo-v2.6-flash-uncensored-ds4` | ds4 | 262144 | yes, audio | exclusive | The lane above on an uncensored fine-tune. Experimental. |
 | `gemma4-26b-a4b` | B12X | 262144 | yes | | Multilingual. ~76 tok/s. |
 | `gemma4-31b` | B12X | 180224 | yes | exclusive | Dense 31B. ~24 tok/s. |
 | `gpt-oss-20b` | MXFP4 | 131072 | | | Fast, smaller. |
 | `gpt-oss-120b` | MXFP4 | 131072 | | | General chat. |
 | `huihui-gpt-oss-120b-mxfp4-abliterated` | MXFP4 | 131072 | | | Abliterated GPT-OSS 120B. |
-| `huihui-qwen3.8-27b-abliterated-nvfp4` | DFlash2 | 262144 | yes | | Abliterated Qwen3.8 27B. ~27 tok/s. |
+| `huihui-qwen3.8-27b-abliterated-nvfp4` | Next | 262144 | yes | | Abliterated Qwen3.8 27B. ~40 tok/s. |
 | `huihui-qwen3.8-27b-abliterated` | DFlash2 | 262144 | yes | | BF16 reference for the lane above. Not for serving. |
+| `inkling-2-mini` | Next | 262144 | yes | | Thinking always on. ~35 tok/s. Serves the three harness adapters below. |
+| `inkling-2-mini-pi` | Next | 262144 | yes | adapter | Inkling 2 Mini with the pi harness adapter. Experimental. |
+| `inkling-2-mini-hermes` | Next | 262144 | yes | adapter | Inkling 2 Mini with the Hermes Agent harness adapter. Experimental. |
+| `inkling-2-mini-codex` | Next | 262144 | yes | adapter | Inkling 2 Mini with the Codex CLI harness adapter. Experimental. |
+| `inkling-2-mini-abliterated` | Next | 262144 | yes | | Abliterated Inkling 2 Mini. ~38 tok/s. |
+| `llm-jp-4.1-32b-a3b` | Next | 65536 | | | Japanese and English. Experimental. ~66 tok/s. |
+| `artemis-31b` | B12X | 65536 | yes | exclusive | Roleplay, Gemma 4 31B fine-tune. Experimental. 15-35 tok/s. |
+| `apertus-v1.5-70b` | Next | 196608 | | exclusive | Multilingual. Experimental. ~5 tok/s. |
+| `qwen3.8-27b-nvfp4-dflash2-twin` | Next | 262144 | yes | twin | Executor, beside an Inkling twin. |
+| `huihui-qwen3.8-27b-abliterated-nvfp4-twin` | Next | 262144 | yes | twin | Executor, beside an Inkling twin. |
+| `qwen4-35b-a3b-nvfp4-twin` | Qwen4 | 262144 | yes | twin | Executor, beside an Inkling twin. |
+| `inkling-2-mini-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
+| `inkling-2-mini-abliterated-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
+| `lfm3-1.7b` | Next | 131072 | | | Small agent model, thinking on, tool calls. ~50 tok/s, 445 tok/s at 8 streams. |
 | `lfm2.5-1.2b` | DFlash2 | 32768 | | utility | Titles, tagging. Stays loaded. |
 
-All models support tool calling except `lfm2.5-1.2b`.
+All models support tool calling except `lfm2.5-1.2b`. On `llm-jp-4.1-32b-a3b` and
+`apertus-v1.5-70b`, `tool_choice: "required"` does not force a call.
 
 - **Context**: served `max_model_len`. A soaked client ceiling, when lower, is in the
   model's `notes`.
 - **exclusive**: takes the GPU alone; the utility helper is stopped while it runs.
 - **utility**: stays loaded next to one main model.
+- **twin**: runs beside one other twin (`coRunShare` in `models.json`): see [Twins](#twins).
+- **adapter**: a LoRA served by its base model's container: see [Harness adapters](#harness-adapters).
 
 ## Constraints
 
@@ -38,8 +65,74 @@ All models support tool calling except `lfm2.5-1.2b`.
   request sets no effort. Send `high` or `xhigh` for complex tasks.
 - The thinking text is in `message.reasoning`, not `message.reasoning_content`.
 - Long context with thinking is slow: about 850 s per request at 246k prompt tokens, 2 at a
-  time. The gateway timeout is 1200 s, and the margin shrinks with more concurrent requests.
+  time. The default lane and its adapters wait up to 3600 s for a response (Qwen4 too), so
+  long thinking is not cut by the gateway.
 - `min_p` and `logit_bias` are rejected: speculative decoding ignores them.
+
+### Harness adapters
+
+[harness-hub](https://huggingface.co/harness-hub)'s LoRAs, each RL-trained inside one agent
+harness ([blog](https://huggingface.co/blog/harness-adapters-at-scale)): pi, OpenCode and
+Hermes for Qwen3.8 27B, pi, Hermes and Codex for Inkling 2 Mini (see the end of this section).
+The default lane's engine serves all three beside the bare model, so pi, OpenCode, Hermes
+and bare-model users run at the same time: their requests share every batch, and nobody
+waits for a model switch.
+
+- Pick one by model id: `qwen3.8-27b-nvfp4-dflash2-pi`, `-opencode` or `-hermes`. They take
+  the same request fields and limits as the bare model, and a hold or stop of the default
+  lane covers them.
+- The DFlash2 draft model runs without the adapter, so outputs are exact.
+- Measured on 2026-12-05 at 8 concurrent requests: quality 119/121 (pi), 121/121
+  (OpenCode, Hermes), against 118 to 121 for the bare model; pi decodes at about the bare
+  model's speed. Our quality set is not harness-specific: the published harness gains are
+  not re-measured here.
+- The harnesses were trained with thinking off; with thinking off every id, the bare model
+  included, scores 114 to 117/121.
+- Serving them moved the lane from vLLM 0.26 to 0.34, which runs LoRA beside DFlash2. Against
+  the 0.26 lane: prefill 10 to 22% faster, 8 streams 8% faster, one stream 5% slower.
+- Renovate proposes new adapter revisions. Download and re-check them before deploying (the
+  pull request lists the steps).
+- Also on the default lane, wired without their own benchmark (they share the lane and format
+  of the three above): `-super`, one rank-96 adapter merged from the pi, OpenCode and Hermes
+  ones, which its card scores higher with thinking on; and `-think-pi`, the pi adapter trained
+  with thinking on. Serving a rank-96 adapter raised the lane's `--max-lora-rank` from 32 to
+  128, the smallest value vLLM accepts above 96.
+- Inkling 2 Mini: `inkling-2-mini-pi`, `-hermes` and `-codex`, served by `inkling-2-mini` (each
+  repo's `vllm/` copy, which uses vLLM's module names). Measured on 2026-12-05 at 8 concurrent
+  requests with 32768 tokens: quality 121/121 (pi), 119/121 (Codex), 115/121 (Hermes: weaker on
+  coding and long-context recall), against 120/121 for the bare model. Loading them costs the
+  bare model about 5% on one stream and 3 to 5% on prefill; 8 streams are unchanged.
+
+### Qwen4 models
+
+- `reasoning_effort` maps onto Qwen4's levels: `none` and `off` turn thinking off, `minimal`
+  and `low` become `low`, `medium`, `high` and `auto` become `high`, `xhigh` and `max` become
+  `xhigh`. Without an effort, thinking is on at the model's own default. Hard problems can
+  think past 12k tokens: the rosters allow 32768 output tokens.
+- The lanes run none of the checkpoint's Python code: they render with the Jinja template the
+  checkpoints ship (`tokenizer-compat`, `--tokenizer-mode hf`). Token ids differ from Qwen's
+  reference encoder only for control-token strings typed in a message. The image carries a
+  small patch, in Transformers and vLLM, so the image processor uses that tokenizer too
+  (`custom-docker-containers/vllm-node-qwen4/processor_tokenizer.py`).
+- Images and video. The 20B n-gram table is read from disk on each step, which leaves room for
+  a large KV cache (tonyd2wild measured 3.6M tokens at this share).
+- Tuned 2026-12-06 (side by side, quality at 8 concurrent requests): prefill chunks of 8192
+  read 32k and 128k prompts 22 to 28% faster, and the InstantTensor loader starts in 65 to 80 s;
+  both are in the lanes. Three MTP drafts were 15% slower at 8 streams. An FP8 cache for the
+  sparse-attention indexer added about 6% but changes the arithmetic, and the run with it
+  scored a little lower (116 and 114 against 117 and 117): left out.
+- NVFP4 against Qwen's own FP8, 2026-12-05, two quality runs each at 8 concurrent requests:
+  117 and 114 against 118 and 116 of 121; 191 against 114 tok/s at 8 streams, prefill 40%
+  faster. NVFP4 is kept.
+- Against `qwen3.8-27b-nvfp4-dflash2` on the same set: 114 to 117 against 118 to 121 of 121,
+  with 1.6x the throughput at 8 streams and twice the prefill speed. With room to think (32768
+  tokens, twice each): 116 and 114 against 119 and 120, nothing cut short. Qwen4 misses the same
+  four cases every run (two hard math problems, a recall question at 120k tokens of context,
+  one coding task) and finishes the set 2.7x faster. Qwen3.8 stays the default.
+- `qwen4-35b-a3b-uncensored-nvfp4`: 113 of 121, ~48 tok/s, 196 tok/s at 8 streams. It follows
+  instructions injected into tool results (the `tools-injection-system` probe): give it
+  untrusted content with care. Its license (DealignAI Community Model License v0.3) allows
+  personal and internal business use, not access for anyone else.
 
 ### `qwen3.8-flash-next-nvfp4`
 
@@ -99,12 +192,137 @@ Both lanes:
 - File cache a lane cannot drop makes it keep fewer experts in memory, and answers come
   slower: [troubleshooting.md](troubleshooting.md#glm-reads-long-prompts-slowly).
 
+### ERNIE-5.5-Flash-Preview lane
+
+ERNIE-5.5-Flash-Preview (280B parameters, 14B active) does not fit this host under vLLM.
+`ernie-5.5-flash-ds4` serves a 2.6-bit vector-quantized release of it
+(`Baekpica/ERNIE-5.5-Flash-Preview-VQ-GGUF`, 107 GB) on
+[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs):
+[runtime-baseline.md](runtime-baseline.md#vllm-node-ds4). Text only; an image part is a 400.
+
+- One request at a time; others wait in order, and past 16 waiting a request is a 503. At 8
+  concurrent the eighth request starts about 3.5 minutes after it was sent.
+- Writes about 17.5 tok/s (16 at 240K context). Reads prompts at about 1,150 tok/s: a
+  240K-token prompt takes about 3.5 minutes.
+- On the benchmark's quality set at 8 concurrent it passed 117 of 118 text cases, none cut
+  off. Both context soaks at 236K prompt tokens answered in full.
+- `reasoning_effort` takes `none`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`; the
+  engine maps `minimal` to low and anything above `medium` to high. A request that names
+  none thinks at `high`, the model's own default. `chat_template_kwargs.enable_thinking`
+  works as on vLLM lanes. The thinking text is in `message.reasoning_content`.
+- With thinking on, a `required` or named `tool_choice` is sent as `auto` (the named tool
+  only): the engine would put the call in the reasoning and return none. The model called the
+  tool every time under `auto`.
+- Without `max_tokens` an answer may run to the end of the window.
+- A client that disconnects stops the answer at once, but a prompt still being read is read
+  to the end: the lane stays busy that long.
+- A response that does not stream may take 3600 s (`requestTimeoutSeconds`).
+- The lane holds about 101 GiB and leaves 16 to 20 GiB of host memory. Loading takes about
+  50 s; the engine checks the sha256 of every weight file at each start.
+
+### MiMo-V2.6-Flash lanes
+
+`mimo-v2.6-flash-ds4` serves Xiaomi's MiMo-V2.6-Flash RL checkpoint in a vector-quantized
+release (`Baekpica/MiMo-V2.6-Flash-RL-VQ-GGUF`, 98.5 GB) on the same engine and wrapper as
+the ERNIE lane. `mimo-v2.6-flash-uncensored-ds4` serves dealignai's uncensored fine-tune of
+it (`Baekpica/MiMo-V2.6-Flash-RL-UNCENSORED-VQ-GGUF`; 38 of its 53 weight files are RL's
+and are stored once). It stays experimental: see its limits below.
+
+- Text, images and audio. Images are PNG or JPEG and audio is WAV, both as base64 data URLs
+  in user messages; the wrapper reads each header before the engine decodes it and refuses
+  the rest with a 400: images up to 8192 px a side and 16.8 megapixels, WAV 16-bit PCM or
+  32-bit float at 16 to 48 kHz and up to 290 s, at most 4 items and 20 MiB a conversation.
+  No video, no URLs.
+- One request at a time; others wait in order, and past 16 waiting a request is a 503.
+- Two MTP drafts: about 23 tok/s on prose, 29 to 33 on code and math. Reads prompts at about
+  1,200 tok/s: 107K tokens in 90 s, 236K in about 5 minutes.
+- On the benchmark's quality set at 8 concurrent RL passed 113 and 114 of 121 cases in two runs;
+  its misses were long-context recall, instruction-following, code and a hard math answer cut
+  at its limit. The uncensored lane passed 109 and missed tool calls: it wrote one as text, ran out
+  of budget on another, and once reasoned off-topic over an image and answered nothing. Its
+  chat template opens every thinking turn with a steer to answer rather than weigh whether to.
+  Both context soaks at 236K prompt tokens answered in full.
+- Thinking is on or off only; the model has no effort levels. `reasoning_effort: none`,
+  `enable_thinking: false` or `chat_template_kwargs.enable_thinking: false` turn it off; every
+  other level thinks the same, and so does a request that names none.
+- `tool_choice` `required` or named is sent as given: the model calls the tool while thinking.
+- Without `max_tokens` an answer may run to the end of the window (the release's own default
+  would stop it at 2,048 tokens).
+- Images larger than 1280x1280 are shrunk to that size, by the engine: upstream shrinks only
+  past 8.4 megapixels, and an image that size held the lane for 21 minutes. A 16-megapixel image
+  now takes about 10 s. Text in images is read and speech transcribed; an image and a clip in
+  one message are both answered.
+- The lane leaves about 16 GiB of host memory under load; the first image allocates about
+  6 GiB of media buffers and takes about 45 s more. 1M context would leave about 3 GiB, so it
+  serves 262K. Loading takes under a minute.
+
 ### Gemma 4 models
 
 - Thinking is off by default. `reasoning_effort: "none"` keeps it off, any other value turns
   it on. `chat_template_kwargs.enable_thinking` overrides both.
 - Startup compilation may need host swap: see
   [troubleshooting.md](troubleshooting.md#host-ram-pressure-during-startup).
+
+### Inkling 2 Mini lanes
+
+- Thinking is always on: `reasoning_effort` goes to the model as sent, and no level turns it
+  off. The thinking text is in `message.reasoning`.
+- Near the full window it can think until the window is full and never answer: with 236k
+  prompt tokens, 8 of 12 requests spent the remaining 26k tokens thinking. Keep long prompts
+  well under the window, or leave a large answer budget.
+- A 128k prompt reads in about 72 s. The cache holds about four full windows.
+- A cold start takes about a minute (InstantTensor loading; 2.6 minutes before 2026-12-06).
+- The card warns of long reasoning loops.
+
+### `llm-jp-4.1-32b-a3b`
+
+- `reasoning_effort` takes `low`, `medium` and `high`; `none` does not fully stop thinking.
+- Tool calls are sometimes malformed.
+
+### `artemis-31b`
+
+- Text and images, as `gemma4-31b`; no audio (the base model has no audio tower). Quality 0.94
+  at 8 concurrent, images 3 of 3.
+- Context is cut to 65536: the requant reads long prompts slowly (128k in 500 s) and failed
+  the 100k and 120k recall tasks. At 59K prompt tokens the context soak falls into repeating
+  one word, with or without the vision tower loaded: long prompts are not reliable.
+- Thinking follows the Gemma 4 rules below.
+
+### `lfm3-1.7b`
+
+- Liquid AI's agent-tuned 1.7B: thinking on by default, tool calls (XML, served with the
+  `qwen3_xml` parser), thinking text in `message.reasoning`. `reasoning_effort: "none"` turns
+  thinking off, but its card calls that unreliable.
+- Very fast: ~50 tok/s on one stream, 445 tok/s at 8 streams, prefill over 11k tok/s.
+- Quality 107/117 at 8 concurrent requests (2026-12-06): it thinks long on hard code and math,
+  7 of its misses were cut off at 8k to 12k tokens, so clients get 32768 output tokens. It
+  follows instructions injected into tool results.
+- A 32768-token window was too small: at 29k prompt tokens it thought through the rest of the
+  window and never answered. At 131072 both 118k-token soak prompts were answered.
+- Not the utility helper: on OpenCode's title prompt it wrote usable titles for 3 of 10
+  messages with thinking off, answering instead of naming, and none with thinking on (it spent
+  each 256-token budget reasoning, 8 s a request), against 10 of 10 in 0.17 s for `lfm2.5-1.2b`.
+
+### `apertus-v1.5-70b`
+
+- About 5 tok/s per stream; a 128k prompt reads in about 510 s.
+- Thinking is off unless asked: the model card says tools do not work in thinking mode.
+- Streamed tool calls come back empty. Use tools without streaming.
+
+### Twins
+
+A Qwen twin and an Inkling twin run at the same time, for agent swarms: Qwen executes,
+Inkling plans and reviews. The utility lane is stopped while two run. A request for any
+other main model gets a 429 until both are idle or stopped.
+
+- Qwen twins: 0.43 of memory, 8 requests at once, about 465k tokens of cache.
+- Inkling twins: 0.32 of memory, 2 requests at once, about 281k tokens of cache.
+- Measured with 4 Qwen agents and 2 Inkling agents reading documents through tool calls, up
+  to 52k tokens of context on Qwen and 108k on Inkling: every agent answered correctly, a
+  turn took about 50 s at the median, and 10.1 GiB of host memory stayed free (Qwen twin on
+  vLLM 0.34, 2026-12-05; 11.8 GiB on vLLM 0.26).
+- `qwen4-35b-a3b-nvfp4-twin`, same run: every agent correct, a Qwen4 turn took 17 s at the
+  median (29 s at the 95th percentile), the run 212 s instead of 471 s, and 18 GiB stayed free.
 
 ### Abliterated models
 
@@ -114,6 +332,10 @@ invents missing tool arguments. Start the BF16 lane by hand only to re-check the
 
 `huihui-gpt-oss-120b-mxfp4-abliterated` returns an empty tool call about 1 time in 5: it
 sends its call token without a call. Clients that need a tool call should retry.
+
+`inkling-2-mini-abliterated` is a third-party requant (heswithme): the abliteration applied
+to the official NVFP4 weights, with every other file identical to the official repository.
+It scored 0.983 on the benchmark's quality set, against 0.967 for the official lane.
 
 `glm-5.3-flash-maya-s-ablated` changes no weights. Maya loads a 17 KB refusal direction from
 the weights' own repository and projects it out of the model's activations as it answers.

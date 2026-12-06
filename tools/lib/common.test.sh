@@ -157,7 +157,8 @@ mkdir "$TIER/pack"
 expect "present: named pack built" "yes" "$(status model_weights_present "$PACK_SVC")"
 
 # Disk guard: what a download would still fetch, from the Hub's file listing.
-listing() { jq -nc --arg sha "$1" '{sha: $sha, siblings: [$ARGS.positional | _nwise(2) | {rfilename: .[0], size: (.[1] | tonumber)}]}' --args "${@:2}"; }
+# Pairs by index, not _nwise: that is jq-internal and gone in jq 1.8 (CI).
+listing() { jq -nc --arg sha "$1" '{sha: $sha, siblings: [$ARGS.positional as $a | range(0; $a | length; 2) | {rfilename: $a[.], size: ($a[. + 1] | tonumber)}]}' --args "${@:2}"; }
 expect "fetch: only the absent file" "1000" \
   "$(listing aaa config.json 2 model.safetensors 5 extra.bin 1000 | hub_bytes_to_fetch org/model)"
 expect "fetch: nothing when the snapshot holds every file" "0" \

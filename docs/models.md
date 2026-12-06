@@ -15,8 +15,8 @@ Model containers run offline. Download a model's weights before its first reques
 | `qwen3.8-27b-nvfp4-dflash2-super` | Next | 262144 | yes | adapter | The default model with the harness super-adapter (pi, OpenCode and Hermes in one). Experimental. |
 | `qwen3.8-27b-nvfp4-dflash2-think-pi` | Next | 262144 | yes | adapter | The default model with the pi adapter trained with thinking on. Experimental. |
 | `qwen3.8-flash-next-nvfp4` | B12X | 262144 | yes | exclusive | Hardest questions. ~49 tok/s. |
-| `qwen4-35b-a3b-nvfp4` | Qwen4 | 262144 | yes | exclusive | Qwen4 35B-A3B. Fastest under load: ~43 tok/s, 191 tok/s at 8 streams. |
-| `qwen4-35b-a3b-uncensored-nvfp4` | Qwen4 | 262144 | yes | exclusive | The lane above on dealignai's uncensored edit. Internal use only (license). |
+| `qwen4-35b-a3b-nvfp4` | Qwen4 | 262144 | yes |  | Qwen4 35B-A3B. Fastest under load: ~43 tok/s, 191 tok/s at 8 streams. |
+| `qwen4-35b-a3b-uncensored-nvfp4` | Qwen4 | 262144 | yes |  | The lane above on dealignai's uncensored edit. Internal use only (license). |
 | `ornith-1.5-122b-nvfp4` | DFlash2 | 262144 | yes | exclusive | Qwen3.5 MoE fine-tune. Thinking on. ~41 tok/s. |
 | `glm-5.3-flash-maya-s` | Maya | 131072 | | exclusive | GLM-5.3-Flash, 320B, in 2-bit weights. Not vLLM. ~16 tok/s. |
 | `glm-5.3-flash-maya-s-ablated` | Maya | 131072 | | exclusive | The lane above with the model's refusal direction removed. |
@@ -28,7 +28,7 @@ Model containers run offline. Download a model's weights before its first reques
 | `gpt-oss-20b` | MXFP4 | 131072 | | | Fast, smaller. |
 | `gpt-oss-120b` | MXFP4 | 131072 | | | General chat. |
 | `huihui-gpt-oss-120b-mxfp4-abliterated` | MXFP4 | 131072 | | | Abliterated GPT-OSS 120B. |
-| `huihui-qwen3.8-27b-abliterated-nvfp4` | DFlash2 | 262144 | yes | | Abliterated Qwen3.8 27B. ~27 tok/s. |
+| `huihui-qwen3.8-27b-abliterated-nvfp4` | Next | 262144 | yes | | Abliterated Qwen3.8 27B. ~40 tok/s. |
 | `huihui-qwen3.8-27b-abliterated` | DFlash2 | 262144 | yes | | BF16 reference for the lane above. Not for serving. |
 | `inkling-2-mini` | Next | 262144 | yes | | Thinking always on. ~35 tok/s. Serves the three harness adapters below. |
 | `inkling-2-mini-pi` | Next | 262144 | yes | adapter | Inkling 2 Mini with the pi harness adapter. Experimental. |
@@ -39,7 +39,7 @@ Model containers run offline. Download a model's weights before its first reques
 | `artemis-31b` | B12X | 65536 | yes | exclusive | Roleplay, Gemma 4 31B fine-tune. Experimental. 15-35 tok/s. |
 | `apertus-v1.5-70b` | Next | 196608 | | exclusive | Multilingual. Experimental. ~5 tok/s. |
 | `qwen3.8-27b-nvfp4-dflash2-twin` | Next | 262144 | yes | twin | Executor, beside an Inkling twin. |
-| `huihui-qwen3.8-27b-abliterated-nvfp4-twin` | DFlash2 | 262144 | yes | twin | Executor, beside an Inkling twin. |
+| `huihui-qwen3.8-27b-abliterated-nvfp4-twin` | Next | 262144 | yes | twin | Executor, beside an Inkling twin. |
 | `qwen4-35b-a3b-nvfp4-twin` | Qwen4 | 262144 | yes | twin | Executor, beside an Inkling twin. |
 | `inkling-2-mini-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
 | `inkling-2-mini-abliterated-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |

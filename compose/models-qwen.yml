@@ -226,7 +226,9 @@ services:
   # Third-party NVFP4 requant of the checkpoint above.
   vllm-huihui-qwen3.8-27b-abliterated-nvfp4:
     <<: *model-profiled
-    image: ${VLLM_TRACK_IMAGE_DFLASH2:-vllm-node-dflash2}
+    # vllm-node-next (vLLM 0.34), as the default Qwen3.8 lane: 8 streams +13%, prefill +20-35%,
+    # greedy one stream -6%, quality 116 vs 117 against vLLM 0.26 (2026-12-06).
+    image: ${VLLM_TRACK_IMAGE_NEXT:-vllm-node-next}
     container_name: vllm-huihui-qwen3.8-27b-abliterated-nvfp4
     command:
       - vllm
@@ -541,7 +543,7 @@ services:
 
   vllm-huihui-qwen3.8-27b-abliterated-nvfp4-twin:
     <<: *model-profiled
-    image: ${VLLM_TRACK_IMAGE_DFLASH2:-vllm-node-dflash2}
+    image: ${VLLM_TRACK_IMAGE_NEXT:-vllm-node-next}
     container_name: vllm-huihui-qwen3.8-27b-abliterated-nvfp4-twin
     command:
       - vllm

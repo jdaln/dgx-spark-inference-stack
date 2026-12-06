@@ -310,6 +310,7 @@ assert_flag_value "$HUIHUI_QWEN38_27B_JSON" "--reasoning-parser" "qwen3" "huihui
 assert_flag_value "$HUIHUI_QWEN38_27B_JSON" "--speculative-config" '{"method":"dflash","model":"z-lab/Qwen3.8-27B-DFlash2","revision":"50307d4c4cde6860d4eee73e2547cd786fe8e8a4","num_speculative_tokens":8,"draft_tensor_parallel_size":1,"num_speculative_tokens_per_batch_size":[[1,2,8],[3,4,6],[5,8,4]]}' "huihui-qwen3.8-27b-abliterated runs the stock DFlash2 draft (measured: acceptance held on the abliterated weights)"
 
 # The NVFP4 and BF16 lanes differ only in the checkpoint, so they stay comparable.
+assert_equals "$(jq -r '.image // ""' <<<"$HUIHUI_QWEN38_27B_NVFP4_JSON")" "$EXPECTED_NEXT_IMAGE" "huihui-qwen3.8-27b-abliterated-nvfp4 runs vllm-node-next, as the default Qwen3.8 lane"
 assert_flag_value "$HUIHUI_QWEN38_27B_NVFP4_JSON" "--model" "sakamakismile/Huihui-Qwen3.8-27B-abliterated-NVFP4" "huihui-qwen3.8-27b-abliterated-nvfp4 serves the third-party NVFP4 requant under test"
 assert_flag_value "$HUIHUI_QWEN38_27B_NVFP4_JSON" "--served-model-name" "huihui-qwen3.8-27b-abliterated-nvfp4" "huihui-qwen3.8-27b-abliterated-nvfp4 uses a distinct served-model-name"
 for _flag in --max-model-len --kv-cache-dtype --gpu-memory-utilization --max-num-seqs --tool-call-parser --reasoning-parser --speculative-config; do

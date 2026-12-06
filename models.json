@@ -357,11 +357,10 @@
     "toolSupport": "full",
     "validatorProfile": "default",
     "reasoningEffort": "graded-qwen4",
-    "lifecycle": "exclusive",
     "multimodal": true,
     "speculativeDecoding": true,
     "sourceRecipe": "local-inference-lab/Qwen4-35B-A3B-NVFP4 (third-party ModelOpt mixed quant of Qwen/Qwen4-35B-A3B: experts NVFP4, attention MXFP8, n-gram table FP8; eugr/spark-vllm-docker recipe qwen4-35b-nvfp4) on vllm/vllm-openai:qwen4, shape after tonyd2wild/Qwen4-35B-A3B-DGX-Spark",
-    "notes": "Measured 2026-12-05 at 8-way: quality 117 and 114 of 121; ~43 tok/s on one stream, 191 tok/s at 8 streams; prefill ~4000 tok/s (~5000 at 32k and 128k with 8192-token chunks, 2026-12-06). Hard problems can think past 12k tokens. Images and video.",
+    "notes": "Measured 2026-12-05 at 8-way: quality 117 and 114 of 121; ~43 tok/s on one stream, 191 tok/s at 8 streams; prefill ~4000 tok/s (~5000 at 32k and 128k with 8192-token chunks, 2026-12-06). Hard problems can think past 12k tokens. Images and video. Runs beside the utility helper: 26 GiB free at the lowest under 8 streams (2026-12-06).",
     "requestTimeoutSeconds": 3600
   },
   "qwen3.8-27b-nvfp4-dflash2-pi": {
@@ -422,7 +421,6 @@
     "toolSupport": "full",
     "validatorProfile": "default",
     "reasoningEffort": "graded-qwen4",
-    "lifecycle": "exclusive",
     "multimodal": true,
     "speculativeDecoding": true,
     "sourceRecipe": "dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4 (uncensored edit of Qwen/Qwen4-35B-A3B, ModelOpt mixed quant: experts NVFP4, the rest BF16; DealignAI Community Model License v0.3: internal use only, no service for others) on vllm/vllm-openai:qwen4, shape of qwen4-35b-a3b-nvfp4",

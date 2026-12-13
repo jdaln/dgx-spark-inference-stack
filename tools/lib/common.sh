@@ -455,6 +455,15 @@ gguf_folder_complete() {
   [[ "$seen" -eq 1 ]]
 }
 
+# repo@revision: true when that pinned snapshot is complete in ./models. An unpinned target
+# (repo@) is never taken as complete: which snapshot it means is the Hub's answer.
+pinned_snapshot_complete() {
+  local repo="${1%@*}" revision="${1##*@}"
+  [[ -n "$revision" && "$revision" != "$1" ]] || return 1
+  local dir="$MODELS_DIR/models--${repo//\//--}/snapshots/$revision"
+  [[ -d "$dir" ]] && snapshot_complete "$dir"
+}
+
 snapshot_complete() {
   local dir="$1" hit shards shard
   # A LoRA adapter (PEFT): its config and its weights.

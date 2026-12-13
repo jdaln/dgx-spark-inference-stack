@@ -112,6 +112,11 @@ LORA_SVC="$(svc vllm serve org/model --revision aaa --enable-lora --lora-modules
 expect "targets: plus each adapter" $'org/model@aaa\norg/pi@ppp\norg/half@hhh' "$(service_weight_targets "$LORA_SVC")"
 expect "targets: draft, then adapters" $'org/model@aaa\norg/draft@ddd\norg/pi@ppp' \
   "$(service_weight_targets "$(svc vllm serve org/model --revision aaa --speculative-config '{"model":"org/draft","revision":"ddd"}' --lora-modules pi=/models/models--org--pi/snapshots/ppp)")"
+expect "pinned: complete snapshot needs no Hub answer" "yes" "$(status pinned_snapshot_complete "org/model@aaa")"
+expect "pinned: snapshot without weights" "no" "$(status pinned_snapshot_complete "org/model@bbb")"
+expect "pinned: unpinned target is never complete" "no" "$(status pinned_snapshot_complete "org/model@")"
+expect "pinned: snapshot not on disk" "no" "$(status pinned_snapshot_complete "org/model@zzz")"
+expect "pinned: complete adapter" "yes" "$(status pinned_snapshot_complete "org/pi@ppp")"
 expect "snapshot: adapter with its weights" "yes" "$(status snapshot_complete "$MODELS_DIR/models--org--pi/snapshots/ppp")"
 expect "snapshot: adapter without its weights" "no" "$(status snapshot_complete "$MODELS_DIR/models--org--half/snapshots/hhh")"
 expect "present: an adapter missing its weights" "no" "$(status model_weights_present "$LORA_SVC")"

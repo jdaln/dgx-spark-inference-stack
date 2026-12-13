@@ -163,6 +163,9 @@ for model_id in "${MODEL_IDS[@]}"; do
     target="${targets[$i]}"
     patterns=()
     if [[ "$i" -eq 0 ]]; then patterns=("${includes[@]}"); fi
+    # A pinned snapshot already complete in ./models needs nothing, and no Hub answer: its
+    # revision may be gone upstream (a rewritten repository) while the copy here still serves.
+    if [[ "$i" -ne 0 || "${#includes[@]}" -eq 0 ]] && pinned_snapshot_complete "$target"; then continue; fi
     if ! bytes="$(hub_listing "${target%@*}" "${target##*@}" 2>/dev/null | hub_bytes_to_fetch "${target%@*}" "${patterns[@]}")"; then
       need=unknown
       break
@@ -197,6 +200,10 @@ for model_id in "${MODEL_IDS[@]}"; do
     [[ -n "$revision" ]] && args+=(--revision "$revision")
     if [[ "$i" -eq 0 ]]; then
       for include in "${includes[@]}"; do args+=(--include "$include"); done
+    fi
+    if [[ "$i" -ne 0 || "${#includes[@]}" -eq 0 ]] && pinned_snapshot_complete "$target"; then
+      echo "$model_id: ${repo}@${revision:0:10} is complete in ./models, not fetched"
+      continue
     fi
     echo "$model_id: hf ${args[*]}  (image $IMAGE)"
     [[ "$DRY_RUN" -eq 1 ]] && continue

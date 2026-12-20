@@ -126,7 +126,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B, testo, ~17 tok/s, una richiesta alla volta | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | chat multilingue, immagini e video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | ragionamento sempre attivo, immagini, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | il più veloce sotto carico (191 tok/s con 8 flussi), immagini e video, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `qwen4-35b-a3b-nvfp4` | il più veloce sotto carico (210 tok/s con 8 flussi), immagini e video, ~50 tok/s | 0.97 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | immagini e audio, 23-33 tok/s, una richiesta alla volta | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | modello di utilità, resta caricato |  | 32768 | `vllm-node-dflash2` |
 
@@ -166,7 +166,7 @@ Dashboard.
   costruisce l'immagine B12X, e il checkpoint `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: i modelli draft DFlash dei modelli Qwen3.8 27B e Gemma 4.
 - **[harness-hub](https://huggingface.co/harness-hub)**: gli adattatori di harness per pi, OpenCode e Hermes di Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
-- **[local-inference-lab](https://github.com/local-inference-lab)** e **eugr**: il checkpoint NVFP4 di Qwen4 e la ricetta che lo ha scelto.
+- **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: il checkpoint NVFP4 di Qwen4; **eugr**: la ricetta di Qwen4.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: lo studio di Qwen4 su un DGX Spark da cui vengono forma e immagine dei modelli Qwen4.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: il checkpoint di Qwen4 non censurato (DealignAI Community Model License v0.3: solo uso interno).
 - **[Project Maya](https://github.com/mw00/project-maya)**: il motore e i pesi Maya-S che eseguono GLM-5.3-Flash su un solo Spark.

@@ -359,8 +359,8 @@
     "reasoningEffort": "graded-qwen4",
     "multimodal": true,
     "speculativeDecoding": true,
-    "sourceRecipe": "local-inference-lab/Qwen4-35B-A3B-NVFP4 (third-party ModelOpt mixed quant of Qwen/Qwen4-35B-A3B: experts NVFP4, attention MXFP8, n-gram table FP8; eugr/spark-vllm-docker recipe qwen4-35b-nvfp4) on vllm/vllm-openai:qwen4, shape after tonyd2wild/Qwen4-35B-A3B-DGX-Spark",
-    "notes": "Measured 2026-12-05 at 8-way: quality 117 and 114 of 121; ~43 tok/s on one stream, 191 tok/s at 8 streams; prefill ~4000 tok/s (~5000 at 32k and 128k with 8192-token chunks, 2026-12-06). Hard problems can think past 12k tokens. Images and video. Runs beside the utility helper: 26 GiB free at the lowest under 8 streams (2026-12-06).",
+    "sourceRecipe": "RadixArk/Qwen4-35B-A3B-NVFP4 (third-party ModelOpt quant of Qwen/Qwen4-35B-A3B: routed experts NVFP4, n-gram table FP8, attention and the rest BF16) on vllm/vllm-openai:qwen4, shape after tonyd2wild/Qwen4-35B-A3B-DGX-Spark and eugr/spark-vllm-docker recipe qwen4-35b-nvfp4",
+    "notes": "Measured 2026-12-20 at 8-way with 32768 tokens: quality 116, 116 and 119 of 121; ~50 tok/s on one stream, 210 tok/s at 8 streams; prompts ~5100 to 5400 tok/s at 32k and 128k. Hard problems can think past 12k tokens. Images and video. Runs beside the utility helper: 28 GiB free at the lowest under 8 streams.",
     "requestTimeoutSeconds": 3600
   },
   "qwen3.8-27b-nvfp4-dflash2-pi": {
@@ -437,8 +437,8 @@
     "lifecycle": "normal",
     "multimodal": true,
     "speculativeDecoding": true,
-    "sourceRecipe": "local-inference-lab/Qwen4-35B-A3B-NVFP4 (third-party ModelOpt mixed quant of Qwen/Qwen4-35B-A3B: experts NVFP4, attention MXFP8, n-gram table FP8; eugr/spark-vllm-docker recipe qwen4-35b-nvfp4) on vllm/vllm-openai:qwen4, shape after tonyd2wild/Qwen4-35B-A3B-DGX-Spark",
-    "notes": "Executor twin: qwen4-35b-a3b-nvfp4 at 0.43 of memory, beside an Inkling twin, the utility lane stopped. Swarm of 4 executors beside 2 reviewers: 6/6 agents correct, 17 s median turn, 18 GiB free at the lowest (2026-12-05).",
+    "sourceRecipe": "RadixArk/Qwen4-35B-A3B-NVFP4 (third-party ModelOpt quant of Qwen/Qwen4-35B-A3B: routed experts NVFP4, n-gram table FP8, attention and the rest BF16) on vllm/vllm-openai:qwen4, shape after tonyd2wild/Qwen4-35B-A3B-DGX-Spark and eugr/spark-vllm-docker recipe qwen4-35b-nvfp4",
+    "notes": "Executor twin: qwen4-35b-a3b-nvfp4 at 0.43 of memory, beside an Inkling twin, the utility lane stopped. Swarm of 4 agents on each twin at up to 55k tokens of context: 8/8 correct, 11 s median Qwen4 turn, 17.3 GiB free at the lowest (2026-12-20).",
     "coRunShare": 0.43
   },
   "inkling-2-mini-pi": {

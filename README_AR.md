@@ -119,7 +119,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B، نص، نحو 17 tok/s، طلب واحد في كل مرة | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | محادثة متعددة اللغات، صور وفيديو، نحو 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | التفكير مفعّل دائمًا، صور، نحو 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | الأسرع تحت الحمل (191 tok/s عند 8 تدفقات)، صور وفيديو، نحو 43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `qwen4-35b-a3b-nvfp4` | الأسرع تحت الحمل (210 tok/s عند 8 تدفقات)، صور وفيديو، نحو 50 tok/s | 0.97 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | صور وصوت، 23-33 tok/s، طلب واحد في كل مرة | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | مساعد، يبقى محمّلًا |  | 32768 | `vllm-node-dflash2` |
 
@@ -158,7 +158,7 @@ AGPL-3.0-or-later.
   B12X، ونقطة الحفظ `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: نماذج المسودة DFlash لنماذج Qwen3.8 27B وGemma 4.
 - **[harness-hub](https://huggingface.co/harness-hub)**: محولات pi وOpenCode وHermes لنموذج Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
-- **[local-inference-lab](https://github.com/local-inference-lab)** و**eugr**: نقطة تحقق Qwen4 بصيغة NVFP4، والوصفة التي اختارتها.
+- **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: نقطة تحقق Qwen4 بصيغة NVFP4؛ **eugr**: وصفة Qwen4.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: دراسة Qwen4 على DGX Spark التي بُني عليها شكل نماذج Qwen4 وصورتها.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: نقطة تحقق Qwen4 غير المقيّدة (ترخيص DealignAI Community Model License v0.3: للاستخدام الداخلي فقط).
 - **[Project Maya](https://github.com/mw00/project-maya)**: المحرّك وأوزان Maya-S التي تشغّل GLM-5.3-Flash على جهاز Spark واحد.

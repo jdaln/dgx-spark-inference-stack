@@ -122,7 +122,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B、テキスト、約 17 tok/s、1 リクエストずつ | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | 多言語チャット、画像と動画、約 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | 思考は常にオン、画像、約 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | 負荷時に最速（8 ストリームで 191 tok/s）、画像と動画、約 43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `qwen4-35b-a3b-nvfp4` | 負荷時に最速（8 ストリームで 210 tok/s）、画像と動画、約 50 tok/s | 0.97 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | 画像と音声、23-33 tok/s、1 リクエストずつ | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | ユーティリティ、常駐 |  | 32768 | `vllm-node-dflash2` |
 
@@ -161,7 +161,7 @@ Renovate が Docker ベースイメージのダイジェストと GitHub Actions
   FlashInfer のフォーク、および `qwen3.8-flash-next-nvfp4` のチェックポイント。
 - **[z-lab](https://huggingface.co/z-lab)**: Qwen3.8 27B と Gemma 4 モデルで使う DFlash ドラフトモデル。
 - **[harness-hub](https://huggingface.co/harness-hub)**: Qwen3.8 27B 向けの pi・OpenCode・Hermes ハーネスアダプター; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp（[harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)）。
-- **[local-inference-lab](https://github.com/local-inference-lab)** と **eugr**: Qwen4 の NVFP4 チェックポイントと、それを選んだレシピ。
+- **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: Qwen4 の NVFP4 チェックポイント。**eugr**: Qwen4 のレシピ。
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: Qwen4 モデルの構成とイメージの基になった、DGX Spark での Qwen4 の検証。
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: 検閲解除版 Qwen4 チェックポイント（DealignAI Community Model License v0.3: 社内利用のみ）。
 - **[Project Maya](https://github.com/mw00/project-maya)**: GLM-5.3-Flash を 1 台の Spark で動かすエンジンと Maya-S の重み。

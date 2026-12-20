@@ -118,7 +118,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B，文本，约 17 tok/s，一次一个请求 | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | 多语言对话，图像和视频，约 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | 始终开启思考，图像，约 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | 负载下最快（8 路并发 191 tok/s），图像和视频，约 43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `qwen4-35b-a3b-nvfp4` | 负载下最快（8 路并发 210 tok/s），图像和视频，约 50 tok/s | 0.97 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | 图像和音频，23-33 tok/s，一次一个请求 | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | 辅助模型，常驻 |  | 32768 | `vllm-node-dflash2` |
 
@@ -157,7 +157,7 @@ Renovate Dependency Dashboard issue 中批准它。
   分支，以及 `qwen3.8-flash-next-nvfp4` 检查点。
 - **[z-lab](https://huggingface.co/z-lab)**：Qwen3.8 27B 和 Gemma 4 模型使用的 DFlash 草稿模型。
 - **[harness-hub](https://huggingface.co/harness-hub)**：Qwen3.8 27B 的 pi、OpenCode 和 Hermes harness 适配器; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp（[harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)）。
-- **[local-inference-lab](https://github.com/local-inference-lab)** 与 **eugr**：Qwen4 的 NVFP4 检查点，以及选中它的配方。
+- **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**：Qwen4 的 NVFP4 检查点；**eugr**：Qwen4 的配方。
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**：Qwen4 模型的配置和镜像所依据的 DGX Spark 上的 Qwen4 研究。
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**：去审查版 Qwen4 检查点（DealignAI Community Model License v0.3：仅限内部使用）。
 - **[Project Maya](https://github.com/mw00/project-maya)**：让 GLM-5.3-Flash 在单台 Spark 上运行的引擎和 Maya-S 权重。

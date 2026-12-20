@@ -123,7 +123,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B, Text, ~17 tok/s, eine Anfrage nach der anderen | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | mehrsprachiger Chat, Bilder und Video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | Thinking immer an, Bilder, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | am schnellsten unter Last (191 tok/s bei 8 Streams), Bilder und Video, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `qwen4-35b-a3b-nvfp4` | am schnellsten unter Last (210 tok/s bei 8 Streams), Bilder und Video, ~50 tok/s | 0.97 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | Bilder und Audio, 23-33 tok/s, eine Anfrage nach der anderen | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | Hilfsmodell, bleibt geladen |  | 32768 | `vllm-node-dflash2` |
 
@@ -162,7 +162,7 @@ monatlich. Für ein früheres Update bestätige es im Renovate-Dependency-Dashbo
   denen das B12X-Image gebaut wird, und der Checkpoint `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: die DFlash-Draft-Modelle für die Qwen3.8-27B- und Gemma-4-Modelle.
 - **[harness-hub](https://huggingface.co/harness-hub)**: die Harness-Adapter für pi, OpenCode und Hermes zu Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
-- **[local-inference-lab](https://github.com/local-inference-lab)** und **eugr**: der Qwen4-NVFP4-Checkpoint und das Rezept, das ihn gewählt hat.
+- **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: der Qwen4-NVFP4-Checkpoint; **eugr**: das Qwen4-Rezept.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: die Qwen4-Studie auf einem DGX Spark, auf der Form und Image der Qwen4-Modelle beruhen.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: der unzensierte Qwen4-Checkpoint (DealignAI Community Model License v0.3: nur für interne Nutzung).
 - **[Project Maya](https://github.com/mw00/project-maya)**: die Engine und die Maya-S-Gewichte, mit denen GLM-5.3-Flash auf einem einzelnen Spark läuft.

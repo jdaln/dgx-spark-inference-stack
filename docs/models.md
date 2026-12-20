@@ -15,7 +15,7 @@ Model containers run offline. Download a model's weights before its first reques
 | `qwen3.8-27b-nvfp4-dflash2-super` | Next | 262144 | yes | adapter | The default model with the harness super-adapter (pi, OpenCode and Hermes in one). Experimental. |
 | `qwen3.8-27b-nvfp4-dflash2-think-pi` | Next | 262144 | yes | adapter | The default model with the pi adapter trained with thinking on. Experimental. |
 | `qwen3.8-flash-next-nvfp4` | B12X | 262144 | yes | exclusive | Hardest questions. ~49 tok/s. |
-| `qwen4-35b-a3b-nvfp4` | Qwen4 | 262144 | yes |  | Qwen4 35B-A3B. Fastest under load: ~43 tok/s, 191 tok/s at 8 streams. Serves the six harness adapters below. |
+| `qwen4-35b-a3b-nvfp4` | Qwen4 | 262144 | yes |  | Qwen4 35B-A3B. Fastest under load: ~50 tok/s, 210 tok/s at 8 streams. Serves the six harness adapters below. |
 | `qwen4-35b-a3b-nvfp4-pi` | Qwen4 | 262144 | yes | adapter | Qwen4 with the pi harness adapter. Experimental. |
 | `qwen4-35b-a3b-nvfp4-opencode` | Qwen4 | 262144 | yes | adapter | Qwen4 with the OpenCode adapter, an xhigh preview. Experimental. |
 | `qwen4-35b-a3b-nvfp4-hermes` | Qwen4 | 262144 | yes | adapter | Qwen4 with the Hermes Agent adapter, an xhigh preview. Experimental. |
@@ -113,11 +113,11 @@ waits for a model switch.
 - Qwen4 35B-A3B: `qwen4-35b-a3b-nvfp4-pi`, trained at every reasoning effort, and five previews
   trained at `xhigh`: `-opencode`, `-hermes`, `-codex`, `-dsh` (DeepSeek Harness) and `-omp` (Oh
   My Pi), all served by `qwen4-35b-a3b-nvfp4`. The previews think at `xhigh` unless the client
-  sends another effort. Measured 2026-12-13: the gateway checks pass on every id; the bare model
-  with the adapters loaded scores 117/121 at 8 concurrent requests with 32768 tokens (114 and 116
-  without them), and loses no measurable speed (one stream 41.9 against 38.6 tok/s without them, 8 streams 199.5 against
-  188.5). pi requests decode 6% slower than bare ones on one stream, 15% at 8 streams. The
-  adapters' own quality is not measured here.
+  sends another effort. Measured 2026-12-20 on RadixArk's checkpoint: the gateway checks pass on
+  every id; the bare model with the adapters loaded scores 119/121 at 8 concurrent requests with
+  32768 tokens (116 and 116 without them), and loses no measurable speed (one stream 50.1 against
+  49.8 tok/s without them, 8 streams 210 against 206). pi requests decode 9% slower than bare ones
+  on one stream, 8% at 8 streams. The adapters' own quality is not measured here.
 
 ### Qwen4 models
 
@@ -132,6 +132,13 @@ waits for a model switch.
   (`custom-docker-containers/vllm-node-qwen4/processor_tokenizer.py`).
 - Images and video. The 20B n-gram table is read from disk on each step, which leaves room for
   a large KV cache (tonyd2wild measured 3.6M tokens at this share).
+- The NVFP4 lanes serve RadixArk's quant: routed experts NVFP4, the n-gram table FP8, attention
+  and the rest BF16, as the harness adapters were trained. Until 2026-12-20 they served
+  local-inference-lab's (attention MXFP8), whose pinned revision is gone from the Hub. Side by
+  side that day, at 8 concurrent requests with 32768 tokens: 116, 116 and 119 against 114 and
+  114 of 121. RadixArk also decodes ~50 tok/s on one stream against ~40, 210 tok/s at 8 streams
+  against 189 to 200 (2026-12-13), and reads 32k and 128k prompts ~10% faster. The measurements
+  below from before that date are on local-inference-lab's checkpoint.
 - Tuned 2026-12-06 (side by side, quality at 8 concurrent requests): prefill chunks of 8192
   read 32k and 128k prompts 22 to 28% faster, and the InstantTensor loader starts in 65 to 80 s;
   both are in the lanes. Three MTP drafts were 15% slower at 8 streams. An FP8 cache for the
@@ -359,6 +366,9 @@ other main model gets a 429 until both are idle or stopped.
   vLLM 0.34, 2026-12-05; 11.8 GiB on vLLM 0.26).
 - `qwen4-35b-a3b-nvfp4-twin`, same run: every agent correct, a Qwen4 turn took 17 s at the
   median (29 s at the 95th percentile), the run 212 s instead of 471 s, and 18 GiB stayed free.
+  On RadixArk's larger checkpoint (2026-12-20, 4 agents on each twin, up to 52k and 55k tokens
+  of context): every agent correct, a Qwen4 turn took 11 s at the median (26 s at the 95th
+  percentile), and 17.3 GiB stayed free.
 
 ### Abliterated models
 

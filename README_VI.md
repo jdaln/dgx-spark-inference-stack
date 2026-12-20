@@ -123,7 +123,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B, văn bản, ~17 tok/s, mỗi lần một yêu cầu | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | trò chuyện đa ngôn ngữ, ảnh và video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | luôn bật suy luận, ảnh, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | nhanh nhất khi tải cao (191 tok/s với 8 luồng), ảnh và video, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `qwen4-35b-a3b-nvfp4` | nhanh nhất khi tải cao (210 tok/s với 8 luồng), ảnh và video, ~50 tok/s | 0.97 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | ảnh và âm thanh, 23-33 tok/s, mỗi lần một yêu cầu | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | mô hình tiện ích, luôn được nạp |  | 32768 | `vllm-node-dflash2` |
 
@@ -162,7 +162,7 @@ nhận bản cập nhật sớm hơn, hãy duyệt nó trong issue Renovate Depe
   B12X được build từ đó, cùng checkpoint `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: các mô hình nháp DFlash cho các mô hình Qwen3.8 27B và Gemma 4.
 - **[harness-hub](https://huggingface.co/harness-hub)**: các adapter harness pi, OpenCode và Hermes cho Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
-- **[local-inference-lab](https://github.com/local-inference-lab)** và **eugr**: checkpoint NVFP4 của Qwen4 và công thức đã chọn nó.
+- **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: checkpoint NVFP4 của Qwen4; **eugr**: công thức cho Qwen4.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: nghiên cứu Qwen4 trên DGX Spark làm nền cho cấu hình và image của các mô hình Qwen4.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: checkpoint Qwen4 không kiểm duyệt (DealignAI Community Model License v0.3: chỉ dùng nội bộ).
 - **[Project Maya](https://github.com/mw00/project-maya)**: engine và bộ trọng số Maya-S chạy GLM-5.3-Flash trên một máy Spark.

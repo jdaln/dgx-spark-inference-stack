@@ -90,11 +90,13 @@ services:
     command:
       - vllm
       - serve
-      # local-inference-lab's ModelOpt quant (eugr's Spark recipe): routed experts NVFP4,
-      # attention (linear and sparse) MXFP8, n-gram table FP8, the rest BF16.
-      - /models/models--local-inference-lab--Qwen4-35B-A3B-NVFP4/snapshots/2dcbb0bfb2aa3144d979d588ed01c97732aa5bee
+      # RadixArk's ModelOpt quant: routed experts NVFP4, n-gram table FP8, attention and the rest
+      # BF16, as the harness adapters were trained. It replaced local-inference-lab's quant
+      # (attention MXFP8) on 2026-12-20, whose pinned revision is gone from the Hub: quality at
+      # least as good, faster on one stream and on prompts.
+      - /models/models--RadixArk--Qwen4-35B-A3B-NVFP4/snapshots/7d83fac3c8f038eebf69d6373e332853fb5001a7
       - --tokenizer
-      - /models/models--local-inference-lab--Qwen4-35B-A3B-NVFP4/snapshots/2dcbb0bfb2aa3144d979d588ed01c97732aa5bee/tokenizer-compat
+      - /models/models--RadixArk--Qwen4-35B-A3B-NVFP4/snapshots/7d83fac3c8f038eebf69d6373e332853fb5001a7/tokenizer-compat
       - --tokenizer-mode
       - hf
       - --served-model-name
@@ -239,9 +241,9 @@ services:
     command:
       - vllm
       - serve
-      - /models/models--local-inference-lab--Qwen4-35B-A3B-NVFP4/snapshots/2dcbb0bfb2aa3144d979d588ed01c97732aa5bee
+      - /models/models--RadixArk--Qwen4-35B-A3B-NVFP4/snapshots/7d83fac3c8f038eebf69d6373e332853fb5001a7
       - --tokenizer
-      - /models/models--local-inference-lab--Qwen4-35B-A3B-NVFP4/snapshots/2dcbb0bfb2aa3144d979d588ed01c97732aa5bee/tokenizer-compat
+      - /models/models--RadixArk--Qwen4-35B-A3B-NVFP4/snapshots/7d83fac3c8f038eebf69d6373e332853fb5001a7/tokenizer-compat
       - --tokenizer-mode
       - hf
       - --served-model-name

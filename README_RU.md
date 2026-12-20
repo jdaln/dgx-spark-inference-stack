@@ -124,7 +124,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B, текст, ~17 tok/s, по одному запросу | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | многоязычный чат, изображения и видео, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | размышление всегда включено, изображения, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | самая быстрая под нагрузкой (191 tok/s при 8 потоках), изображения и видео, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `qwen4-35b-a3b-nvfp4` | самая быстрая под нагрузкой (210 tok/s при 8 потоках), изображения и видео, ~50 tok/s | 0.97 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | изображения и аудио, 23-33 tok/s, по одному запросу | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | вспомогательная модель, остаётся загруженной |  | 32768 | `vllm-node-dflash2` |
 
@@ -163,7 +163,7 @@ Renovate раз в месяц обновляет дайджесты базовы
   собирается образ B12X, и чекпоинт `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: черновые модели DFlash для моделей Qwen3.8 27B и Gemma 4.
 - **[harness-hub](https://huggingface.co/harness-hub)**: адаптеры для harness pi, OpenCode и Hermes к Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
-- **[local-inference-lab](https://github.com/local-inference-lab)** и **eugr**: чекпойнт Qwen4 в NVFP4 и рецепт, по которому он выбран.
+- **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: чекпойнт Qwen4 в NVFP4; **eugr**: рецепт для Qwen4.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: исследование Qwen4 на DGX Spark, на котором основаны конфигурация и образ моделей Qwen4.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: нецензурированный чекпойнт Qwen4 (DealignAI Community Model License v0.3: только для внутреннего использования).
 - **[Project Maya](https://github.com/mw00/project-maya)**: движок и веса Maya-S, на которых GLM-5.3-Flash работает на одном Spark.

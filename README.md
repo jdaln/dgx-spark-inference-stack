@@ -121,7 +121,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B, text, ~17 tok/s, one request at a time | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | multilingual chat, images and video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | thinking always on, images, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | fastest under load (191 tok/s at 8 streams), images and video, ~43 tok/s; six harness adapters | 0.95 | 262144 | `vllm-node-qwen4` |
+| `qwen4-35b-a3b-nvfp4` | fastest under load (210 tok/s at 8 streams), images and video, ~50 tok/s; six harness adapters | 0.97 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | images and audio, 23-33 tok/s, one request at a time | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | utility helper, stays loaded |  | 32768 | `vllm-node-dflash2` |
 
@@ -155,10 +155,11 @@ earlier, approve it in the Renovate Dependency Dashboard issue.
 
 - **Christopher Owen**: the MXFP4 vLLM fork that the GPT-OSS image builds from.
 - **eugr**: [`eugr/spark-vllm-docker`](https://github.com/eugr/spark-vllm-docker), which
-  builds the DFlash2 and B12X images, and its Qwen4 recipe, which chose the Qwen4 checkpoint.
+  builds the DFlash2 and B12X images, and its Qwen4 recipe.
 - **[local-inference-lab](https://github.com/local-inference-lab)**: the vLLM and FlashInfer forks
-  with GB10 kernels that the B12X image builds from, and the `qwen3.8-flash-next-nvfp4` and
-  Qwen4 NVFP4 checkpoints.
+  with GB10 kernels that the B12X image builds from, and the `qwen3.8-flash-next-nvfp4`
+  checkpoint.
+- **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: the Qwen4 NVFP4 checkpoint.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: the Qwen4 study on a
   DGX Spark behind the Qwen4 models' shape and image.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: the uncensored

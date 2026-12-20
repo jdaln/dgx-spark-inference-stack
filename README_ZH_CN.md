@@ -160,6 +160,7 @@ Renovate Dependency Dashboard issue 中批准它。
 - **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**：Qwen4 的 NVFP4 检查点；**eugr**：Qwen4 的配方。
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**：Qwen4 模型的配置和镜像所依据的 DGX Spark 上的 Qwen4 研究。
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**：去审查版 Qwen4 检查点（DealignAI Community Model License v0.3：仅限内部使用）。
+- **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**：MedGemma 2（Health AI Developer Foundations 使用条款：未经验证不得用于临床决策）。
 - **[Project Maya](https://github.com/mw00/project-maya)**：让 GLM-5.3-Flash 在单台 Spark 上运行的引擎和 Maya-S 权重。
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica)： 让向量量化的 ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash 在单台 Spark 上运行的引擎及其权重。
 

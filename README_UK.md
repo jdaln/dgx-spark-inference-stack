@@ -166,6 +166,7 @@ Renovate щомісяця оновлює дайджести базових об�
 - **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: чекпойнт Qwen4 у NVFP4; **eugr**: рецепт для Qwen4.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: дослідження Qwen4 на DGX Spark, на якому ґрунтуються конфігурація та образ моделей Qwen4.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: нецензурований чекпойнт Qwen4 (DealignAI Community Model License v0.3: лише для внутрішнього використання).
+- **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2 (умови використання Health AI Developer Foundations: не для клінічних рішень без перевірки).
 - **[Project Maya](https://github.com/mw00/project-maya)**: рушій і ваги Maya-S, на яких GLM-5.3-Flash працює на одному Spark.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): рушій, на якому векторно квантована ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash працює на одному Spark, і ці ваги.
 

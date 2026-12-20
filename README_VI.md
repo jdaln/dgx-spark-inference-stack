@@ -165,6 +165,7 @@ nhận bản cập nhật sớm hơn, hãy duyệt nó trong issue Renovate Depe
 - **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: checkpoint NVFP4 của Qwen4; **eugr**: công thức cho Qwen4.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: nghiên cứu Qwen4 trên DGX Spark làm nền cho cấu hình và image của các mô hình Qwen4.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: checkpoint Qwen4 không kiểm duyệt (DealignAI Community Model License v0.3: chỉ dùng nội bộ).
+- **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2 (điều khoản sử dụng Health AI Developer Foundations: không dùng cho quyết định lâm sàng khi chưa kiểm chứng).
 - **[Project Maya](https://github.com/mw00/project-maya)**: engine và bộ trọng số Maya-S chạy GLM-5.3-Flash trên một máy Spark.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): engine chạy ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash lượng tử hóa vector trên một máy Spark, và bộ trọng số đó.
 

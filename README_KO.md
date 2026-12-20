@@ -164,6 +164,7 @@ Renovate가 Docker 베이스 이미지 다이제스트와 GitHub Actions 핀을 
 - **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: Qwen4 NVFP4 체크포인트. **eugr**: Qwen4 레시피.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: Qwen4 모델의 구성과 이미지의 바탕이 된 DGX Spark에서의 Qwen4 연구.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: 검열 해제 Qwen4 체크포인트(DealignAI Community Model License v0.3: 내부 사용만 허용).
+- **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2(Health AI Developer Foundations 이용 약관: 검증 없이 임상 결정에 사용하지 말 것).
 - **[Project Maya](https://github.com/mw00/project-maya)**: GLM-5.3-Flash를 Spark 한 대에서 실행하는 엔진과 Maya-S 가중치.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): 벡터 양자화한 ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash를 Spark 한 대에서 실행하는 엔진과 그 가중치.
 

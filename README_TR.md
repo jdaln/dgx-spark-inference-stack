@@ -166,6 +166,7 @@ Bir güncellemeyi daha erken almak için Renovate Dependency Dashboard issue'sun
 - **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: Qwen4 NVFP4 checkpoint'i; **eugr**: Qwen4 tarifi.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: Qwen4 modellerinin yapılandırmasına ve imajına temel olan, DGX Spark üzerindeki Qwen4 çalışması.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: sansürsüz Qwen4 checkpoint'i (DealignAI Community Model License v0.3: yalnızca dahili kullanım).
+- **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2 (Health AI Developer Foundations kullanım koşulları: doğrulama olmadan klinik kararlar için değil).
 - **[Project Maya](https://github.com/mw00/project-maya)**: GLM-5.3-Flash'i tek bir Spark üzerinde çalıştıran motor ve Maya-S ağırlıkları.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): vektör nicemlenmiş ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash'u tek bir Spark üzerinde çalıştıran motor ve bu ağırlıklar.
 

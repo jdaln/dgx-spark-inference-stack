@@ -171,6 +171,7 @@ Dashboard.
 - **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: el checkpoint NVFP4 de Qwen4; **eugr**: la receta de Qwen4.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: el estudio de Qwen4 en un DGX Spark en que se basan la forma y la imagen de los modelos Qwen4.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: el checkpoint de Qwen4 sin censura (DealignAI Community Model License v0.3: solo uso interno).
+- **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2 (términos de uso de Health AI Developer Foundations: no apto para decisiones clínicas sin validación).
 - **[Project Maya](https://github.com/mw00/project-maya)**: el motor y los pesos Maya-S que ejecutan GLM-5.3-Flash en un solo Spark.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): el motor que ejecuta un ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash cuantizado vectorialmente en un solo Spark, y esos pesos.
 

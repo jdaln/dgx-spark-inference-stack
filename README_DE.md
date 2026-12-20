@@ -165,6 +165,7 @@ monatlich. Für ein früheres Update bestätige es im Renovate-Dependency-Dashbo
 - **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: der Qwen4-NVFP4-Checkpoint; **eugr**: das Qwen4-Rezept.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: die Qwen4-Studie auf einem DGX Spark, auf der Form und Image der Qwen4-Modelle beruhen.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: der unzensierte Qwen4-Checkpoint (DealignAI Community Model License v0.3: nur für interne Nutzung).
+- **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2 (Nutzungsbedingungen der Health AI Developer Foundations: nicht für klinische Entscheidungen ohne Validierung).
 - **[Project Maya](https://github.com/mw00/project-maya)**: die Engine und die Maya-S-Gewichte, mit denen GLM-5.3-Flash auf einem einzelnen Spark läuft.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): die Engine, mit der ein vektorquantisiertes ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash auf einem einzelnen Spark läuft, und diese Gewichte.
 

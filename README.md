@@ -164,6 +164,8 @@ earlier, approve it in the Renovate Dependency Dashboard issue.
   DGX Spark behind the Qwen4 models' shape and image.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: the uncensored
   Qwen4 checkpoint (DealignAI Community Model License v0.3: internal use only).
+- **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2 (Health AI
+  Developer Foundations terms of use: not for clinical decisions without validation).
 - **[z-lab](https://huggingface.co/z-lab)**: the DFlash draft models behind the Qwen3.8 27B
   and Gemma 4 models.
 - **[harness-hub](https://huggingface.co/harness-hub)**: the pi, OpenCode and Hermes harness

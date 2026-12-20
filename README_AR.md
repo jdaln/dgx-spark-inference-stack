@@ -161,6 +161,7 @@ AGPL-3.0-or-later.
 - **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: نقطة تحقق Qwen4 بصيغة NVFP4؛ **eugr**: وصفة Qwen4.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: دراسة Qwen4 على DGX Spark التي بُني عليها شكل نماذج Qwen4 وصورتها.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: نقطة تحقق Qwen4 غير المقيّدة (ترخيص DealignAI Community Model License v0.3: للاستخدام الداخلي فقط).
+- **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: نموذج MedGemma 2 (شروط استخدام Health AI Developer Foundations: لا يُستخدم لاتخاذ قرارات سريرية دون تحقق).
 - **[Project Maya](https://github.com/mw00/project-maya)**: المحرّك وأوزان Maya-S التي تشغّل GLM-5.3-Flash على جهاز Spark واحد.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): المحرّك الذي يشغّل نسخة مكمّمة متجهيًا من ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash على جهاز Spark واحد، وتلك الأوزان.
 

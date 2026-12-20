@@ -31,7 +31,8 @@ If your endpoint or key differ, edit `provider.dgx.options.baseURL` and
 
 The adapter was trained inside OpenCode's agent loop: see
 [Harness adapters](models.md#harness-adapters). For the bare model, set `model` to
-`dgx/qwen3.8-27b-nvfp4-dflash2`.
+`dgx/qwen3.8-27b-nvfp4-dflash2`. On Qwen4, `dgx/qwen4-35b-a3b-nvfp4-opencode` is the OpenCode
+adapter's `xhigh` preview.
 
 On Linux, OpenCode's image input from clipboard and file paths is unreliable.
 
@@ -50,21 +51,32 @@ Replace the shipped `apiKey` with `"$VLLM_API_KEY"` to read it from the environm
 
 `qwen3.8-27b-nvfp4-dflash2-pi` is the default model with the pi harness adapter, and
 `qwen3.8-27b-nvfp4-dflash2-think-pi` the one trained with thinking on; `-super` is one adapter
-for pi, OpenCode and Hermes. See [Harness adapters](models.md#harness-adapters).
+for pi, OpenCode and Hermes. `qwen4-35b-a3b-nvfp4-pi` is Qwen4 with its pi adapter. The file
+also lists `qwen4-35b-a3b-nvfp4-omp`, the Oh My Pi adapter's `xhigh` preview. See
+[Harness adapters](models.md#harness-adapters).
 
 ## Hermes Agent
 
 Point Hermes Agent at the gateway as an OpenAI-compatible endpoint: base URL
 `http://<host>:8009/v1`, the stack's API key, and model `qwen3.8-27b-nvfp4-dflash2-hermes`,
-the default model with the Hermes harness adapter (context 262144, output up to 32768), or
-`inkling-2-mini-hermes`, Inkling 2 Mini with its Hermes adapter. See
+the default model with the Hermes harness adapter (context 262144, output up to 32768),
+`inkling-2-mini-hermes`, Inkling 2 Mini with its Hermes adapter, or
+`qwen4-35b-a3b-nvfp4-hermes`, the Qwen4 adapter's `xhigh` preview. See
 [Harness adapters](models.md#harness-adapters).
 
 ## Codex CLI
 
 Point Codex at the gateway as a custom OpenAI-compatible provider: base URL
 `http://<host>:8009/v1`, the stack's API key, and model `inkling-2-mini-codex`, Inkling 2 Mini
-with the Codex harness adapter (context 262144, output up to 32768). See
+with the Codex harness adapter (context 262144, output up to 32768), or
+`qwen4-35b-a3b-nvfp4-codex`, the Qwen4 adapter's `xhigh` preview. See
+[Harness adapters](models.md#harness-adapters).
+
+## DeepSeek Harness
+
+Point DeepSeek Harness (`dsh`) at the gateway as an OpenAI-compatible endpoint: base URL
+`http://<host>:8009/v1`, the stack's API key, and model `qwen4-35b-a3b-nvfp4-dsh`, Qwen4 with
+the DeepSeek Harness adapter's `xhigh` preview (context 262144, output up to 32768). See
 [Harness adapters](models.md#harness-adapters).
 
 ## Client notes
@@ -79,6 +91,8 @@ with the Codex harness adapter (context 262144, output up to 32768). See
   validator maps it onto the model's switch, or the engine reads it.
 - The Qwen3.8 models default to `medium` effort. Send `reasoning_effort: "xhigh"` (or
   `"high"`) for complex tasks; `low` and `none` also work.
+- The Qwen4 adapter previews (`-opencode`, `-hermes`, `-codex`, `-dsh`, `-omp`) think at `xhigh`,
+  where they were trained, unless the client sends another effort.
 - The GLM lanes default to `high`. `reasoning_effort` takes GLM's own `low`, `high` and
   `max`, sent as written: `max` is one step above `high` and can take tens of minutes on a
   coding task, so stream it.

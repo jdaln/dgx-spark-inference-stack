@@ -15,7 +15,13 @@ Model containers run offline. Download a model's weights before its first reques
 | `qwen3.8-27b-nvfp4-dflash2-super` | Next | 262144 | yes | adapter | The default model with the harness super-adapter (pi, OpenCode and Hermes in one). Experimental. |
 | `qwen3.8-27b-nvfp4-dflash2-think-pi` | Next | 262144 | yes | adapter | The default model with the pi adapter trained with thinking on. Experimental. |
 | `qwen3.8-flash-next-nvfp4` | B12X | 262144 | yes | exclusive | Hardest questions. ~49 tok/s. |
-| `qwen4-35b-a3b-nvfp4` | Qwen4 | 262144 | yes |  | Qwen4 35B-A3B. Fastest under load: ~43 tok/s, 191 tok/s at 8 streams. |
+| `qwen4-35b-a3b-nvfp4` | Qwen4 | 262144 | yes |  | Qwen4 35B-A3B. Fastest under load: ~43 tok/s, 191 tok/s at 8 streams. Serves the six harness adapters below. |
+| `qwen4-35b-a3b-nvfp4-pi` | Qwen4 | 262144 | yes | adapter | Qwen4 with the pi harness adapter. Experimental. |
+| `qwen4-35b-a3b-nvfp4-opencode` | Qwen4 | 262144 | yes | adapter | Qwen4 with the OpenCode adapter, an xhigh preview. Experimental. |
+| `qwen4-35b-a3b-nvfp4-hermes` | Qwen4 | 262144 | yes | adapter | Qwen4 with the Hermes Agent adapter, an xhigh preview. Experimental. |
+| `qwen4-35b-a3b-nvfp4-codex` | Qwen4 | 262144 | yes | adapter | Qwen4 with the Codex CLI adapter, an xhigh preview. Experimental. |
+| `qwen4-35b-a3b-nvfp4-dsh` | Qwen4 | 262144 | yes | adapter | Qwen4 with the DeepSeek Harness adapter, an xhigh preview. Experimental. |
+| `qwen4-35b-a3b-nvfp4-omp` | Qwen4 | 262144 | yes | adapter | Qwen4 with the Oh My Pi adapter, an xhigh preview. Experimental. |
 | `qwen4-35b-a3b-uncensored-nvfp4` | Qwen4 | 262144 | yes |  | The lane above on dealignai's uncensored edit. Internal use only (license). |
 | `ornith-1.5-122b-nvfp4` | DFlash2 | 262144 | yes | exclusive | Qwen3.5 MoE fine-tune. Thinking on. ~41 tok/s. |
 | `glm-5.3-flash-maya-s` | Maya | 131072 | | exclusive | GLM-5.3-Flash, 320B, in 2-bit weights. Not vLLM. ~16 tok/s. |
@@ -73,7 +79,8 @@ All models support tool calling except `lfm2.5-1.2b`. On `llm-jp-4.1-32b-a3b` an
 
 [harness-hub](https://huggingface.co/harness-hub)'s LoRAs, each RL-trained inside one agent
 harness ([blog](https://huggingface.co/blog/harness-adapters-at-scale)): pi, OpenCode and
-Hermes for Qwen3.8 27B, pi, Hermes and Codex for Inkling 2 Mini (see the end of this section).
+Hermes for Qwen3.8 27B, pi, Hermes and Codex for Inkling 2 Mini, six for Qwen4 35B-A3B (see the
+end of this section).
 The default lane's engine serves all three beside the bare model, so pi, OpenCode, Hermes
 and bare-model users run at the same time: their requests share every batch, and nobody
 waits for a model switch.
@@ -102,6 +109,14 @@ waits for a model switch.
   requests with 32768 tokens: quality 121/121 (pi), 119/121 (Codex), 115/121 (Hermes: weaker on
   coding and long-context recall), against 120/121 for the bare model. Loading them costs the
   bare model about 5% on one stream and 3 to 5% on prefill; 8 streams are unchanged.
+- Qwen4 35B-A3B: `qwen4-35b-a3b-nvfp4-pi`, trained at every reasoning effort, and five previews
+  trained at `xhigh`: `-opencode`, `-hermes`, `-codex`, `-dsh` (DeepSeek Harness) and `-omp` (Oh
+  My Pi), all served by `qwen4-35b-a3b-nvfp4`. The previews think at `xhigh` unless the client
+  sends another effort. Measured 2026-12-13: the gateway checks pass on every id; the bare model
+  with the adapters loaded scores 117/121 at 8 concurrent requests with 32768 tokens (114 and 116
+  without them), and loses no measurable speed (one stream 41.9 against 38.6 tok/s without them, 8 streams 199.5 against
+  188.5). pi requests decode 6% slower than bare ones on one stream, 15% at 8 streams. The
+  adapters' own quality is not measured here.
 
 ### Qwen4 models
 

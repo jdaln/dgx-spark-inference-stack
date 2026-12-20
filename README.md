@@ -121,13 +121,13 @@ bash tools/test-lane.sh gpt-oss-20b
 | `ernie-5.5-flash-ds4` | 280B, text, ~17 tok/s, one request at a time | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | multilingual chat, images and video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | thinking always on, images, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | fastest under load (191 tok/s at 8 streams), images and video, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `qwen4-35b-a3b-nvfp4` | fastest under load (191 tok/s at 8 streams), images and video, ~43 tok/s; six harness adapters | 0.95 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | images and audio, 23-33 tok/s, one request at a time | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | utility helper, stays loaded |  | 32768 | `vllm-node-dflash2` |
 
 Quality: the share of the benchmark's quality set passed at 8 concurrent requests.
 
-[docs/models.md](docs/models.md) lists all 37 models and their limits.
+[docs/models.md](docs/models.md) lists all 43 models and their limits.
 
 ## Documentation
 
@@ -166,7 +166,8 @@ earlier, approve it in the Renovate Dependency Dashboard issue.
 - **[z-lab](https://huggingface.co/z-lab)**: the DFlash draft models behind the Qwen3.8 27B
   and Gemma 4 models.
 - **[harness-hub](https://huggingface.co/harness-hub)**: the pi, OpenCode and Hermes harness
-  adapters for Qwen3.8 27B, and the pi, Hermes and Codex ones for Inkling 2 Mini
+  adapters for Qwen3.8 27B, the pi, Hermes and Codex ones for Inkling 2 Mini, and for Qwen4
+  35B-A3B the pi adapter and previews for OpenCode, Hermes, Codex, DeepSeek Harness and Oh My Pi
   ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
 - **[Project Maya](https://github.com/mw00/project-maya)**: the engine and the Maya-S weights
   that run GLM-5.3-Flash on one Spark.

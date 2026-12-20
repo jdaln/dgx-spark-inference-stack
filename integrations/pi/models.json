@@ -424,6 +424,40 @@
           }
         },
         {
+          "id": "qwen4-35b-a3b-nvfp4-pi",
+          "name": "Qwen4 35B-A3B NVFP4 + pi adapter",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
+          "id": "qwen4-35b-a3b-nvfp4-omp",
+          "name": "Qwen4 35B-A3B NVFP4 + Oh My Pi adapter (xhigh preview)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
           "id": "qwen4-35b-a3b-uncensored-nvfp4",
           "name": "Qwen4 35B-A3B Uncensored NVFP4",
           "reasoning": true,

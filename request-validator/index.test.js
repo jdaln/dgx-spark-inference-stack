@@ -710,7 +710,28 @@ test("graded-qwen4 keeps an explicit thinking flag over reasoning_effort", () =>
 test("graded-qwen4 is a valid mode and may carry a lane default", () => {
   assert.equal(normalizeOne({ reasoningEffort: "graded-qwen4" }).reasoningEffort, "graded-qwen4");
   assert.equal(normalizeOne({ reasoningEffort: "graded-qwen4", reasoningEffortDefault: "high" }).reasoningEffortDefault, "high");
+  assert.equal(normalizeOne({ reasoningEffort: "graded-qwen4", reasoningEffortDefault: "xhigh" }).reasoningEffortDefault, "xhigh");
+  assert.throws(() => normalizeOne({ reasoningEffort: "graded-qwen4", reasoningEffortDefault: "max" }), /reasoningEffortDefault/);
   assert.throws(() => normalizeOne({ reasoningEffort: "passthrough", reasoningEffortDefault: "high" }), /not graded/);
+});
+
+// The previews were trained at xhigh: they think at it unless the caller states an effort. The
+// final pi adapter, trained at every effort, and the bare model keep the model's own default.
+test("the Qwen4 xhigh-preview adapters default to xhigh, the caller's effort still wins", () => {
+  for (const model of ["opencode", "hermes", "codex", "dsh", "omp"].map((a) => `qwen4-35b-a3b-nvfp4-${a}`)) {
+    const lane = MODEL_CONFIG[model];
+    assert.equal(lane.reasoningEffortDefault, "xhigh", model);
+    const run = (payload) => runProcess({ model, messages: [{ role: "user", content: "Is 91 prime?" }], ...payload }, lane);
+    assert.equal(run({}).reasoning_effort, "xhigh", model);
+    assert.equal(run({ reasoning_effort: "low" }).reasoning_effort, "low", model);
+    assert.equal(run({ reasoning_effort: "medium" }).reasoning_effort, "high", model);
+    assert.equal(run({ reasoning_effort: "none" }).chat_template_kwargs.enable_thinking, false, model);
+    assert.equal(run({ chat_template_kwargs: { enable_thinking: false } }).reasoning_effort, undefined, model);
+  }
+  for (const model of ["qwen4-35b-a3b-nvfp4", "qwen4-35b-a3b-nvfp4-pi"]) {
+    assert.equal(MODEL_CONFIG[model].reasoningEffortDefault ?? null, null, model);
+    assert.equal(runProcess({ model, messages: [{ role: "user", content: "Is 91 prime?" }] }, MODEL_CONFIG[model]).reasoning_effort, undefined, model);
+  }
 });
 
 // --- LoRA adapters on a base lane ------------------------------------------------------------

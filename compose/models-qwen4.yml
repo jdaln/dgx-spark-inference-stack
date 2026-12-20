@@ -134,6 +134,28 @@ services:
       - qwen4
       - --disable-uvicorn-access-log
       - --disable-log-stats
+      # Harness adapters (harness-hub, RL-trained LoRAs for Qwen/Qwen4-35B-A3B, attention q/k/v/o
+      # only), served beside the bare model. pi is the final adapter for every effort; the
+      # others are previews trained at reasoning effort xhigh.
+      # Renovate proposes new adapter revisions (renovate.json, "harness adapters").
+      - --enable-lora
+      - --max-loras
+      - "6"
+      - --max-lora-rank
+      - "32"
+      - --lora-modules
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Qwen4-35B-A3B-pi-adapted currentValue=main
+      - pi=/models/models--harness-hub--Qwen4-35B-A3B-pi-adapted/snapshots/fc5d7b652f820183ebbefd03e344e5bfc17a3d53
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Qwen4-35B-A3B-opencode-adapted-xhigh-preview currentValue=main
+      - opencode=/models/models--harness-hub--Qwen4-35B-A3B-opencode-adapted-xhigh-preview/snapshots/7c61c85ca7f382dc8dc905d42cb3d973fc144d13
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Qwen4-35B-A3B-hermes-adapted-xhigh-preview currentValue=main
+      - hermes=/models/models--harness-hub--Qwen4-35B-A3B-hermes-adapted-xhigh-preview/snapshots/eec5d84dd91dd32648fc66e2ba278bee8dfd7f78
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Qwen4-35B-A3B-codex-adapted-xhigh-preview currentValue=main
+      - codex=/models/models--harness-hub--Qwen4-35B-A3B-codex-adapted-xhigh-preview/snapshots/96ceefb1453a3d56deb6c6063eb26d6347dd2d8b
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Qwen4-35B-A3B-dsh-adapted-xhigh-preview currentValue=main
+      - dsh=/models/models--harness-hub--Qwen4-35B-A3B-dsh-adapted-xhigh-preview/snapshots/b9620df2d09738fbf84b5a641cfa7086c59bf2d1
+      # renovate: datasource=git-refs depName=https://huggingface.co/harness-hub/Qwen4-35B-A3B-omp-adapted-xhigh-preview currentValue=main
+      - omp=/models/models--harness-hub--Qwen4-35B-A3B-omp-adapted-xhigh-preview/snapshots/ecaef21bad89d58f2bd0f063fbf004355f2c9336
     volumes:
       - ../models:/models:ro
       - ../cache/vllm-qwen4-35b-a3b-nvfp4/huggingface:/root/.cache/huggingface

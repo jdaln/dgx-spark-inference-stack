@@ -130,7 +130,7 @@ bash tools/test-lane.sh gpt-oss-20b
 
 Якість: частка набору якості бенчмарка, пройдена за 8 одночасних запитів.
 
-[docs/models.md](docs/models.md) перелічує всі 37 моделей та їхні обмеження.
+[docs/models.md](docs/models.md) перелічує всі 43 моделей та їхні обмеження.
 
 ## Документація
 
@@ -162,7 +162,7 @@ Renovate щомісяця оновлює дайджести базових об�
 - **[local-inference-lab](https://github.com/local-inference-lab)**: форки vLLM і FlashInfer з ядрами для GB10, з яких
   збирається образ B12X, і чекпоінт `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: чернеткові моделі DFlash для моделей Qwen3.8 27B і Gemma 4.
-- **[harness-hub](https://huggingface.co/harness-hub)**: адаптери для harness pi, OpenCode і Hermes до Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+- **[harness-hub](https://huggingface.co/harness-hub)**: адаптери для harness pi, OpenCode і Hermes до Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
 - **[local-inference-lab](https://github.com/local-inference-lab)** і **eugr**: чекпойнт Qwen4 у NVFP4 і рецепт, за яким його обрано.
 - **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: дослідження Qwen4 на DGX Spark, на якому ґрунтуються конфігурація та образ моделей Qwen4.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: нецензурований чекпойнт Qwen4 (DealignAI Community Model License v0.3: лише для внутрішнього використання).

@@ -2317,7 +2317,7 @@ const ALLOWED_VALIDATOR_PROFILES = new Set([
 // Qwen4's (xhigh, high, low, off).
 const ALLOWED_THINKING_DEFAULTS = new Set(["template", "off", "always"]);
 const ALLOWED_REASONING_EFFORT = new Set(["passthrough", "binary", "graded", "graded-qwen4"]);
-const ALLOWED_REASONING_EFFORT_DEFAULTS = new Set(["none", "low", "medium", "high"]);
+const ALLOWED_REASONING_EFFORT_DEFAULTS = new Set(["none", "low", "medium", "high", "xhigh"]);
 
 // How long a lane may send nothing before its request ends with a 504: the whole wait for a
 // response that does not stream, a gap inside one that does. The validator enforces it per

@@ -671,12 +671,13 @@ SHARED_WRITABLE_MOUNTS="$(jq -r '[.services | to_entries[]
   | group_by(.s) | map(select(length > 1) | "\(.[0].s) (\(map(.c) | join(",")))") | .[]' "$ACTIVE_JSON" | tr '\n' ' ')"
 assert_equals "${SHARED_WRITABLE_MOUNTS% }" "" "no two lanes share a writable mount"
 # LoRA adapters (models.json adapterOf/lora): a model id served by its base lane's engine. Its
-# entry repeats the base's settings, which tools read as they are; its LoRA name must be one the
-# base lane serves, from a pinned snapshot, within the lane's adapter slots.
+# entry repeats the base's settings, which tools read as they are, except the default effort: an
+# adapter trained at one effort may default to it. Its LoRA name must be one the base lane
+# serves, from a pinned snapshot, within the lane's adapter slots.
 ADAPTER_FIELD_DRIFT="$(jq -r 'to_entries as $all | ($all | map({(.key): .value}) | add) as $m
   | $all[] | select(.value.adapterOf) | .key as $id | .value as $a | $m[$a.adapterOf] as $b
-  | ($a | del(.adapterOf, .lora, .notes, .sourceRecipe, .experimental)) as $x
-  | ($b | del(.notes, .sourceRecipe, .experimental)) as $y
+  | ($a | del(.adapterOf, .lora, .notes, .sourceRecipe, .experimental, .reasoningEffortDefault)) as $x
+  | ($b | del(.notes, .sourceRecipe, .experimental, .reasoningEffortDefault)) as $y
   | select($x != $y) | $id' "$MODELS_FILE" | tr '\n' ' ')"
 assert_equals "${ADAPTER_FIELD_DRIFT% }" "" "every adapter entry repeats its base lane's settings"
 ADAPTER_NOT_SERVED=""

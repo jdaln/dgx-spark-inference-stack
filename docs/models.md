@@ -31,6 +31,7 @@ Model containers run offline. Download a model's weights before its first reques
 | `mimo-v2.6-flash-uncensored-ds4` | ds4 | 262144 | yes, audio | exclusive | The lane above on an uncensored fine-tune. Experimental. |
 | `gemma4-26b-a4b` | B12X | 262144 | yes | | Multilingual. ~76 tok/s. |
 | `gemma4-31b` | B12X | 180224 | yes | exclusive | Dense 31B. ~24 tok/s. |
+| `medgemma-2-26b-a4b` | B12X | 131072 | yes | | Medical text and images: Google's post-training of Gemma 4 26B-A4B. ~24 tok/s. |
 | `gpt-oss-20b` | MXFP4 | 131072 | | | Fast, smaller. |
 | `gpt-oss-120b` | MXFP4 | 131072 | | | General chat. |
 | `huihui-gpt-oss-120b-mxfp4-abliterated` | MXFP4 | 131072 | | | Abliterated GPT-OSS 120B. |
@@ -277,6 +278,26 @@ and are stored once). It stays experimental: see its limits below.
   it on. `chat_template_kwargs.enable_thinking` overrides both.
 - Startup compilation may need host swap: see
   [troubleshooting.md](troubleshooting.md#host-ram-pressure-during-startup).
+
+### `medgemma-2-26b-a4b`
+
+Google's medical post-training of Gemma 4 26B-A4B
+([model card](https://huggingface.co/google/medgemma-2-26B-A4B-it)), in Google's BF16 weights:
+the card says quantized and converted versions may perform differently and need their own
+validation.
+
+- Not for clinical decisions without your own validation (model card, Health AI Developer
+  Foundations terms). The repository is gated: download it with an `HF_TOKEN` whose account
+  accepted the terms.
+- Thinking, template and parsers as on the Gemma 4 models above. The checkpoint encodes each
+  image in 1120 tokens, four times Gemma 4's 280.
+- No draft model: ~24 tok/s on one stream, 76 tok/s at 8 streams; a 32k prompt reads in 10 s.
+- Measured 2026-12-20: gateway checks pass; soak clean at 117,979 prompt tokens, 2 at once;
+  quality 116/120 at 8 concurrent requests, on the general set, not a medical one (the 200k case
+  does not fit); memory floor 29 GiB.
+- Loads in about 11 s through `vllm-node-b12x`'s patched default loader. Unpatched, its 46 GiB
+  checkpoint file does not fit beside the parameters:
+  [loader patch](../custom-docker-containers/vllm-node-b12x/README.md#loader-patch).
 
 ### Inkling 2 Mini lanes
 

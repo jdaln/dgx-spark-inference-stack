@@ -48,6 +48,20 @@
             "top_k": 64
           }
         },
+        "medgemma-2-26b-a4b": {
+          "name": "MedGemma 2 26B A4B",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 131072,
+            "output": 8192
+          },
+          "options": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": 64
+          }
+        },
         "qwen3.8-flash-next-nvfp4": {
           "name": "Qwen 3.8 Flash Next NVFP4",
           "reasoning": true,

@@ -82,6 +82,13 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
    utility lane, about 10 GiB more, so measure with it running. Keep the floor near 10 GiB.
    The first start in a new container builds the caches and takes longer.
 
+   Loading peaks above the parameters, by an amount set by the loader and the checkpoint's
+   largest file: compare it with free memory before the first start. `fastsafetensors` copies
+   each file whole into GPU memory before placing its tensors (twice the file). vLLM's default
+   loader on GB10 holds every page it reads from a file until the file closes, unless the
+   image carries the copy patch (`vllm-node-b12x` does: see its README). InstantTensor and
+   b12x read through bounded buffers, but not every model loads with them.
+
    `Operation not permitted` in the lane's logs means seccomp: see
    [docs/security.md](../../docs/security.md#seccomp).
 7. Gateway capabilities, per the lane's `models.json` flags (chat, system turn, leaked

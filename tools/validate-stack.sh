@@ -294,9 +294,10 @@ assert_json_value "$QWEN38_FLASH_NEXT_JSON" '.ipc // ""' "" "qwen3.8-flash-next-
 assert_json_value "$QWEN38_FLASH_NEXT_JSON" '.shm_size // ""' "17179869184" "qwen3.8-flash-next-nvfp4 inherits the standard 16g shared-memory size"
 
 # Tracks built by upstream helpers keep their patches and pinned commits in the repo.
-for _f in README.md build-metadata.yaml b12x-build.patch seccomp-io-uring.json; do
+for _f in README.md build-metadata.yaml b12x-build.patch seccomp-io-uring.json Dockerfile safetensors_private_copy.py; do
     assert_repo_file "custom-docker-containers/vllm-node-b12x/$_f" "B12X build input $_f is vendored"
 done
+assert_repo_file_contains "custom-docker-containers/vllm-node-b12x/Dockerfile" "RUN --network=none python3 -I /opt/vllm-node-b12x/safetensors_private_copy.py" "vllm-node-b12x applies and checks its loader patch at build time, offline"
 EXPECTED_DFLASH2_IMAGE_HUIHUI="${VLLM_TRACK_IMAGE_DFLASH2:-vllm-node-dflash2}"
 assert_equals "$(jq -r '.image // ""' <<<"$HUIHUI_QWEN38_27B_JSON")" "$EXPECTED_DFLASH2_IMAGE_HUIHUI" "huihui-qwen3.8-27b-abliterated rides the DFlash2 track, which registers its qwen3_5 architecture"
 assert_flag_value "$HUIHUI_QWEN38_27B_JSON" "--model" "huihui-ai/Huihui-Qwen3.8-27B-abliterated" "huihui-qwen3.8-27b-abliterated serves the upstream abliterated checkpoint"
@@ -518,6 +519,23 @@ for _flag in --chat-template --tool-call-parser --reasoning-parser --speculative
     assert_equals "$(command_flag_value "$ARTEMIS_31B_JSON" "$_flag")" "$(command_flag_value "$GEMMA4_31B_JSON" "$_flag")" "artemis-31b matches gemma4-31b on $_flag"
 done
 assert_env_value "$ARTEMIS_31B_JSON" "VLLM_USE_V2_MODEL_RUNNER" "1" "artemis-31b runs the V2 model runner the Gemma DFlash draft needs"
+
+# MedGemma 2 is Google's medical post-training of Gemma 4 26B-A4B, served like gemma4-26b-a4b.
+MEDGEMMA2_26B_JSON="$(resolve_service_json "$ACTIVE_JSON" "medgemma-2-26b-a4b")"
+assert_equals "$(jq -r '.image // ""' <<<"$MEDGEMMA2_26B_JSON")" "$EXPECTED_FLASHNEXT_IMAGE" "medgemma-2-26b-a4b runs the B12X image, as gemma4-26b-a4b"
+assert_json_value "$MEDGEMMA2_26B_JSON" '.command[2] // ""' "google/medgemma-2-26B-A4B-it" "medgemma-2-26b-a4b serves Google's checkpoint"
+assert_flag_value "$MEDGEMMA2_26B_JSON" "--revision" "7b3cfd24a9016d61812993108993b225c840f38e" "medgemma-2-26b-a4b pins the reviewed snapshot"
+assert_command_lacks_flag "$MEDGEMMA2_26B_JSON" "--quantization" "medgemma-2-26b-a4b serves the BF16 weights: its card warns that quantized versions behave differently"
+assert_command_lacks_flag "$MEDGEMMA2_26B_JSON" "--hf-config-path" "medgemma-2-26b-a4b reads the checkpoint's own config, which has no KV scheme to remove"
+assert_command_lacks_flag "$MEDGEMMA2_26B_JSON" "--trust-remote-code" "medgemma-2-26b-a4b runs no code from the repository"
+assert_command_lacks_flag "$MEDGEMMA2_26B_JSON" "--language-model-only" "medgemma-2-26b-a4b loads its vision tower (medical images)"
+assert_flag_value "$MEDGEMMA2_26B_JSON" "--max-model-len" "131072" "medgemma-2-26b-a4b serves the 128k window Google validated"
+assert_volume_mount "$MEDGEMMA2_26B_JSON" "$REPO_DIR/shared/tool_chat_template_gemma4.jinja" "/workspace/tool_chat_template_gemma4.jinja" "medgemma-2-26b-a4b mounts the Gemma 4 tool template"
+assert_command_lacks_flag "$MEDGEMMA2_26B_JSON" "--load-format" "medgemma-2-26b-a4b uses vLLM's default loader, patched in vllm-node-b12x: fastsafetensors needs its 46 GiB file twice in memory"
+for _flag in --chat-template --tool-call-parser --reasoning-parser --kv-cache-dtype --max-num-batched-tokens --distributed-executor-backend; do
+    assert_equals "$(command_flag_value "$MEDGEMMA2_26B_JSON" "$_flag")" "$(command_flag_value "$GEMMA4_26B_JSON" "$_flag")" "medgemma-2-26b-a4b matches gemma4-26b-a4b on $_flag"
+done
+assert_command_has_flag "$MEDGEMMA2_26B_JSON" "--no-scheduler-reserve-full-isl" "medgemma-2-26b-a4b turns off the full-prompt admission gate that stalls long prompts"
 
 # The two GLM lanes run Project Maya, the one engine here that is not vLLM. Upstream is not
 # trusted, so the lanes' shape and the build recipe are pinned. Both serve the same weights and

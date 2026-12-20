@@ -641,5 +641,18 @@
     "experimental": true,
     "sourceRecipe": "harness-hub/Qwen4-35B-A3B-omp-adapted-xhigh-preview (preview LoRA for Oh My Pi, reasoning effort xhigh) on the qwen4-35b-a3b-nvfp4 lane",
     "notes": "For Oh My Pi (omp): a preview trained at reasoning effort xhigh, which it uses unless the client sends another effort."
+  },
+  "medgemma-2-26b-a4b": {
+    "container": "vllm-medgemma-2-26b-a4b",
+    "port": 8000,
+    "maxModelLen": 131072,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "multimodal": true,
+    "reasoningEffort": "binary",
+    "thinkingDefault": "off",
+    "reasoningNeedsSpecialTokens": true,
+    "sourceRecipe": "google/medgemma-2-26B-A4B-it (Google, BF16; HAI-DEF Terms of Use, gated) on vllm-node-b12x, shape after gemma4-26b-a4b",
+    "notes": "Medical text and images (Gemma 4 26B-A4B post-trained by Google). Not for clinical decisions without validation (HAI-DEF terms, model card). Thinking off unless the client asks. ~24 tok/s, 76 tok/s at 8 streams. Soak clean at 117979 prompt tokens. Loads through vllm-node-b12x's patched default loader."
   }
 }

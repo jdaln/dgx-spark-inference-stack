@@ -28,7 +28,9 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
 
 2. Add the `models.json` entry: container, `maxModelLen`, lifecycle, `toolSupport`,
    `multimodal`, `reasoningEffort`, `speculativeDecoding` (true exactly when the command has
-   `--speculative-config`), and `experimental: true`.
+   `--speculative-config`), and `experimental: true`. A model that cannot stop thinking gets
+   `thinkingDefault: "always"`; when its engine refuses effort words it does not know (Mistral
+   5 answers `none` with a 400), give it a graded mode that maps every word onto its levels.
 3. Offline checks: the `stack-checks` skill, offline part.
 4. Weights. Lanes never download at runtime.
 
@@ -39,7 +41,11 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
    ```
 
    A download that would leave less than `DOWNLOAD_MIN_FREE_GIB` (70) free is refused. Check
-   the dry run's size: a repository can hold far more than the lane loads.
+   the dry run's size: a repository can hold far more than the lane loads. Pickle and archive
+   files are never fetched (a published edit file included: fetch it into `tmp/` to audit
+   it). A checkpoint in Mistral's own format (`params.json`, `tekken.json`,
+   `consolidated-*.safetensors`, no `config.json`) is complete with every shard its
+   `consolidated.safetensors.index.json` names.
 
    Run it for a lane whose weights are already on disk too (a twin, a new shape): it creates
    the lane's `./cache/<lane>/` folders for uid 65532. Without them Docker creates the
@@ -86,7 +92,8 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
    largest file: compare it with free memory before the first start. `fastsafetensors` copies
    each file whole into GPU memory before placing its tensors (twice the file). vLLM's default
    loader on GB10 holds every page it reads from a file until the file closes, unless the
-   image carries the copy patch (`vllm-node-b12x` does: see its README). InstantTensor and
+   image carries the copy patch (`vllm-node-b12x` and `vllm-node-mistral5` do: see
+   `vllm-node-b12x`'s README). InstantTensor and
    b12x read through bounded buffers, but not every model loads with them.
 
    `Operation not permitted` in the lane's logs means seccomp: see

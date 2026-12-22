@@ -120,6 +120,23 @@ expect "pinned: complete adapter" "yes" "$(status pinned_snapshot_complete "org/
 expect "snapshot: adapter with its weights" "yes" "$(status snapshot_complete "$MODELS_DIR/models--org--pi/snapshots/ppp")"
 expect "snapshot: adapter without its weights" "no" "$(status snapshot_complete "$MODELS_DIR/models--org--half/snapshots/hhh")"
 expect "present: an adapter missing its weights" "no" "$(status model_weights_present "$LORA_SVC")"
+
+# Mistral's own format: params.json, tekken.json and the consolidated shards, no config.json.
+MISTRAL="$MODELS_DIR/models--org--mistral"
+mkdir -p "$MISTRAL/snapshots/mmm" "$MISTRAL/blobs"
+echo '{"weight_map":{"a":"consolidated-00001-of-00002.safetensors","b":"consolidated-00002-of-00002.safetensors"}}' \
+  > "$MISTRAL/snapshots/mmm/consolidated.safetensors.index.json"
+echo '{}' > "$MISTRAL/snapshots/mmm/params.json"
+echo '{}' > "$MISTRAL/snapshots/mmm/tekken.json"
+: > "$MISTRAL/blobs/c1"
+ln -s ../../blobs/c1 "$MISTRAL/snapshots/mmm/consolidated-00001-of-00002.safetensors"
+MISTRAL_SVC="$(svc vllm serve /models/models--org--mistral/snapshots/mmm --load-format mistral)"
+expect "present: consolidated checkpoint, one shard missing" "no" "$(status model_weights_present "$MISTRAL_SVC")"
+: > "$MISTRAL/blobs/c2"
+ln -s ../../blobs/c2 "$MISTRAL/snapshots/mmm/consolidated-00002-of-00002.safetensors"
+expect "present: consolidated checkpoint, every shard" "yes" "$(status model_weights_present "$MISTRAL_SVC")"
+rm "$MISTRAL/snapshots/mmm/tekken.json"
+expect "present: consolidated checkpoint without its tokenizer" "no" "$(status model_weights_present "$MISTRAL_SVC")"
 expect "present: every adapter complete" "yes" \
   "$(status model_weights_present "$(svc vllm serve org/model --revision aaa --lora-modules pi=/models/models--org--pi/snapshots/ppp)")"
 expect "present: an adapter is not mistaken for a draft" "yes" \

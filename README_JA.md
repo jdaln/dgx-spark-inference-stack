@@ -64,7 +64,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 デフォルトモデル `qwen3.8-27b-nvfp4-dflash2` には `vllm-node-next`、ユーティリティモデルには `vllm-node-dflash2`、
 Gemma モデルと `qwen3.8-flash-next-nvfp4` には `vllm-node-b12x`、`glm-5.3-flash-maya-s` には
-`vllm-node-maya`、`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4`、`mimo-v2.6-flash-uncensored-ds4` には `vllm-node-ds4`、Qwen4 モデルには `vllm-node-qwen4` が必要です。これらのビルド手順は
+`vllm-node-maya`、`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4`、`mimo-v2.6-flash-uncensored-ds4` には `vllm-node-ds4`、Qwen4 モデルには `vllm-node-qwen4`、Mistral 5 Nano モデルには `vllm-node-mistral5` が必要です。これらのビルド手順は
 [docs/runtime-baseline.md](docs/runtime-baseline.md) にあります。
 
 ### 4. 重みをダウンロードする
@@ -119,6 +119,7 @@ bash tools/test-lane.sh gpt-oss-20b
 |---|---|---:|---:|---|
 | `qwen3.8-27b-nvfp4-dflash2` | デフォルト、思考オン、画像と動画、約 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | 最も難しい質問、約 49 tok/s、GPU を単独で使用 | 1.00 | 262144 | `vllm-node-b12x` |
+| `mistral-5-nano-95b-a7b` | 1M コンテキスト、思考は常にオン、画像、約 62 tok/s（8 ストリームで 168）、GPU を単独で使用 | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B、テキスト、約 17 tok/s、1 リクエストずつ | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | 多言語チャット、画像と動画、約 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | 思考は常にオン、画像、約 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
@@ -128,14 +129,14 @@ bash tools/test-lane.sh gpt-oss-20b
 
 品質: 8 並列リクエストでベンチマークの品質セットを通過した割合。
 
-[docs/models.md](docs/models.md) に全 44 モデルとその制限があります。
+[docs/models.md](docs/models.md) に全 47 モデルとその制限があります。
 
 ## ドキュメント
 
 - [アーキテクチャ](docs/architecture.md): 構成要素、リクエストの流れ、エンドポイント、ライフサイクル。
 - [設定](docs/configuration.md): 環境変数と `models.json` のフィールド。
 - [モデル](docs/models.md): カタログと各モデルの制約。
-- [ランタイムベースライン](docs/runtime-baseline.md): 6 つのイメージとそのビルド方法。
+- [ランタイムベースライン](docs/runtime-baseline.md): 8 つのイメージとそのビルド方法。
 - [連携](docs/integrations.md): Cline、OpenCode、pi。
 - [セキュリティ](docs/security.md): コンテナの堅牢化、seccomp、SSH によるリモートアクセス。
 - [トラブルシューティング](docs/troubleshooting.md): よくある障害と対処。
@@ -162,9 +163,10 @@ Renovate が Docker ベースイメージのダイジェストと GitHub Actions
 - **[z-lab](https://huggingface.co/z-lab)**: Qwen3.8 27B と Gemma 4 モデルで使う DFlash ドラフトモデル。
 - **[harness-hub](https://huggingface.co/harness-hub)**: Qwen3.8 27B 向けの pi・OpenCode・Hermes ハーネスアダプター; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp（[harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)）。
 - **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: Qwen4 の NVFP4 チェックポイント。**eugr**: Qwen4 のレシピ。
-- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: Qwen4 モデルの構成とイメージの基になった、DGX Spark での Qwen4 の検証。
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: Qwen4 モデルの構成とイメージの基になった、DGX Spark での Qwen4 の検証。また、`vllm-node-mistral5` の基になった Mistral 5 Nano の検証と GB10 パッチ（[Mistral5-NemoChonk-Nano-DGX-Spark](https://github.com/tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark)）。
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: 検閲解除版 Qwen4 チェックポイント（DealignAI Community Model License v0.3: 社内利用のみ）。
 - **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2（Health AI Developer Foundations 利用規約: 検証なしに臨床判断に使用しないこと）。
+- **[Mistral AI](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview)**: Mistral 5 Nano と、それを動かす vLLM フォーク（Mistral 5 Ecosystem Open-Weight License: Model-as-a-Service 事業と売上 10 億米ドル超の企業には別ライセンスが必要）。
 - **[Project Maya](https://github.com/mw00/project-maya)**: GLM-5.3-Flash を 1 台の Spark で動かすエンジンと Maya-S の重み。
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): ベクトル量子化した ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash を 1 台の Spark で動かすエンジンとその重み。
 
@@ -191,6 +193,7 @@ AGPL 第 7 条 (b) に基づく追加条項: すべての複製と改変版は�
 - `custom-docker-containers/vllm-node-mxfp4/fastsafetensors_mxfp4.patch`,
   `shared/tool_chat_template_gemma4.jinja`: Apache-2.0 (vLLM).
 - `custom-docker-containers/vllm-node-b12x/seccomp-io-uring.json`: Apache-2.0 (moby/profiles).
+- `custom-docker-containers/vllm-node-mistral5/patches/`: Apache-2.0 (tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark, `patches/NOTICE`).
 - `custom-docker-containers/vllm-node-maya/patches/`: MIT (Project Maya, `LICENSES/MIT-project-maya.txt`).
 - `shared/gemma4-*-nvfp4-config/`: それらのチェックポイントに対する NVIDIA のモデルライセンス。
 

@@ -715,6 +715,60 @@ test("graded-qwen4 is a valid mode and may carry a lane default", () => {
   assert.throws(() => normalizeOne({ reasoningEffort: "passthrough", reasoningEffortDefault: "high" }), /not graded/);
 });
 
+// --- Mistral 5's effort levels -----------------------------------------------------------
+//
+// It takes low, high and max, always thinks (none is a 400), and its tokenizer reads no chat
+// template (chat_template_kwargs is a 400).
+
+const mistral5Lane = syntheticLane({ reasoningEffort: "graded-mistral5", thinkingDefault: "always" });
+const mistral5 = (extra) => runProcess({ model: "test-lane", messages: [{ role: "user", content: "Is 91 prime?" }], ...extra }, mistral5Lane);
+
+test("graded-mistral5 maps every effort word onto low, high or max, none and off included", () => {
+  for (const [sent, got] of [["none", "low"], ["off", "low"], ["minimal", "low"], ["low", "low"], ["medium", "high"],
+    ["high", "high"], ["auto", "high"], ["xhigh", "max"], ["max", "max"], ["MAX", "max"]]) {
+    const result = mistral5({ reasoning_effort: sent });
+    assert.equal(result.reasoning_effort, got, sent);
+    assert.equal(result.chat_template_kwargs, undefined, sent);
+  }
+});
+
+test("graded-mistral5 reads the camelCase and nested effort forms and sends one field", () => {
+  const camel = mistral5({ reasoningEffort: "xhigh" });
+  assert.equal(camel.reasoning_effort, "max");
+  assert.equal(camel.reasoningEffort, undefined);
+  const nested = mistral5({ reasoning: { effort: "none" } });
+  assert.equal(nested.reasoning_effort, "low");
+  assert.equal(nested.reasoning, undefined);
+});
+
+test("graded-mistral5 leaves a request without an effort to the model's own default", () => {
+  const result = mistral5({});
+  assert.equal(result.reasoning_effort, undefined);
+  assert.equal(result.chat_template_kwargs, undefined);
+});
+
+test("graded-mistral5 drops chat_template_kwargs; a thinking flag set to false asks for low", () => {
+  const off = mistral5({ reasoning_effort: "max", chat_template_kwargs: { enable_thinking: false } });
+  assert.equal(off.reasoning_effort, "low");
+  assert.equal(off.chat_template_kwargs, undefined);
+  assert.equal(mistral5({ chat_template_kwargs: { thinking: false } }).reasoning_effort, "low");
+  const on = mistral5({ reasoning_effort: "xhigh", chat_template_kwargs: { enable_thinking: true, other: 1 } });
+  assert.equal(on.reasoning_effort, "max");
+  assert.equal(on.chat_template_kwargs, undefined);
+  const flagOnly = mistral5({ chat_template_kwargs: { enable_thinking: true } });
+  assert.equal(flagOnly.reasoning_effort, undefined);
+  assert.equal(flagOnly.chat_template_kwargs, undefined);
+});
+
+test("the Mistral 5 Nano lanes always think, on graded-mistral5, holding the GPU alone", () => {
+  for (const model of ["mistral-5-nano-95b-a7b", "mistral-5-nano-95b-a7b-abliterated"]) {
+    const lane = MODEL_CONFIG[model];
+    assert.equal(lane.reasoningEffort, "graded-mistral5", model);
+    assert.equal(lane.thinkingDefault, "always", model);
+    assert.equal(lane.lifecycle, "exclusive", model);
+  }
+});
+
 // The previews were trained at xhigh: they think at it unless the caller states an effort. The
 // final pi adapter, trained at every effort, and the bare model keep the model's own default.
 test("the Qwen4 xhigh-preview adapters default to xhigh, the caller's effort still wins", () => {

@@ -654,5 +654,53 @@
     "reasoningNeedsSpecialTokens": true,
     "sourceRecipe": "google/medgemma-2-26B-A4B-it (Google, BF16; HAI-DEF Terms of Use, gated) on vllm-node-b12x, shape after gemma4-26b-a4b",
     "notes": "Medical text and images (Gemma 4 26B-A4B post-trained by Google). Not for clinical decisions without validation (HAI-DEF terms, model card). Thinking off unless the client asks. ~24 tok/s, 76 tok/s at 8 streams. Soak clean at 117979 prompt tokens. Loads through vllm-node-b12x's patched default loader."
+  },
+  "mistral-5-nano-95b-a7b": {
+    "container": "vllm-mistral-5-nano-95b-a7b",
+    "port": 8000,
+    "maxModelLen": 1048576,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "graded-mistral5",
+    "thinkingDefault": "always",
+    "lifecycle": "exclusive",
+    "multimodal": true,
+    "speculativeDecoding": true,
+    "sourceRecipe": "mistralai/NemoChonk-Nano-95B-A7B-Preview (Mistral 5 Nano, official: MXFP4 routed experts, FP8 and BF16 trunk, 3-token MTP head; Mistral 5 Ecosystem Open-Weight License: model-as-a-service businesses and companies above US$1B revenue need a separate license) on vllm-node-mistral5 (Mistral's vLLM fork with the tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark GB10 patches, their variant E32: INT4 trunk at load); one MTP draft as ruben/nemochonk-nano-spark",
+    "notes": "Thinking cannot be turned off: none, off and minimal run at low, medium at high (the default), xhigh at max. Images, no video. Measured 2026-12-21: ~62 tok/s on one stream, 168 tok/s at 8 streams, quality 241 of 242 at 8-way over two runs. Soak clean at 943,536 prompt tokens x2, 24 GiB free at the lowest; a fresh 940k-token prompt reads in about 11 minutes, prefix caching makes a repeated one fast.",
+    "requestTimeoutSeconds": 3600
+  },
+  "mistral-5-nano-95b-a7b-abliterated": {
+    "container": "vllm-mistral-5-nano-95b-a7b-abliterated",
+    "port": 8000,
+    "maxModelLen": 1048576,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "graded-mistral5",
+    "thinkingDefault": "always",
+    "lifecycle": "exclusive",
+    "multimodal": true,
+    "speculativeDecoding": true,
+    "experimental": true,
+    "sourceRecipe": "mrfakename/NemoChonk-Nano-95B-A7B-Preview-abliterated (an edit of mistralai/NemoChonk-Nano-95B-A7B-Preview; Mistral 5 Ecosystem Open-Weight License) on vllm-node-mistral5, shape of mistral-5-nano-95b-a7b",
+    "notes": "Same shape as mistral-5-nano-95b-a7b. Checked offline against Mistral's checkpoint (2026-12-21): only the tensors the published edit names differ, by that edit. Quality 120 of 121 at 8-way. Not soaked separately yet.",
+    "requestTimeoutSeconds": 3600
+  },
+  "mistral-5-nano-95b-a7b-twin": {
+    "container": "vllm-mistral-5-nano-95b-a7b-twin",
+    "port": 8000,
+    "maxModelLen": 262144,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "graded-mistral5",
+    "thinkingDefault": "always",
+    "lifecycle": "normal",
+    "multimodal": false,
+    "speculativeDecoding": true,
+    "coRunShare": 0.48,
+    "experimental": true,
+    "sourceRecipe": "Twin of mistral-5-nano-95b-a7b: same weights and shape, text only, at a share that runs beside an Inkling twin within a co-run budget of 0.80",
+    "notes": "Experimental: it runs, but where it helps is not established. Text only (no vision encoder), 0.48 of memory, 262144 window, 718k tokens of cache. Beside an Inkling twin only with CO_RUN_BUDGET=0.80; at the default 0.75 it runs alone. Tested 2026-12-22: co-run checks 6/6, a swarm of 4 agents on each twin 8/8 correct, 12.6 GiB free at the lowest.",
+    "requestTimeoutSeconds": 3600
   }
 }

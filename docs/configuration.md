@@ -18,7 +18,8 @@ Set these in a `.env` file at the repo root, or in the shell before `docker comp
 | `ADMIN_API_KEY` | empty | Key for the admin API, which stops lanes to free the GPU and holds them off for a while. Empty, or under 32 characters, leaves the API off: its routes answer 404. Not the clients' key. See [security.md](security.md#admin-api). |
 
 Image overrides (`VLLM_TRACK_IMAGE_MXFP4`, `VLLM_TRACK_IMAGE_DFLASH2`, `VLLM_TRACK_IMAGE_B12X`,
-`VLLM_TRACK_IMAGE_NEXT`, `VLLM_TRACK_IMAGE_MAYA`, `VLLM_TRACK_IMAGE_DS4`): [runtime-baseline.md](runtime-baseline.md).
+`VLLM_TRACK_IMAGE_NEXT`, `VLLM_TRACK_IMAGE_MAYA`, `VLLM_TRACK_IMAGE_DS4`, `VLLM_TRACK_IMAGE_QWEN4`,
+`VLLM_TRACK_IMAGE_MISTRAL5`): [runtime-baseline.md](runtime-baseline.md).
 
 ## Waker
 
@@ -36,7 +37,7 @@ Set on the `waker` service in `docker-compose.yml`. Defaults are the values in e
 | `TICK_MS` | `1000` | State check interval. |
 | `STOP_DEBOUNCE_MS` | `20000` | Minimum time between stop attempts on one container. |
 | `BUSY_STATUS_CODE` | `429` | Status when the GPU is taken. |
-| `CO_RUN_BUDGET` | `0.75` | Lanes with a `coRunShare` run together while their shares add up to at most this. Each engine uses about 11 GiB above its share: at 0.75, two twins under agent load left 10.1 GiB free (Qwen twin on vLLM 0.34, 2026-12-05). |
+| `CO_RUN_BUDGET` | `0.75` | Lanes with a `coRunShare` run together while their shares add up to at most this. Each engine uses about 11 GiB above its share: at 0.75, two twins under agent load left 10.1 GiB free (Qwen twin on vLLM 0.34, 2026-12-05). 0.80 lets the experimental Mistral 5 Nano twin run beside an Inkling twin (12.6 GiB free at the lowest under a swarm, 2026-12-22). |
 | `ENSURE_ERROR_TTL_MS` | `30000` | How long `/check` reports a failed start before it retries. |
 | `MAX_STARTUP_SECONDS` | `3600` | How long a never-healthy container may keep loading before it is idle-stopped. |
 | `MODEL_HEALTH_URL_TEMPLATE` | `http://{name}:8000/health` | Health URL pattern. |
@@ -82,8 +83,8 @@ bash tools/reload-control-plane.sh --stop-stale-utility
 | `validatorProfile` | `default`, `small-no-tools`, `vl`, `coder-force-tools`, `llama-tools` | `default` | `small-no-tools` and `vl` strip tools. `coder-force-tools` forces `tool_choice=required`. `llama-tools` adds Llama tool-calling guidance. |
 | `multimodal` | boolean | `false` | Accepts image input. |
 | `normalizeTextContent` | boolean | `false` | Joins array text content into one string for templates that accept only strings. Ignored on multimodal lanes. |
-| `thinkingDefault` | `template`, `off`, `always` | `template` | `off` turns thinking off unless the client sets it. `always` marks a model that always thinks (Inkling 2 Mini): requests pass as with `template`, and `test-lane.sh` expects thinking on, `reasoning_effort: "none"` included. |
-| `reasoningEffort` | `passthrough`, `binary`, `graded`, `graded-qwen4` | `passthrough` | `binary` maps `reasoning_effort` onto `enable_thinking`. `graded` maps it onto the Qwen3.8 levels `xhigh`, `medium`, `low`; `graded-qwen4` onto Qwen4's `xhigh`, `high`, `low` and thinking off (see [Qwen4 models](models.md#qwen4-models)). `passthrough` sends it as the client wrote it. |
+| `thinkingDefault` | `template`, `off`, `always` | `template` | `off` turns thinking off unless the client sets it. `always` marks a model that always thinks (Inkling 2 Mini, Mistral 5 Nano): requests pass as with `template`, and `test-lane.sh` expects thinking on, `reasoning_effort: "none"` included. |
+| `reasoningEffort` | `passthrough`, `binary`, `graded`, `graded-qwen4`, `graded-mistral5` | `passthrough` | `binary` maps `reasoning_effort` onto `enable_thinking`. `graded` maps it onto the Qwen3.8 levels `xhigh`, `medium`, `low`; `graded-qwen4` onto Qwen4's `xhigh`, `high`, `low` and thinking off (see [Qwen4 models](models.md#qwen4-models)). `graded-mistral5` onto Mistral 5's `max`, `high`, `low`, with `none` and `off` at `low` and `chat_template_kwargs` dropped (see [Mistral 5 Nano lanes](models.md#mistral-5-nano-lanes)). `passthrough` sends it as the client wrote it. |
 | `reasoningEffortDefault` | `none`, `low`, `medium`, `high`, `xhigh` | none | Graded lanes only. Effort used when the client sends no effort and no thinking flag. An adapter entry may set its own: one trained at an effort defaults to it. |
 | `reasoningNeedsSpecialTokens` | boolean | `false` | Keeps special tokens in non-streaming responses with thinking on, so the reasoning parser can find the thinking channel. Gemma 4 needs it. |
 | `speculativeDecoding` | boolean | `false` | Set when the command has `--speculative-config`. The validator then rejects `min_p` and `logit_bias`, which the engine ignores. |

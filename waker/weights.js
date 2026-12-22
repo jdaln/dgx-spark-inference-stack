@@ -7,6 +7,7 @@ import path from "node:path";
 
 const WEIGHT_FILE = /\.(safetensors|gguf|bin)$/;
 const SHARD_INDEX = "model.safetensors.index.json";
+const CONSOLIDATED_INDEX = "consolidated.safetensors.index.json";
 const GGUF_PART = /^(.+)-(\d{5})-of-(\d{5})\.gguf$/;
 
 function flagValue(command, flag) {
@@ -54,21 +55,28 @@ function ggufFolderComplete(dir) {
   });
 }
 
+// Every shard an index names: an interrupted download leaves some.
+function indexedShardsPresent(dir, indexFile) {
+  const shards = new Set(Object.values(JSON.parse(fs.readFileSync(path.join(dir, indexFile), "utf8")).weight_map || {}));
+  return shards.size > 0 && [...shards].every((f) => fs.existsSync(path.join(dir, f)));
+}
+
 // config.json plus a weight file; symlinks into blobs/ must resolve. A sharded checkpoint
-// needs every shard its index names: an interrupted download leaves some. GGUF repositories
-// ship no config.json: one folder of GGUF files per variant.
+// needs every shard its index names. Mistral's own format has no config.json: params.json,
+// the tekken tokenizer and its consolidated shards. GGUF repositories ship no config.json:
+// one folder of GGUF files per variant.
 function snapshotComplete(dir) {
   try {
     // A LoRA adapter (PEFT): its config and its weights.
     if (!fs.existsSync(path.join(dir, "config.json")) && fs.existsSync(path.join(dir, "adapter_config.json"))) {
       return fs.existsSync(path.join(dir, "adapter_model.safetensors"));
     }
-    if (!fs.existsSync(path.join(dir, "config.json"))) return ggufFolderComplete(dir);
-    const index = path.join(dir, SHARD_INDEX);
-    if (fs.existsSync(index)) {
-      const shards = new Set(Object.values(JSON.parse(fs.readFileSync(index, "utf8")).weight_map || {}));
-      return shards.size > 0 && [...shards].every((f) => fs.existsSync(path.join(dir, f)));
+    if (!fs.existsSync(path.join(dir, "config.json")) && fs.existsSync(path.join(dir, CONSOLIDATED_INDEX))) {
+      return fs.existsSync(path.join(dir, "params.json")) && fs.existsSync(path.join(dir, "tekken.json"))
+        && indexedShardsPresent(dir, CONSOLIDATED_INDEX);
     }
+    if (!fs.existsSync(path.join(dir, "config.json"))) return ggufFolderComplete(dir);
+    if (fs.existsSync(path.join(dir, SHARD_INDEX))) return indexedShardsPresent(dir, SHARD_INDEX);
     // A release with a SHA256SUMS file needs every weight file it lists (ds4 releases: GGUF
     // parts that are not numbered splits).
     const sums = path.join(dir, "SHA256SUMS");

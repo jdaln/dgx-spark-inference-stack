@@ -63,7 +63,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 يحتاج النموذج الافتراضي `qwen3.8-27b-nvfp4-dflash2` إلى `vllm-node-next` والنموذج المساعد إلى `vllm-node-dflash2`،
 وتحتاج نماذج Gemma و`qwen3.8-flash-next-nvfp4` إلى `vllm-node-b12x`، ويحتاج
-`glm-5.3-flash-maya-s` إلى `vllm-node-maya`، و`ernie-5.5-flash-ds4` و`mimo-v2.6-flash-ds4` و`mimo-v2.6-flash-uncensored-ds4` إلى `vllm-node-ds4`، ونماذج Qwen4 إلى `vllm-node-qwen4`. خطوات بنائها في
+`glm-5.3-flash-maya-s` إلى `vllm-node-maya`، و`ernie-5.5-flash-ds4` و`mimo-v2.6-flash-ds4` و`mimo-v2.6-flash-uncensored-ds4` إلى `vllm-node-ds4`، ونماذج Qwen4 إلى `vllm-node-qwen4`، ونماذج Mistral 5 Nano إلى `vllm-node-mistral5`. خطوات بنائها في
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. تنزيل الأوزان
@@ -116,6 +116,7 @@ bash tools/test-lane.sh gpt-oss-20b
 |---|---|---:|---:|---|
 | `qwen3.8-27b-nvfp4-dflash2` | الافتراضي، التفكير مفعّل، صور وفيديو، نحو 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | أصعب الأسئلة، نحو 49 tok/s، يستخدم وحدة GPU وحده | 1.00 | 262144 | `vllm-node-b12x` |
+| `mistral-5-nano-95b-a7b` | سياق 1M، التفكير مفعّل دائمًا، صور، نحو 62 tok/s (168 عند 8 تدفقات)، يستخدم وحدة GPU وحده | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B، نص، نحو 17 tok/s، طلب واحد في كل مرة | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | محادثة متعددة اللغات، صور وفيديو، نحو 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | التفكير مفعّل دائمًا، صور، نحو 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
@@ -125,14 +126,14 @@ bash tools/test-lane.sh gpt-oss-20b
 
 الجودة: نسبة ما اجتازه النموذج من مجموعة الجودة في الاختبار عند 8 طلبات متزامنة.
 
-يسرد [docs/models.md](docs/models.md) النماذج الـ44 كلها وحدودها.
+يسرد [docs/models.md](docs/models.md) النماذج الـ47 كلها وحدودها.
 
 ## التوثيق
 
 - [البنية](docs/architecture.md): المكوّنات، مسار الطلب، نقاط النهاية، دورة الحياة.
 - [الإعداد](docs/configuration.md): متغيرات البيئة وحقول `models.json`.
 - [النماذج](docs/models.md): الكتالوج وقيود كل نموذج.
-- [أساس التشغيل](docs/runtime-baseline.md): الصور الست وطريقة بنائها.
+- [أساس التشغيل](docs/runtime-baseline.md): الصور الثماني وطريقة بنائها.
 - [التكاملات](docs/integrations.md): Cline وOpenCode وpi.
 - [الأمان](docs/security.md): تقوية الحاويات، seccomp، الوصول عن بُعد عبر SSH.
 - [استكشاف الأخطاء](docs/troubleshooting.md): الأعطال الشائعة وما العمل.
@@ -159,9 +160,10 @@ AGPL-3.0-or-later.
 - **[z-lab](https://huggingface.co/z-lab)**: نماذج المسودة DFlash لنماذج Qwen3.8 27B وGemma 4.
 - **[harness-hub](https://huggingface.co/harness-hub)**: محولات pi وOpenCode وHermes لنموذج Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
 - **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: نقطة تحقق Qwen4 بصيغة NVFP4؛ **eugr**: وصفة Qwen4.
-- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: دراسة Qwen4 على DGX Spark التي بُني عليها شكل نماذج Qwen4 وصورتها.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: دراسة Qwen4 على DGX Spark التي بُني عليها شكل نماذج Qwen4 وصورتها. ودراسة Mistral 5 Nano وتصحيحات GB10 التي بُنيت عليها صورة `vllm-node-mistral5` ([Mistral5-NemoChonk-Nano-DGX-Spark](https://github.com/tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark)).
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: نقطة تحقق Qwen4 غير المقيّدة (ترخيص DealignAI Community Model License v0.3: للاستخدام الداخلي فقط).
 - **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: نموذج MedGemma 2 (شروط استخدام Health AI Developer Foundations: لا يُستخدم لاتخاذ قرارات سريرية دون تحقق).
+- **[Mistral AI](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview)**: نموذج Mistral 5 Nano ونسخة vLLM التي يعمل عليها (Mistral 5 Ecosystem Open-Weight License: تحتاج شركات تقديم النماذج كخدمة والشركات التي تتجاوز إيراداتها مليار دولار إلى ترخيص منفصل).
 - **[Project Maya](https://github.com/mw00/project-maya)**: المحرّك وأوزان Maya-S التي تشغّل GLM-5.3-Flash على جهاز Spark واحد.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): المحرّك الذي يشغّل نسخة مكمّمة متجهيًا من ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash على جهاز Spark واحد، وتلك الأوزان.
 
@@ -186,6 +188,7 @@ AGPL-3.0-or-later. راجع [LICENSE](LICENSE). الاستخدام التجار�
 - `custom-docker-containers/vllm-node-mxfp4/fastsafetensors_mxfp4.patch`,
   `shared/tool_chat_template_gemma4.jinja`: Apache-2.0 (vLLM).
 - `custom-docker-containers/vllm-node-b12x/seccomp-io-uring.json`: Apache-2.0 (moby/profiles).
+- `custom-docker-containers/vllm-node-mistral5/patches/`: Apache-2.0 (tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark, `patches/NOTICE`).
 - `custom-docker-containers/vllm-node-maya/patches/`: MIT (Project Maya, `LICENSES/MIT-project-maya.txt`).
 - `shared/gemma4-*-nvfp4-config/`: رخص نماذج NVIDIA لتلك النماذج.
 

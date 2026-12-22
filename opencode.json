@@ -276,6 +276,33 @@
             "context": 262144,
             "output": 32768
           }
+        },
+        "mistral-5-nano-95b-a7b": {
+          "name": "Mistral 5 Nano 95B-A7B",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          }
+        },
+        "mistral-5-nano-95b-a7b-abliterated": {
+          "name": "Mistral 5 Nano 95B-A7B abliterated",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          }
+        },
+        "mistral-5-nano-95b-a7b-twin": {
+          "name": "Mistral 5 Nano 95B-A7B twin",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
         }
       }
     }

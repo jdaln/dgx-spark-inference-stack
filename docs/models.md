@@ -23,6 +23,8 @@ Model containers run offline. Download a model's weights before its first reques
 | `qwen4-35b-a3b-nvfp4-dsh` | Qwen4 | 262144 | yes | adapter | Qwen4 with the DeepSeek Harness adapter, an xhigh preview. Experimental. |
 | `qwen4-35b-a3b-nvfp4-omp` | Qwen4 | 262144 | yes | adapter | Qwen4 with the Oh My Pi adapter, an xhigh preview. Experimental. |
 | `qwen4-35b-a3b-uncensored-nvfp4` | Qwen4 | 262144 | yes |  | The lane above on dealignai's uncensored edit. Internal use only (license). |
+| `mistral-5-nano-95b-a7b` | Mistral5 | 1048576 | yes | exclusive | Mistral 5 Nano, 95B with 6.7B active. Thinking always on. ~62 tok/s, 168 tok/s at 8 streams. |
+| `mistral-5-nano-95b-a7b-abliterated` | Mistral5 | 1048576 | yes | exclusive | The lane above on mrfakename's abliteration. Experimental. |
 | `ornith-1.5-122b-nvfp4` | DFlash2 | 262144 | yes | exclusive | Qwen3.5 MoE fine-tune. Thinking on. ~41 tok/s. |
 | `glm-5.3-flash-maya-s` | Maya | 131072 | | exclusive | GLM-5.3-Flash, 320B, in 2-bit weights. Not vLLM. ~16 tok/s. |
 | `glm-5.3-flash-maya-s-ablated` | Maya | 131072 | | exclusive | The lane above with the model's refusal direction removed. |
@@ -48,6 +50,7 @@ Model containers run offline. Download a model's weights before its first reques
 | `qwen3.8-27b-nvfp4-dflash2-twin` | Next | 262144 | yes | twin | Executor, beside an Inkling twin. |
 | `huihui-qwen3.8-27b-abliterated-nvfp4-twin` | Next | 262144 | yes | twin | Executor, beside an Inkling twin. |
 | `qwen4-35b-a3b-nvfp4-twin` | Qwen4 | 262144 | yes | twin | Executor, beside an Inkling twin. |
+| `mistral-5-nano-95b-a7b-twin` | Mistral5 | 262144 | | twin | Text only. Experimental: runs beside an Inkling twin with `CO_RUN_BUDGET=0.80`; where it helps is not established. |
 | `inkling-2-mini-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
 | `inkling-2-mini-abliterated-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
 | `lfm3-1.7b` | Next | 131072 | | | Small agent model, thinking on, tool calls. ~50 tok/s, 445 tok/s at 8 streams. |
@@ -156,6 +159,38 @@ waits for a model switch.
   instructions injected into tool results (the `tools-injection-system` probe): give it
   untrusted content with care. Its license (DealignAI Community Model License v0.3) allows
   personal and internal business use, not access for anyone else.
+
+### Mistral 5 Nano lanes
+
+`mistral-5-nano-95b-a7b` serves Mistral's own checkpoint of Mistral 5 Nano Preview
+(`mistralai/NemoChonk-Nano-95B-A7B-Preview`, released 2026-12-17). The image is Mistral's vLLM
+fork with tonyd2wild's GB10 patches ([vllm-node-mistral5](../custom-docker-containers/vllm-node-mistral5/README.md)).
+
+- Thinking is always on. The model takes `low`, `high` (its default) and `max`. The validator
+  maps the other words: `none`, `off` and `minimal` run at `low`, `medium` and `auto` at `high`,
+  and `xhigh` at `max`. It drops `chat_template_kwargs`, which the model's tokenizer refuses;
+  a thinking flag set to false runs at `low`. The thinking text is in `message.reasoning`.
+- Images, no video.
+- The context window is 1M tokens.
+  - A fresh 940k-token prompt takes about 11 minutes to read, and the lane serves nothing else
+    meanwhile.
+  - Prefix caching is on, so the same long context sent again answers within a minute.
+- It holds the GPU alone at 0.72 of memory. Two 943k-token prompts at once left 24 GiB free.
+- Sampling defaults to the model card's (temperature 1.0, top_p 1.0, min_p 0.005) for clients
+  that send none.
+- Measured 2026-12-21:
+
+  | Shape | 1 stream | 8 streams | Quality at 8-way, two runs |
+  |---|---|---|---|
+  | Trunk quantized to INT4 at load, one MTP draft (served) | ~62 tok/s | 168 tok/s | 241 of 242 |
+  | Same, three MTP drafts | 55.5 tok/s | 143 tok/s | |
+  | The checkpoint's own precision, three MTP drafts | 27.5 tok/s | 108 tok/s | 240 of 242 |
+
+  A 108k-token prompt reads in 37 s. A start takes about 4 minutes.
+- The DGX Spark's R580 driver cannot JIT some of the image's kernels, so the lane disables them
+  and runs the vision encoder on SDPA (the image's README, "R580").
+- Licence: the Mistral 5 Ecosystem Open-Weight License. Model-as-a-service businesses and
+  companies above US$1B in revenue need a separate license from Mistral.
 
 ### `qwen3.8-flash-next-nvfp4`
 
@@ -369,6 +404,11 @@ other main model gets a 429 until both are idle or stopped.
   On RadixArk's larger checkpoint (2026-12-20, 4 agents on each twin, up to 52k and 55k tokens
   of context): every agent correct, a Qwen4 turn took 11 s at the median (26 s at the 95th
   percentile), and 17.3 GiB stayed free.
+- `mistral-5-nano-95b-a7b-twin`, experimental: text only, 0.48 of memory, 718k tokens of cache.
+  It runs beside an Inkling twin only with `CO_RUN_BUDGET=0.80`; at the default 0.75 it runs
+  alone. Tested 2026-12-22: 6 of 6 co-run checks, a swarm of 4 agents on each twin 8 of 8
+  correct (a Mistral turn 23 s at the median), 12.6 GiB free at the lowest. Where it helps is
+  not established.
 
 ### Abliterated models
 
@@ -382,6 +422,10 @@ sends its call token without a call. Clients that need a tool call should retry.
 `inkling-2-mini-abliterated` is a third-party requant (heswithme): the abliteration applied
 to the official NVFP4 weights, with every other file identical to the official repository.
 It scored 0.983 on the benchmark's quality set, against 0.967 for the official lane.
+
+`mistral-5-nano-95b-a7b-abliterated` is mrfakename's edit of Mistral's checkpoint, checked
+offline against it: only the tensors the published edit names differ, by that edit. 120 of
+121 on the quality set.
 
 `glm-5.3-flash-maya-s-ablated` changes no weights. Maya loads a 17 KB refusal direction from
 the weights' own repository and projects it out of the model's activations as it answers.

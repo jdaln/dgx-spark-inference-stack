@@ -471,6 +471,17 @@ snapshot_complete() {
     [[ -e "$dir/adapter_model.safetensors" ]]
     return
   fi
+  # Mistral's own format, with no config.json: params.json, the tekken tokenizer and every
+  # consolidated shard the index names.
+  if [[ ! -e "$dir/config.json" && -e "$dir/consolidated.safetensors.index.json" ]]; then
+    [[ -e "$dir/params.json" && -e "$dir/tekken.json" ]] || return 1
+    shards="$(jq -r '.weight_map // {} | [.[]] | unique[]' "$dir/consolidated.safetensors.index.json" 2>/dev/null)" || return 1
+    [[ -n "$shards" ]] || return 1
+    while IFS= read -r shard; do
+      [[ -e "$dir/$shard" ]] || return 1
+    done <<<"$shards"
+    return 0
+  fi
   # GGUF repositories ship no config.json: one folder of GGUF files per variant.
   if [[ ! -e "$dir/config.json" ]]; then
     gguf_folder_complete "$dir"

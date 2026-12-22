@@ -1,0 +1,15 @@
+# Packages Mistral's vLLM fork (16916ca8) needs beyond the vLLM-Omni base image: pip's resolver
+# run against the fork's requirements/cuda.txt and requirements/build/cuda.txt with the GB10
+# recipe's constraints, in the base image (2026-12-21). Installed with --require-hashes
+# --only-binary :all: --no-deps. Not taken: cmake, build and pyproject_hooks, which the build
+# list names but an install on precompiled kernels does not run.
+huggingface_hub==2.8.0 \
+    --hash=sha256:e70940e7dda7b2c49d5bfe521d380501322ba9b96c33745318ffd902793c5ad6
+meteorjson==3.13.0 \
+    --hash=sha256:5cb4b32a622e6f07a97792dfc81bc7cc8a1cbb2dfb71da63d9ddf396ea81e16c
+mistral_common==2.0.0rc1 \
+    --hash=sha256:84121c13c9458ab14a269df717583ebf7da3266c8409d0154efb6aaf2d89e634
+setuptools-rust==1.13.0 \
+    --hash=sha256:666439c4d90e968bb625bcf87ec0aa02b4f49e599d2f5dc255c633a04e8eca99
+semantic-version==2.10.0 \
+    --hash=sha256:de78a3b8e0feda74cabc54aab2da702113e33ac9d9eb9d2389bcf1f58b7d9177

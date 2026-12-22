@@ -399,6 +399,53 @@ for _id in qwen4-35b-a3b-nvfp4 qwen4-35b-a3b-nvfp4-twin qwen4-35b-a3b-uncensored
     assert_equals "$(jq -r --arg id "$_id" '.[$id].reasoningEffort' "$MODELS_FILE")" "graded-qwen4" "$_id maps efforts onto Qwen4's levels"
 done
 
+# Mistral 5 Nano: Mistral's vLLM fork at a pinned commit with tonyd2wild's GB10 patches, on
+# pinned images; Mistral's own checkpoint format, no checkpoint code; the R580 kernel switches.
+EXPECTED_MISTRAL5_IMAGE="${VLLM_TRACK_IMAGE_MISTRAL5:-vllm-node-mistral5}"
+MISTRAL5_RECIPE="custom-docker-containers/vllm-node-mistral5"
+for _file in Dockerfile requirements.lock gates.py build-metadata.yaml README.md patches/all_patches.diff; do
+    assert_repo_file "$MISTRAL5_RECIPE/$_file" "the Mistral 5 recipe keeps $_file in the repo"
+done
+assert_equals "$(sed -n 's/^ARG FORK_SHA=//p' "$REPO_DIR/$MISTRAL5_RECIPE/Dockerfile")" "$(sed -n 's/^upstream_commit: //p' "$REPO_DIR/$MISTRAL5_RECIPE/build-metadata.yaml")" "the Mistral 5 Dockerfile and its metadata name the same fork commit"
+assert_equals "$(grep -cE '^ARG FORK_SHA=[0-9a-f]{40}$' "$REPO_DIR/$MISTRAL5_RECIPE/Dockerfile")" "1" "the Mistral 5 Dockerfile pins the fork by full commit"
+assert_equals "$(sha256sum "$REPO_DIR/$MISTRAL5_RECIPE/patches/all_patches.diff" | cut -c1-64)" "$(sed -n 's/^ *patch_sha256: //p' "$REPO_DIR/$MISTRAL5_RECIPE/build-metadata.yaml")" "the vendored GB10 patch is the one its metadata names"
+assert_equals "$(grep -c -- '^RUN --network=none' "$REPO_DIR/$MISTRAL5_RECIPE/Dockerfile")" "4" "the Mistral 5 Dockerfile zips the kernels, patches and installs, fixes the loader and runs its gates with no network"
+assert_repo_file_contains "$MISTRAL5_RECIPE/Dockerfile" 'require-hashes --only-binary :all: --no-deps' "the Mistral 5 image installs Python packages from hashed wheels only"
+assert_repo_file_contains "$MISTRAL5_RECIPE/Dockerfile" "RUN --network=none python3 -P -s /opt/vllm-node-mistral5/safetensors_private_copy.py" "vllm-node-mistral5 carries the GB10 loader fix"
+assert_equals "$(grep -E '^[A-Za-z0-9_.-]+==' "$REPO_DIR/$MISTRAL5_RECIPE/requirements.lock" | grep -vc '\\$')" "0" "every package in the Mistral 5 lock carries hashes"
+MISTRAL5_BASE_JSON="$(resolve_service_json "$ACTIVE_JSON" "mistral-5-nano-95b-a7b")"
+for _id in mistral-5-nano-95b-a7b mistral-5-nano-95b-a7b-abliterated; do
+    _json="$(resolve_service_json "$ACTIVE_JSON" "$_id")"
+    _model="$(jq -r '.command[2] // ""' <<<"$_json")"
+    assert_equals "$(jq -r '.image // ""' <<<"$_json")" "$EXPECTED_MISTRAL5_IMAGE" "$_id runs vllm-node-mistral5"
+    assert_equals "$(grep -cE '^/models/models--[^/]+/snapshots/[0-9a-f]{40}$' <<<"$_model")" "1" "$_id serves a pinned snapshot"
+    for _flag in --tokenizer-mode --config-format --load-format --tool-call-parser --reasoning-parser; do
+        assert_flag_value "$_json" "$_flag" "mistral" "$_id reads Mistral's own format ($_flag mistral)"
+    done
+    assert_command_lacks_flag "$_json" "--trust-remote-code" "$_id runs no code from its model repository"
+    assert_flag_value "$_json" "--mm-encoder-attn-backend" "TORCH_SDPA" "$_id runs the vision encoder on SDPA (the R580 driver cannot JIT its FlashAttention)"
+    assert_equals "$(command_flag_value "$_json" "--speculative-config" | jq -r '.method')" "mtp" "$_id drafts with the checkpoint's MTP head"
+    assert_json_value "$_json" '.environment.VLLM_PLUGINS // "unset"' "" "$_id loads none of the image's plugins"
+    assert_equals "$(jq -r '.environment.VLLM_DISABLED_KERNELS // ""' <<<"$_json" | tr ',' '\n' | grep -cE '^Marlin(Linear|Mxfp8Linear|NvFp4Linear)Kernel$')" "3" "$_id keeps off the Marlin kernels the R580 driver cannot JIT"
+    assert_equals "$(jq -r --arg id "$_id" '.[$id] | "\(.reasoningEffort) \(.thinkingDefault) \(.lifecycle)"' "$MODELS_FILE")" "graded-mistral5 always exclusive" "$_id maps efforts onto Mistral 5's levels, always thinks and runs alone"
+    # The abliterated lane differs from the base in its weights and its name only.
+    assert_equals "$(jq -c --arg m "$_model" --arg id "$_id" '[.command[] | if . == $m then "MODEL" elif . == $id then "ID" else . end], .environment' <<<"$_json")" \
+        "$(jq -c --arg m "$(jq -r '.command[2]' <<<"$MISTRAL5_BASE_JSON")" '[.command[] | if . == $m then "MODEL" elif . == "mistral-5-nano-95b-a7b" then "ID" else . end], .environment' <<<"$MISTRAL5_BASE_JSON")" \
+        "$_id runs the base lane's shape"
+done
+# The twin: the base lane's shape at its own share and window, with images off.
+MISTRAL5_TWIN_JSON="$(resolve_service_json "$ACTIVE_JSON" "mistral-5-nano-95b-a7b-twin")"
+mistral5_shape() {
+    jq -c --arg id "$2" '.command as $c | [range(0; $c | length) as $i
+        | if $i > 0 and ($c[$i - 1] == "--max-model-len" or $c[$i - 1] == "--gpu-memory-utilization") then "VALUE"
+          elif $c[$i] == $id then "ID"
+          elif $c[$i] == "--limit-mm-per-prompt" or ($i > 0 and $c[$i - 1] == "--limit-mm-per-prompt") then empty
+          else $c[$i] end], .environment' <<<"$1"
+}
+assert_equals "$(mistral5_shape "$MISTRAL5_TWIN_JSON" mistral-5-nano-95b-a7b-twin)" "$(mistral5_shape "$MISTRAL5_BASE_JSON" mistral-5-nano-95b-a7b)" "mistral-5-nano-95b-a7b-twin runs the base lane's shape at its own share and window"
+assert_flag_value "$MISTRAL5_TWIN_JSON" "--limit-mm-per-prompt" '{"image":0}' "mistral-5-nano-95b-a7b-twin loads no vision encoder"
+assert_equals "$(jq -r '.["mistral-5-nano-95b-a7b-twin"] | "\(.reasoningEffort) \(.thinkingDefault) \(.lifecycle) \(.multimodal)"' "$MODELS_FILE")" "graded-mistral5 always normal false" "mistral-5-nano-95b-a7b-twin maps efforts like the base, runs as a twin, takes no images"
+
 # LLM-jp parses its Harmony-style output with LLM-jp's own vLLM plugin, vendored and mounted.
 LLMJP_JSON="$(resolve_service_json "$ACTIVE_JSON" "llm-jp-4.1-32b-a3b")"
 assert_equals "$(jq -r '.image // ""' <<<"$LLMJP_JSON")" "$EXPECTED_NEXT_IMAGE" "llm-jp-4.1-32b-a3b runs vllm-node-next: its parser plugin needs vLLM 0.30 or later"

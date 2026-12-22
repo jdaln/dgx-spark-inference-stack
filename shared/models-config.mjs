@@ -20,9 +20,9 @@ const ALLOWED_VALIDATOR_PROFILES = new Set([
 // unless the client sets it; "always" marks a model that always thinks (Inkling), which the
 // validator leaves as "template" and test-lane checks accordingly. reasoningEffort "binary" maps reasoning_effort onto
 // enable_thinking; "graded" maps it onto the levels Qwen3.8 templates accept, "graded-qwen4" onto
-// Qwen4's (xhigh, high, low, off).
+// Qwen4's (xhigh, high, low, off), "graded-mistral5" onto Mistral 5's (max, high, low; never off).
 const ALLOWED_THINKING_DEFAULTS = new Set(["template", "off", "always"]);
-const ALLOWED_REASONING_EFFORT = new Set(["passthrough", "binary", "graded", "graded-qwen4"]);
+const ALLOWED_REASONING_EFFORT = new Set(["passthrough", "binary", "graded", "graded-qwen4", "graded-mistral5"]);
 const ALLOWED_REASONING_EFFORT_DEFAULTS = new Set(["none", "low", "medium", "high", "xhigh"]);
 
 // How long a lane may send nothing before its request ends with a 504: the whole wait for a

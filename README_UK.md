@@ -66,7 +66,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Моделі за замовчуванням `qwen3.8-27b-nvfp4-dflash2` потрібен `vllm-node-next`, службовій моделі —
 `vllm-node-dflash2`; моделям Gemma і `qwen3.8-flash-next-nvfp4` потрібен `vllm-node-b12x`;
-моделі `glm-5.3-flash-maya-s` потрібен `vllm-node-maya`, моделям `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` і `mimo-v2.6-flash-uncensored-ds4` потрібен `vllm-node-ds4`, моделям Qwen4 — `vllm-node-qwen4`. Ці збірки описані в
+моделі `glm-5.3-flash-maya-s` потрібен `vllm-node-maya`, моделям `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` і `mimo-v2.6-flash-uncensored-ds4` потрібен `vllm-node-ds4`, моделям Qwen4 — `vllm-node-qwen4`, моделям Mistral 5 Nano — `vllm-node-mistral5`. Ці збірки описані в
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Завантажити ваги
@@ -121,6 +121,7 @@ bash tools/test-lane.sh gpt-oss-20b
 |---|---|---:|---:|---|
 | `qwen3.8-27b-nvfp4-dflash2` | за замовчуванням, міркування увімкнено, зображення й відео, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | найскладніші запитання, ~49 tok/s, займає GPU сама | 1.00 | 262144 | `vllm-node-b12x` |
+| `mistral-5-nano-95b-a7b` | контекст 1M, міркування завжди увімкнено, зображення, ~62 tok/s (168 при 8 потоках), займає GPU сама | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B, текст, ~17 tok/s, по одному запиту | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | багатомовний чат, зображення й відео, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | міркування завжди увімкнено, зображення, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
@@ -130,14 +131,14 @@ bash tools/test-lane.sh gpt-oss-20b
 
 Якість: частка набору якості бенчмарка, пройдена за 8 одночасних запитів.
 
-[docs/models.md](docs/models.md) перелічує всі 44 моделей та їхні обмеження.
+[docs/models.md](docs/models.md) перелічує всі 47 моделей та їхні обмеження.
 
 ## Документація
 
 - [Архітектура](docs/architecture.md): компоненти, шлях запиту, ендпоінти, життєвий цикл.
 - [Конфігурація](docs/configuration.md): змінні середовища та поля `models.json`.
 - [Моделі](docs/models.md): каталог і обмеження кожної моделі.
-- [Базові образи](docs/runtime-baseline.md): шість образів та їхня збірка.
+- [Базові образи](docs/runtime-baseline.md): вісім образів та їхня збірка.
 - [Інтеграції](docs/integrations.md): Cline, OpenCode і pi.
 - [Безпека](docs/security.md): захист контейнерів, seccomp, віддалений доступ через SSH.
 - [Усунення несправностей](docs/troubleshooting.md): типові збої та що робити.
@@ -164,9 +165,10 @@ Renovate щомісяця оновлює дайджести базових об�
 - **[z-lab](https://huggingface.co/z-lab)**: чернеткові моделі DFlash для моделей Qwen3.8 27B і Gemma 4.
 - **[harness-hub](https://huggingface.co/harness-hub)**: адаптери для harness pi, OpenCode і Hermes до Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
 - **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: чекпойнт Qwen4 у NVFP4; **eugr**: рецепт для Qwen4.
-- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: дослідження Qwen4 на DGX Spark, на якому ґрунтуються конфігурація та образ моделей Qwen4.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: дослідження Qwen4 на DGX Spark, на якому ґрунтуються конфігурація та образ моделей Qwen4. А також дослідження Mistral 5 Nano і патчі для GB10, на яких ґрунтується `vllm-node-mistral5` ([Mistral5-NemoChonk-Nano-DGX-Spark](https://github.com/tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark)).
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: нецензурований чекпойнт Qwen4 (DealignAI Community Model License v0.3: лише для внутрішнього використання).
 - **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2 (умови використання Health AI Developer Foundations: не для клінічних рішень без перевірки).
+- **[Mistral AI](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview)**: Mistral 5 Nano і форк vLLM, на якому вона працює (Mistral 5 Ecosystem Open-Weight License: бізнесу «модель як послуга» та компаніям із виручкою понад 1 млрд доларів потрібна окрема ліцензія).
 - **[Project Maya](https://github.com/mw00/project-maya)**: рушій і ваги Maya-S, на яких GLM-5.3-Flash працює на одному Spark.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): рушій, на якому векторно квантована ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash працює на одному Spark, і ці ваги.
 
@@ -193,6 +195,7 @@ AGPL-3.0-or-later. Див. [LICENSE](LICENSE). Комерційне викори
 - `custom-docker-containers/vllm-node-mxfp4/fastsafetensors_mxfp4.patch`,
   `shared/tool_chat_template_gemma4.jinja`: Apache-2.0 (vLLM).
 - `custom-docker-containers/vllm-node-b12x/seccomp-io-uring.json`: Apache-2.0 (moby/profiles).
+- `custom-docker-containers/vllm-node-mistral5/patches/`: Apache-2.0 (tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark, `patches/NOTICE`).
 - `custom-docker-containers/vllm-node-maya/patches/`: MIT (Project Maya, `LICENSES/MIT-project-maya.txt`).
 - `shared/gemma4-*-nvfp4-config/`: ліцензії NVIDIA на відповідні моделі.
 

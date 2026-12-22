@@ -68,6 +68,14 @@ Benchmark with the GPU otherwise idle: stop other main lanes first.
      image, and the old image without LoRA, so the engine change and the LoRA cost read
      apart. Bench each adapter id for quality. On the Qwen3.8 27B lane: one stream -2% for
      LoRA, -4% for vLLM 0.34 against 0.26; prefill and 8 streams gained.
+   - Quantizing at load (`vllm-node-mistral5`'s `VLLM_ML5_*` switches): a lossy speedup, so
+     run quality twice for it and for the checkpoint's own precision, and adopt it only if it
+     scores no lower. Mistral 5 Nano's INT4 trunk doubled one-stream speed at 241 against 240
+     of 242. Its window does not change speed or quality, so an A/B can run at a smaller window
+     and share than the committed one, with more memory to spare.
+   - Soaks near the window: a request that thinks until the window is full ends with finish
+     `length` and no answer. That is a model limit, not a memory one: read the report's
+     finish reasons and the lowest `MemAvailable` before blaming a share.
    - A batch of variants: check each `run-variant.sh` exit status and skip the variant's runs
      when its start fails, or they measure the shape still running. Speeds drift down over
      hours of continuous load: compare runs made side by side, and repeat the first variant's

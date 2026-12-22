@@ -62,7 +62,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 默认模型 `qwen3.8-27b-nvfp4-dflash2` 需要 `vllm-node-next`，辅助模型需要 `vllm-node-dflash2`；Gemma 模型和
 `qwen3.8-flash-next-nvfp4` 需要 `vllm-node-b12x`；`glm-5.3-flash-maya-s` 需要
-`vllm-node-maya`；`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4` 和 `mimo-v2.6-flash-uncensored-ds4` 需要 `vllm-node-ds4`；Qwen4 模型需要 `vllm-node-qwen4`。这些镜像的构建见
+`vllm-node-maya`；`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4` 和 `mimo-v2.6-flash-uncensored-ds4` 需要 `vllm-node-ds4`；Qwen4 模型需要 `vllm-node-qwen4`；Mistral 5 Nano 模型需要 `vllm-node-mistral5`。这些镜像的构建见
 [docs/runtime-baseline.md](docs/runtime-baseline.md)。
 
 ### 4. 下载权重
@@ -115,6 +115,7 @@ bash tools/test-lane.sh gpt-oss-20b
 |---|---|---:|---:|---|
 | `qwen3.8-27b-nvfp4-dflash2` | 默认，开启思考，图像和视频，约 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | 最难的问题，约 49 tok/s，独占 GPU | 1.00 | 262144 | `vllm-node-b12x` |
+| `mistral-5-nano-95b-a7b` | 1M 上下文，始终开启思考，图像，约 62 tok/s（8 路并发 168），独占 GPU | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B，文本，约 17 tok/s，一次一个请求 | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | 多语言对话，图像和视频，约 76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | 始终开启思考，图像，约 38 tok/s | 0.97 | 262144 | `vllm-node-next` |
@@ -124,14 +125,14 @@ bash tools/test-lane.sh gpt-oss-20b
 
 质量：在 8 个并发请求下通过基准质量集的比例。
 
-[docs/models.md](docs/models.md) 列出全部 44 个模型及其限制。
+[docs/models.md](docs/models.md) 列出全部 47 个模型及其限制。
 
 ## 文档
 
 - [架构](docs/architecture.md)：组件、请求流程、端点、生命周期。
 - [配置](docs/configuration.md)：环境变量和 `models.json` 字段。
 - [模型](docs/models.md)：目录和各模型的约束。
-- [运行基线](docs/runtime-baseline.md)：六个镜像及其构建方法。
+- [运行基线](docs/runtime-baseline.md)：八个镜像及其构建方法。
 - [集成](docs/integrations.md)：Cline、OpenCode 和 pi。
 - [安全](docs/security.md)：容器加固、seccomp、SSH 远程访问。
 - [故障排查](docs/troubleshooting.md)：常见故障及处理方法。
@@ -158,9 +159,10 @@ Renovate Dependency Dashboard issue 中批准它。
 - **[z-lab](https://huggingface.co/z-lab)**：Qwen3.8 27B 和 Gemma 4 模型使用的 DFlash 草稿模型。
 - **[harness-hub](https://huggingface.co/harness-hub)**：Qwen3.8 27B 的 pi、OpenCode 和 Hermes harness 适配器; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp（[harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)）。
 - **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**：Qwen4 的 NVFP4 检查点；**eugr**：Qwen4 的配方。
-- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**：Qwen4 模型的配置和镜像所依据的 DGX Spark 上的 Qwen4 研究。
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**：Qwen4 模型的配置和镜像所依据的 DGX Spark 上的 Qwen4 研究。以及 `vllm-node-mistral5` 所依据的 Mistral 5 Nano 研究和 GB10 补丁（[Mistral5-NemoChonk-Nano-DGX-Spark](https://github.com/tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark)）。
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**：去审查版 Qwen4 检查点（DealignAI Community Model License v0.3：仅限内部使用）。
 - **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**：MedGemma 2（Health AI Developer Foundations 使用条款：未经验证不得用于临床决策）。
+- **[Mistral AI](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview)**：Mistral 5 Nano 及其运行所用的 vLLM 分支（Mistral 5 Ecosystem Open-Weight License：模型即服务业务和年收入超过 10 亿美元的公司需另行取得许可）。
 - **[Project Maya](https://github.com/mw00/project-maya)**：让 GLM-5.3-Flash 在单台 Spark 上运行的引擎和 Maya-S 权重。
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica)： 让向量量化的 ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash 在单台 Spark 上运行的引擎及其权重。
 
@@ -184,6 +186,7 @@ AGPL-3.0-or-later。见 [LICENSE](LICENSE)。允许商业使用。如果你分�
 - `custom-docker-containers/vllm-node-mxfp4/fastsafetensors_mxfp4.patch`,
   `shared/tool_chat_template_gemma4.jinja`: Apache-2.0 (vLLM).
 - `custom-docker-containers/vllm-node-b12x/seccomp-io-uring.json`: Apache-2.0 (moby/profiles).
+- `custom-docker-containers/vllm-node-mistral5/patches/`: Apache-2.0 (tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark, `patches/NOTICE`).
 - `custom-docker-containers/vllm-node-maya/patches/`: MIT (Project Maya, `LICENSES/MIT-project-maya.txt`).
 - `shared/gemma4-*-nvfp4-config/`: NVIDIA 对这些检查点的模型许可证。
 

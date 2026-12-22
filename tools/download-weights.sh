@@ -64,6 +64,10 @@ if [[ ! "$MIN_FREE_GIB" =~ ^[0-9]+$ ]]; then
   exit 2
 fi
 
+# Pickle and archive files are never fetched: no lane loads them, and check-weights.sh fails a
+# snapshot that holds one (such as an edit file published beside the safetensors).
+NEVER_DOWNLOAD=('*.bin' '*.pt' '*.pth' '*.pkl' '*.pickle' '*.ckpt' '*.joblib' '*.npy' '*.npz' '*.zip' '*.tar' '*.tgz' '*.gz' '*.7z' '*.h5' '*.msgpack')
+
 # The Hub's file listing for one repository revision, with sizes. It is fetched in the runtime
 # image, which carries curl for its healthcheck. The token reaches curl on stdin, not on a
 # command line.
@@ -198,6 +202,7 @@ for model_id in "${MODEL_IDS[@]}"; do
     revision="${target##*@}"
     args=(download "$repo" --cache-dir /models)
     [[ -n "$revision" ]] && args+=(--revision "$revision")
+    for pattern in "${NEVER_DOWNLOAD[@]}"; do args+=(--exclude "$pattern"); done
     if [[ "$i" -eq 0 ]]; then
       for include in "${includes[@]}"; do args+=(--include "$include"); done
     fi

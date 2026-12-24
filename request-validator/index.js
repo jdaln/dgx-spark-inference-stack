@@ -41,6 +41,7 @@ const MODEL_CONFIG = Object.fromEntries(
       normalizeTextContent: entry.normalizeTextContent,
       speculativeDecoding: entry.speculativeDecoding,
       reasoningNeedsSpecialTokens: entry.reasoningNeedsSpecialTokens,
+      jsonSchemaInTemplate: entry.jsonSchemaInTemplate,
       requestTimeoutSeconds: entry.requestTimeoutSeconds,
       // A LoRA adapter of another lane: the name its engine serves it under.
       lora: entry.lora
@@ -180,7 +181,101 @@ const QWEN4_GRADED_REASONING = {
   ])
 };
 
-const GRADED_REASONING = { graded: QWEN38_GRADED_REASONING, "graded-qwen4": QWEN4_GRADED_REASONING };
+// Mistral 5 takes low, high and max, and always thinks: it answers none with a 400, and its
+// tokenizer reads no chat template, so a request with chat_template_kwargs fails too. Off and
+// the lower words run at low; medium and auto at high, the model's own default; xhigh at max.
+const MISTRAL5_GRADED_REASONING = {
+  off: new Set(),
+  alwaysThinks: true,
+  levels: new Map([
+    ["none", "low"],
+    ["off", "low"],
+    ["minimal", "low"],
+    ["low", "low"],
+    ["medium", "high"],
+    ["high", "high"],
+    ["auto", "high"],
+    ["xhigh", "max"],
+    ["max", "max"]
+  ])
+};
+
+// Glimmer 1.5's template takes low, medium, high and xhigh (its default), raises on any other
+// word and has no off switch. It reads other template arguments, which are kept.
+const GLIMMER_GRADED_REASONING = {
+  off: new Set(),
+  alwaysThinks: true,
+  readsTemplate: true,
+  levels: new Map([
+    ["none", "low"],
+    ["off", "low"],
+    ["minimal", "low"],
+    ["low", "low"],
+    ["medium", "medium"],
+    ["high", "high"],
+    ["auto", "high"],
+    ["xhigh", "xhigh"],
+    ["max", "xhigh"]
+  ])
+};
+
+const GRADED_REASONING = {
+  graded: QWEN38_GRADED_REASONING,
+  "graded-qwen4": QWEN4_GRADED_REASONING,
+  "graded-mistral5": MISTRAL5_GRADED_REASONING,
+  "graded-glimmer": GLIMMER_GRADED_REASONING
+};
+
+// A model that always thinks has no thinking switch: a thinking flag set to false asks for the
+// lowest effort, over any effort sent with it. Its engine reads chat_template_kwargs (Glimmer),
+// which then lose only the thinking flags and the effort, or it does not, and they are dropped.
+function applyAlwaysThinkingEffort(graded, targetConfig, data, chatTemplateKwargs, explicitThinking) {
+  let requested = getRequestedReasoningEffort(data);
+  if (graded.readsTemplate) {
+    const { enable_thinking: _flag, thinking: _alias, reasoning_effort: templateEffort, ...rest } = chatTemplateKwargs;
+    if (!requested && typeof templateEffort === "string") {
+      requested = templateEffort.trim().toLowerCase();
+    }
+    if (Object.keys(rest).length > 0) {
+      data.chat_template_kwargs = rest;
+    } else {
+      delete data.chat_template_kwargs;
+    }
+  } else if (data.chat_template_kwargs !== undefined) {
+    delete data.chat_template_kwargs;
+    log(`Dropped chat_template_kwargs for ${data.model}: its tokenizer reads no chat template`);
+  }
+  if (explicitThinking && (chatTemplateKwargs.enable_thinking === false || chatTemplateKwargs.thinking === false)) {
+    requested = "off";
+  }
+  if (!requested && targetConfig.reasoningEffortDefault) {
+    requested = targetConfig.reasoningEffortDefault;
+    log(`Applying lane default reasoning_effort=${requested} for ${data.model}`);
+  }
+  if (!requested) {
+    return;
+  }
+
+  stripReasoningEffortFields(data);
+  const resolved = graded.levels.get(requested);
+  if (!resolved) {
+    log(`Dropping unsupported reasoning_effort=${requested} for ${data.model}; falling back to the model's default`);
+    return;
+  }
+  data.reasoning_effort = resolved;
+  if (resolved !== requested) {
+    log(`Mapped reasoning_effort=${requested} to ${resolved} for ${data.model}`);
+  }
+}
+
+// Glimmer's template writes a JSON schema into the prompt when it is given one. vLLM neither passes
+// the request's on nor enforces it for this model, so without this the answer ignores the schema.
+function passJsonSchemaToTemplate(targetConfig, data) {
+  if (!targetConfig?.jsonSchemaInTemplate || data.response_format?.type !== "json_schema") {
+    return;
+  }
+  data.chat_template_kwargs = { ...(data.chat_template_kwargs ?? {}), response_format: data.response_format };
+}
 
 function applyGradedReasoningEffort(targetConfig, data) {
   const graded = GRADED_REASONING[targetConfig?.reasoningEffort];
@@ -193,6 +288,11 @@ function applyGradedReasoningEffort(targetConfig, data) {
       ? data.chat_template_kwargs
       : {};
   const explicitThinking = chatTemplateKwargs.enable_thinking !== undefined || chatTemplateKwargs.thinking !== undefined;
+
+  if (graded.alwaysThinks) {
+    applyAlwaysThinkingEffort(graded, targetConfig, data, chatTemplateKwargs, explicitThinking);
+    return;
+  }
 
   // A lane may replace the template's default effort for callers that state none.
   let requested = getRequestedReasoningEffort(data);
@@ -466,6 +566,7 @@ function processBody(body, targetConfig, url) {
 
     normalizeQwenThinkingFlag(targetConfig, data);
     applyGradedReasoningEffort(targetConfig, data);
+    passJsonSchemaToTemplate(targetConfig, data);
     applyOpenCodeReasoningEffort(targetConfig, data);
 
     if (shouldDisableThinkingByDefault(targetConfig, data)) {

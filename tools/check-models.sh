@@ -194,16 +194,19 @@ EOF
 echo
 echo "OK: compose and models.json agree"
 
-# Client rosters name lanes by id. Each must exist, with a context no larger than the lane serves.
+# Client rosters name lanes by id. Each must exist, with a context no larger than the lane serves, and
+# be marked for images exactly when the lane takes them: the clients leave a picture out otherwise.
 if [[ "$MODELS_FILE" -ef "$REPO_DIR/models.json" ]]; then
-  for roster in opencode.json integrations/pi/models.json; do
+  for roster in opencode.json integrations/pi/models.json integrations/goose/dgx.json; do
     [[ -f "$REPO_DIR/$roster" ]] || continue
     stale="$(jq -r --slurpfile models "$MODELS_FILE" '
-      [ (.provider.dgx.models // {} | to_entries[] | {id: .key, context: .value.limit.context}),
-        (.providers.dgx.models // [] | .[] | {id, context: .contextWindow}) ]
+      [ (.provider.dgx.models // {} | to_entries[] | {id: .key, context: .value.limit.context, media: .value.modalities.input}),
+        (.providers.dgx.models // [] | .[] | {id, context: .contextWindow, media: .input}),
+        (.models // [] | .[] | {id: .name, context: .context_limit, media: [select(.supports_vision) | "image"]}) ]
       | .[] | . as $r | $models[0][$r.id] as $lane
       | if $lane == null then "\($r.id) is not in models.json"
         elif ($r.context // 0) > $lane.maxModelLen then "\($r.id) has context \($r.context), the lane serves \($lane.maxModelLen)"
+        elif ((($r.media // []) | index("image")) != null) != ($lane.multimodal // false) then "\($r.id): the lane takes \(if $lane.multimodal then "images" else "no images" end), its entry says otherwise"
         else empty end' "$REPO_DIR/$roster")"
     if [[ -n "$stale" ]]; then
       echo "$roster and models.json disagree:" >&2
@@ -211,5 +214,5 @@ if [[ "$MODELS_FILE" -ef "$REPO_DIR/models.json" ]]; then
       exit 1
     fi
   done
-  echo "OK: client rosters name lanes that exist, within their context"
+  echo "OK: client rosters name lanes that exist, within their context, and mark those that take images"
 fi

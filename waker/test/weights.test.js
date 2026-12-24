@@ -102,6 +102,29 @@ test("missing weights are reported per target", async () => {
   }
 });
 
+test("a checkpoint in Mistral's own format needs params.json, tekken.json and every consolidated shard", async () => {
+  await fs.mkdir(tmpRoot, { recursive: true });
+  const modelsDir = await fs.mkdtemp(path.join(tmpRoot, "waker-weights-mistral-test-"));
+  try {
+    const ref = "/models/models--org--mistral/snapshots/mmm";
+    const dir = path.join(modelsDir, "models--org--mistral", "snapshots", "mmm");
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, "consolidated.safetensors.index.json"), JSON.stringify({
+      weight_map: { a: "consolidated-00001-of-00002.safetensors", b: "consolidated-00002-of-00002.safetensors" }
+    }));
+    await fs.writeFile(path.join(dir, "params.json"), "{}");
+    await fs.writeFile(path.join(dir, "consolidated-00001-of-00002.safetensors"), "");
+    const command = ["vllm", "serve", ref, "--load-format", "mistral"];
+    assert.deepEqual(missingWeights(command, modelsDir), [ref]);
+    await fs.writeFile(path.join(dir, "tekken.json"), "{}");
+    assert.deepEqual(missingWeights(command, modelsDir), [ref]);
+    await fs.writeFile(path.join(dir, "consolidated-00002-of-00002.safetensors"), "");
+    assert.deepEqual(missingWeights(command, modelsDir), []);
+  } finally {
+    await fs.rm(modelsDir, { recursive: true, force: true });
+  }
+});
+
 test("LoRA adapters named in --lora-modules are weight targets, complete with their weights", async () => {
   const pi = "/models/models--org--pi/snapshots/ppp";
   assert.deepEqual(

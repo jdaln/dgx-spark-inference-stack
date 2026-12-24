@@ -68,10 +68,34 @@ Benchmark with the GPU otherwise idle: stop other main lanes first.
      image, and the old image without LoRA, so the engine change and the LoRA cost read
      apart. Bench each adapter id for quality. On the Qwen3.8 27B lane: one stream -2% for
      LoRA, -4% for vLLM 0.34 against 0.26; prefill and 8 streams gained.
+   - Quantizing at load (`vllm-node-mistral5`'s `VLLM_ML5_*` switches): a lossy speedup, so
+     run quality twice for it and for the checkpoint's own precision, and adopt it only if it
+     scores no lower. Mistral 5 Nano's INT4 trunk doubled one-stream speed at 241 against 240
+     of 242. Its window does not change speed or quality, so an A/B can run at a smaller window
+     and share than the committed one, with more memory to spare.
+   - Soaks near the window: a request that thinks until the window is full ends with finish
+     `length` and no answer. That is a model limit, not a memory one: read the report's
+     finish reasons and the lowest `MemAvailable` before blaming a share.
    - A batch of variants: check each `run-variant.sh` exit status and skip the variant's runs
      when its start fails, or they measure the shape still running. Speeds drift down over
      hours of continuous load: compare runs made side by side, and repeat the first variant's
      greedy speed at the end to measure the drift.
+   - Coding agents: `node tools/bench-agent.mjs --model <model-id> --repeats 2` lets OpenCode make
+     eight changes this repository once made; the tests of the real changes grade them. To compare
+     models:
+     - run them back to back, with nothing else on the GPU;
+     - use the same kind of effort (`--effort`): one lane may default to `medium`, another to
+       `xhigh`;
+     - set `--limit-minutes` so that few runs reach it: a run cut there measures speed, not
+       ability;
+     - drop every run in which the lane restarted or a memory guard stopped it;
+     - look for answers the client gave up on and asked for again: in `events.jsonl`, a step whose
+       tokens per second are far below the lane's speed. OpenCode does so after five silent
+       minutes unless `headerTimeout` and `chunkTimeout` say otherwise (`opencode.json` sets
+       both).
+
+     A difference of one or two tasks is noise. The first comparison (2026-12-24) broke most of
+     these rules, so its scores are not quoted anywhere.
 4. Adopt: edit the compose fragment, then rerun the checks from the `model-bring-up` skill,
    steps 3 and 7 to 9: offline checks, `test-lane.sh`, `smoke-errors.sh` with
    `SPEC_MODEL=<model-id>` if the speculative config changed, and the context soak in a

@@ -1,0 +1,139 @@
+{
+  "co-run": {
+    "base": "8f3d5f92aca8828d9fde5b809dbbd7e58835aba7",
+    "solution": "36d0e5ad6db35626897428f3ee413e38180d73c4",
+    "package": "waker",
+    "tests": [
+      "test/co-run.test.js"
+    ],
+    "hidden": 10,
+    "existing": [
+      "test/smoke.test.js",
+      "test/weights.test.js",
+      "test/caches.test.js",
+      "test/external-workloads.test.js"
+    ],
+    "reference": [
+      "waker/index.js",
+      "waker/admin.js",
+      "shared/models-config.mjs"
+    ]
+  },
+  "admin-rules": {
+    "base": "8f3d5f92aca8828d9fde5b809dbbd7e58835aba7",
+    "solution": "36d0e5ad6db35626897428f3ee413e38180d73c4",
+    "package": "waker",
+    "tests": [
+      "test/admin.test.js"
+    ],
+    "hidden": 7,
+    "existing": [
+      "test/weights.test.js",
+      "test/caches.test.js",
+      "test/external-workloads.test.js"
+    ],
+    "reference": [
+      "waker/admin.js"
+    ]
+  },
+  "adapter-ids": {
+    "base": "8f3d5f92aca8828d9fde5b809dbbd7e58835aba7",
+    "solution": "36d0e5ad6db35626897428f3ee413e38180d73c4",
+    "package": "request-validator",
+    "tests": [
+      "index.test.js"
+    ],
+    "pattern": "adapter",
+    "hidden": 3,
+    "existing": [
+      "index.test.js",
+      "error-handling.test.js"
+    ],
+    "reference": [
+      "request-validator/index.js",
+      "shared/models-config.mjs"
+    ]
+  },
+  "qwen4-effort": {
+    "base": "8f3d5f92aca8828d9fde5b809dbbd7e58835aba7",
+    "solution": "36d0e5ad6db35626897428f3ee413e38180d73c4",
+    "package": "request-validator",
+    "tests": [
+      "index.test.js"
+    ],
+    "pattern": "graded-qwen4",
+    "hidden": 5,
+    "existing": [
+      "index.test.js",
+      "error-handling.test.js"
+    ],
+    "reference": [
+      "request-validator/index.js",
+      "shared/models-config.mjs"
+    ]
+  },
+  "silent-timeout": {
+    "base": "2217f1662ce7f43182bd93e7a8d9a61a1d86c574",
+    "solution": "8f3d5f92aca8828d9fde5b809dbbd7e58835aba7",
+    "package": "request-validator",
+    "tests": [
+      "index.test.js"
+    ],
+    "pattern": "silent past its lane",
+    "hidden": 1,
+    "existing": [
+      "index.test.js",
+      "error-handling.test.js"
+    ],
+    "reference": [
+      "request-validator/index.js",
+      "shared/models-config.mjs"
+    ]
+  },
+  "open-requests": {
+    "base": "8f3d5f92aca8828d9fde5b809dbbd7e58835aba7",
+    "solution": "36d0e5ad6db35626897428f3ee413e38180d73c4",
+    "package": "request-validator",
+    "tests": [
+      "index.test.js"
+    ],
+    "pattern": "is reported open to the waker",
+    "hidden": 1,
+    "existing": [
+      "index.test.js",
+      "error-handling.test.js"
+    ],
+    "reference": [
+      "request-validator/index.js",
+      "shared/models-config.mjs"
+    ]
+  },
+  "weights-check": {
+    "base": "a686d894df707cdc91cfdd39700c0de770efbc24",
+    "solution": "5709bb5eea705a16039e4c98747e68ab1c2d7354",
+    "package": "waker",
+    "tests": [
+      "test/weights.test.js"
+    ],
+    "hidden": 2,
+    "existing": [],
+    "reference": [
+      "waker/weights.js"
+    ]
+  },
+  "external-gpu": {
+    "base": "a686d894df707cdc91cfdd39700c0de770efbc24",
+    "solution": "5709bb5eea705a16039e4c98747e68ab1c2d7354",
+    "package": "waker",
+    "tests": [
+      "test/external-workloads.test.js"
+    ],
+    "hidden": 6,
+    "existing": [],
+    "reference": [
+      "waker/external-workloads.js",
+      "shared/error-response.mjs",
+      "shared/workloads-config.mjs"
+    ]
+  }
+}

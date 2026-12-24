@@ -11,6 +11,8 @@ include:
   - compose/models-ernie.yml
   - compose/models-mimo.yml
   - compose/models-qwen4.yml
+  - compose/models-mistral.yml
+  - compose/models-muse.yml
 
 services:
   waker:
@@ -46,6 +48,8 @@ services:
       STATS_FILE: ${WAKER_STATS_FILE:-}
       # The admin API (docs/security.md#admin-api): off unless set, 32 characters at least.
       ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      # The memory share lanes with a coRunShare may use together (docs/configuration.md#waker).
+      CO_RUN_BUDGET: ${CO_RUN_BUDGET:-0.75}
     # No logs in production. While testing, DOCKER_LOG_DRIVER=local keeps rotating logs.
     logging:
       driver: ${DOCKER_LOG_DRIVER:-none}

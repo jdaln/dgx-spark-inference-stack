@@ -1,0 +1,18 @@
+Mistral5-NemoChonk-Nano-DGX-Spark
+Copyright 2026 Tech2wild
+
+This repository contains patches, scripts, test harnesses and measurement logs for serving
+Mistral 5 Nano (NemoChonk-Nano-95B-A7B-Preview) on one NVIDIA DGX Spark (GB10, sm_121).
+It is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The files in patches/ are modifications to Mistral's vLLM fork,
+https://github.com/mistral/Mistral5-NemoChonk-Preview (commit 16916ca8d880553d3fa46e40715654c1b6d2f2c3),
+which, like upstream vLLM (https://github.com/vllm-project/vllm), is licensed under the Apache
+License, Version 2.0. The patches contain short excerpts of that code as diff context. No other
+vLLM source files are included here; the install script clones the fork from its own repository.
+The changes these patches make are listed in patches/README.md.
+
+This repository contains no model weights. Mistral 5 Nano is released by Mistral under the
+Mistral 5 Ecosystem Open-Weight License, which governs any use of the weights; see MODEL_LICENSE.md.
+
+Unofficial community work. Not affiliated with or endorsed by Mistral AI, NVIDIA or the vLLM project.

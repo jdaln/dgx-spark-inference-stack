@@ -1,12 +1,14 @@
 # `vllm-node-b12x`
 
-Image for `qwen3.8-flash-next-nvfp4`, `gemma4-26b-a4b` and `gemma4-31b`. It is the
-upstream helper's B12X build of the local-inference-lab vLLM and FlashInfer forks, which
-carry GB10 kernels for FP4 MoE and linear layers and a disk-backed reader for
-Flash-Next's 47 GB PLE n-gram table.
+Image for `qwen3.8-flash-next-nvfp4`, `gemma4-26b-a4b`, `gemma4-31b`, `artemis-31b` and
+`medgemma-2-26b-a4b`. It is the upstream helper's B12X build of the local-inference-lab vLLM
+and FlashInfer forks, which carry GB10 kernels for FP4 MoE and linear layers and a disk-backed
+reader for Flash-Next's 47 GB PLE n-gram table.
 
-The helper compiles from source, so there is no Dockerfile here. This directory holds the
-pinned commits (`build-metadata.yaml`), a build patch and the seccomp profile.
+The helper compiles from source and tags its image `vllm-node-b12x-base`; the `Dockerfile` here
+adds one local patch on top (see [Loader patch](#loader-patch)). This directory holds the pinned
+commits (`build-metadata.yaml`), the helper's build patch, the loader patch and the seccomp
+profile.
 
 ## Build
 
@@ -22,12 +24,27 @@ git -C tmp/spark-vllm-docker-b12x apply "$PWD/custom-docker-containers/vllm-node
 docker pull nvcr.io/nvidia/cuda:13.0.2-devel-ubuntu24.04
 docker tag nvcr.io/nvidia/cuda:13.0.2-devel-ubuntu24.04 nvidia/cuda:13.0.2-devel-ubuntu24.04
 
-(cd tmp/spark-vllm-docker-b12x && bash build-and-copy.sh -t vllm-node-b12x --exp-b12x \
+(cd tmp/spark-vllm-docker-b12x && bash build-and-copy.sh -t vllm-node-b12x-base --exp-b12x \
   --rebuild-vllm --rebuild-flashinfer --flashinfer-ref 2f5210dd1566a8dfef754f68691b898b8d870244)
+
+# The local patch, applied and checked offline.
+docker build -t vllm-node-b12x -f custom-docker-containers/vllm-node-b12x/Dockerfile custom-docker-containers
 ```
 
 Keep the `--rebuild-*` flags: without them the helper pulls a prebuilt image. The build
 takes about 25 minutes once the FlashInfer wheel is cached.
+
+## Loader patch
+
+`safetensors_private_copy.py` changes one line of vLLM's default safetensors loader: it yields a
+copy of each tensor instead of a view of the memory-mapped checkpoint file. On GB10 a GPU copy
+from the mapping gives the process a private copy of every page it reads, held until the file
+closes, so loading peaks at the parameters plus the largest checkpoint file. MedGemma 2's first
+file is 46 GiB, on top of 48 GiB of parameters: unpatched, the memory guard stopped it at 9 GiB
+available. Patched, the peak is the parameters plus the largest tensor.
+
+Lanes on the fastsafetensors, InstantTensor or b12x loaders do not use this path. The build
+fails if the patched code has changed upstream or the loader still yields views of the mapping.
 
 ## Runtime requirements
 

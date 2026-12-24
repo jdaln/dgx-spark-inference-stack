@@ -104,7 +104,7 @@ ask() {
   local extra='{}' body
   # Keep it short on lanes that think long by default.
   [[ "$(field "$1" reasoningEffort)" == graded ]] && extra='{"reasoning_effort":"low"}'
-  body="$(jq -nc --arg m "$1" --arg p "$3" --argjson x "$extra" '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 2048} + $x')"
+  body="$(jq -nc --arg m "$1" --arg p "$3" --argjson x "$extra" '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 16384} + $x')"
   curl -sS -m "$REQUEST_TIMEOUT_SECONDS" -o "$2" -D "$2.headers" -w '%{http_code}' \
     -H "Authorization: Bearer $API_KEY" -H 'Content-Type: application/json' \
     "$GATEWAY_URL/v1/chat/completions" --data "$body" || true

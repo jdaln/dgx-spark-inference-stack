@@ -140,6 +140,80 @@ services:
       <<: *healthcheck-default
       start_period: 1800s
 
+  # MedGemma 2 26B-A4B: Google's medical post-training of Gemma 4 26B-A4B, architecture
+  # unchanged (text and images, native tool calling and reasoning). Google's BF16 weights: its
+  # card says quantized versions may perform differently. Served like gemma4-26b-a4b, without
+  # its draft for now; 128k, the window Google validated. Gated (HAI-DEF terms): download with
+  # a token that accepted them.
+  vllm-medgemma-2-26b-a4b:
+    <<: *model-profiled
+    image: ${VLLM_TRACK_IMAGE_B12X:-vllm-node-b12x}
+    container_name: vllm-medgemma-2-26b-a4b
+    entrypoint: []
+    command:
+      - vllm
+      - serve
+      - google/medgemma-2-26B-A4B-it
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --served-model-name
+      - medgemma-2-26b-a4b
+      - --chat-template
+      - /workspace/tool_chat_template_gemma4.jinja
+      - --max-model-len
+      - "131072"
+      # BF16 weights (~48 GiB) plus cache; measured at bring-up.
+      - --gpu-memory-utilization
+      - "0.58"
+      # As gemma4-26b-a4b: the full-prompt admission check stalls very long prompts.
+      - --no-scheduler-reserve-full-isl
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - gemma4
+      - --reasoning-parser
+      - gemma4
+      # BF16 KV: fp8 KV breaks system turns on Gemma 4.
+      - --kv-cache-dtype
+      - auto
+      # vLLM's default loader, which this image patches to copy each tensor out of the file
+      # mapping (vllm-node-b12x/README.md#loader-patch): weights load in ~11 s. fastsafetensors
+      # copies each file whole into GPU memory first, and the 46 GiB file took ~96 GiB (memory
+      # guard, 2026-12-13); this image's InstantTensor is older than its vLLM expects.
+      - --max-num-batched-tokens
+      - "8192"
+      - --tensor-parallel-size
+      - "1"
+      - --distributed-executor-backend
+      - mp
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
+      - --revision
+      - 7b3cfd24a9016d61812993108993b225c840f38e
+      - --tokenizer-revision
+      - 7b3cfd24a9016d61812993108993b225c840f38e
+    volumes:
+      - ../cache/vllm-medgemma-2-26b-a4b/huggingface:/root/.cache/huggingface
+      - ../models:/models:ro
+      - ../cache/vllm-medgemma-2-26b-a4b/flashinfer:/root/.cache/flashinfer
+      - ../cache/vllm-medgemma-2-26b-a4b/torch_extensions:/root/.cache/torch_extensions
+      - ../cache/vllm-medgemma-2-26b-a4b/torchinductor:/tmp/torchinductor_root
+      # Compile, autotune and JIT caches outlive container recreates: kernels and tuning only.
+      - ../cache/vllm-medgemma-2-26b-a4b/vllm:/root/.cache/vllm
+      - ../cache/vllm-medgemma-2-26b-a4b/b12x:/root/.cache/b12x
+      - ../cache/vllm-medgemma-2-26b-a4b/triton:/root/.triton
+      - ../cache/vllm-medgemma-2-26b-a4b/nv:/root/.nv
+      - ../cache/vllm-medgemma-2-26b-a4b/tilelang:/root/.tilelang
+      - ../shared/tool_chat_template_gemma4.jinja:/workspace/tool_chat_template_gemma4.jinja:ro
+    environment:
+      <<: *env-common
+      CUTE_DSL_ARCH: sm_121a
+      VLLM_WORKER_MULTIPROC_METHOD: spawn
+    healthcheck:
+      <<: *healthcheck-default
+      start_period: 1800s
+
   vllm-gemma4-31b:
     <<: *model-profiled
     # The draft's buffers limit the window to 180224 at 75%; a full window needs ~85%.

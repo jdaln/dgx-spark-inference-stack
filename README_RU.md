@@ -57,16 +57,16 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 
 ### 3. Собрать образ
 
-Модели работают на четырёх образах. Модель запускается, только если её образ собран локально.
+Модели работают на нескольких образах. Модель запускается, только если её образ собран локально.
 Образ GPT-OSS собирается одной командой примерно за 20 минут:
 
 ```bash
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-Модели по умолчанию `qwen3.8-27b-nvfp4-dflash2` нужен `vllm-node-next`, служебной модели —
+Модели по умолчанию `muse-glimmer-1.5-30b` нужен `vllm-node-glimmer`, служебной модели —
 `vllm-node-dflash2`; моделям Gemma и `qwen3.8-flash-next-nvfp4` нужен `vllm-node-b12x`;
-модели `glm-5.3-flash-maya-s` нужен `vllm-node-maya`, моделям `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` и `mimo-v2.6-flash-uncensored-ds4` нужен `vllm-node-ds4`, моделям Qwen4 — `vllm-node-qwen4`. Эти сборки описаны в
+модели `glm-5.3-flash-maya-s` нужен `vllm-node-maya`, моделям `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` и `mimo-v2.6-flash-uncensored-ds4` нужен `vllm-node-ds4`, моделям Qwen4 — `vllm-node-qwen4`, моделям Mistral 5 Nano — `vllm-node-mistral5`, моделям Qwen3.8 27B — `vllm-node-next`. Эти сборки описаны в
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Скачать веса
@@ -91,7 +91,7 @@ docker compose --profile models up --no-start --no-build vllm-oss20b
 ```
 
 Имена сервисов совпадают со значениями `container` в [models.json](models.json). Когда все
-четыре образа собраны, уберите имя сервиса, чтобы создать контейнеры всех моделей.
+образы собраны, уберите имя сервиса, чтобы создать контейнеры всех моделей.
 
 ## Первый запрос
 
@@ -119,26 +119,28 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | Модель | Роль | Качество | Контекст | Образ |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | по умолчанию, размышление включено, изображения и видео, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
+| `muse-glimmer-1.5-30b` | по умолчанию, контекст 512K, размышление всегда включено, изображения и видео, ~47 tok/s (203 при 8 потоках) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `qwen3.8-27b-nvfp4-dflash2` | размышление включено, изображения и видео, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | самые сложные вопросы, ~49 tok/s, занимает GPU одна | 1.00 | 262144 | `vllm-node-b12x` |
+| `mistral-5-nano-95b-a7b` | контекст 1M, размышление всегда включено, изображения, ~62 tok/s (168 при 8 потоках), занимает GPU одна | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B, текст, ~17 tok/s, по одному запросу | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | многоязычный чат, изображения и видео, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | размышление всегда включено, изображения, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | самая быстрая под нагрузкой (191 tok/s при 8 потоках), изображения и видео, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `qwen4-35b-a3b-nvfp4` | самая быстрая под нагрузкой (210 tok/s при 8 потоках), изображения и видео, ~50 tok/s | 0.97 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | изображения и аудио, 23-33 tok/s, по одному запросу | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | вспомогательная модель, остаётся загруженной |  | 32768 | `vllm-node-dflash2` |
 
 Качество: доля набора качества бенчмарка, пройденная при 8 одновременных запросах.
 
-[docs/models.md](docs/models.md) перечисляет все 37 моделей и их ограничения.
+[docs/models.md](docs/models.md) перечисляет все 49 моделей и их ограничения.
 
 ## Документация
 
 - [Архитектура](docs/architecture.md): компоненты, путь запроса, эндпоинты, жизненный цикл.
 - [Конфигурация](docs/configuration.md): переменные окружения и поля `models.json`.
 - [Модели](docs/models.md): каталог и ограничения каждой модели.
-- [Базовые образы](docs/runtime-baseline.md): шесть образов и их сборка.
-- [Интеграции](docs/integrations.md): Cline, OpenCode и pi.
+- [Базовые образы](docs/runtime-baseline.md): девять образов и их сборка.
+- [Интеграции](docs/integrations.md): Cline, OpenCode, pi и Goose.
 - [Безопасность](docs/security.md): защита контейнеров, seccomp, удалённый доступ по SSH.
 - [Устранение неполадок](docs/troubleshooting.md): частые сбои и что делать.
 - [Расширенное использование](docs/advanced.md): добавление модели, политика планировщика, keep-alive.
@@ -162,10 +164,13 @@ Renovate раз в месяц обновляет дайджесты базовы
 - **[local-inference-lab](https://github.com/local-inference-lab)**: форки vLLM и FlashInfer с ядрами для GB10, из которых
   собирается образ B12X, и чекпоинт `qwen3.8-flash-next-nvfp4`.
 - **[z-lab](https://huggingface.co/z-lab)**: черновые модели DFlash для моделей Qwen3.8 27B и Gemma 4.
-- **[harness-hub](https://huggingface.co/harness-hub)**: адаптеры для harness pi, OpenCode и Hermes к Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
-- **[local-inference-lab](https://github.com/local-inference-lab)** и **eugr**: чекпойнт Qwen4 в NVFP4 и рецепт, по которому он выбран.
-- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: исследование Qwen4 на DGX Spark, на котором основаны конфигурация и образ моделей Qwen4.
+- **[harness-hub](https://huggingface.co/harness-hub)**: адаптеры для harness pi, OpenCode и Hermes к Qwen3.8 27B; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+- **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: чекпойнт Qwen4 в NVFP4; **eugr**: рецепт для Qwen4.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: исследование Qwen4 на DGX Spark, на котором основаны конфигурация и образ моделей Qwen4. А также исследование Mistral 5 Nano и патчи для GB10, на которых основан `vllm-node-mistral5` ([Mistral5-NemoChonk-Nano-DGX-Spark](https://github.com/tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark)).
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: нецензурированный чекпойнт Qwen4 (DealignAI Community Model License v0.3: только для внутреннего использования).
+- **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2 (условия использования Health AI Developer Foundations: не для клинических решений без проверки).
+- **[Mistral AI](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview)**: Mistral 5 Nano и форк vLLM, на котором она работает (Mistral 5 Ecosystem Open-Weight License: бизнесу «модель как услуга» и компаниям с выручкой свыше 1 млрд долларов нужна отдельная лицензия).
+- **[Meta](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-NVFP4)**: Muse Glimmer 1.5 и её черновая модель (Apache-2.0, с политикой использования). Настройки взяты из рецепта vLLM и исследований на Spark от [tonyd2wild](https://github.com/tonyd2wild/Muse-Glimmer-1.5-30B-NVFP4-DGX-Spark) и [edihasaj](https://github.com/edihasaj/spark-muse-recipe).
 - **[Project Maya](https://github.com/mw00/project-maya)**: движок и веса Maya-S, на которых GLM-5.3-Flash работает на одном Spark.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): движок, на котором векторно квантованная ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash работает на одном Spark, и эти веса.
 
@@ -192,6 +197,7 @@ AGPL-3.0-or-later. См. [LICENSE](LICENSE). Коммерческое испол
 - `custom-docker-containers/vllm-node-mxfp4/fastsafetensors_mxfp4.patch`,
   `shared/tool_chat_template_gemma4.jinja`: Apache-2.0 (vLLM).
 - `custom-docker-containers/vllm-node-b12x/seccomp-io-uring.json`: Apache-2.0 (moby/profiles).
+- `custom-docker-containers/vllm-node-mistral5/patches/`: Apache-2.0 (tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark, `patches/NOTICE`).
 - `custom-docker-containers/vllm-node-maya/patches/`: MIT (Project Maya, `LICENSES/MIT-project-maya.txt`).
 - `shared/gemma4-*-nvfp4-config/`: лицензии NVIDIA на соответствующие модели.
 

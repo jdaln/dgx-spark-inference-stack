@@ -1,0 +1,227 @@
+# Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
+x-model-common: &model-common
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: "all"
+            capabilities: ["gpu"]
+  shm_size: "16g"
+  # Scratch in RAM: what an engine or library leaves in /tmp never reaches the disk.
+  # Not root: the engine runs as uid 65532 (docs/security.md#users-inside-the-containers). Its
+  # HOME, /root, is RAM owned by that uid, exec allowed: JIT kernels load from it (as from the
+  # cache folders inside, which are ./cache/<lane>/ mounts).
+  user: "65532:65532"
+  tmpfs:
+    - /tmp:noexec,nosuid,size=8g
+    - /root:exec,nosuid,size=1g,uid=65532,gid=65532,mode=0700
+    # Its own RAM: Docker creates /root/.cache as root to hold the cache mounts.
+    - /root/.cache:exec,nosuid,size=1g,uid=65532,gid=65532,mode=0700
+  ulimits:
+    memlock: -1
+    stack: 67108864
+  restart: "no"
+  # No logs in production. While testing, DOCKER_LOG_DRIVER=local keeps rotating logs.
+  logging:
+    driver: ${DOCKER_LOG_DRIVER:-none}
+  # No egress, no capabilities, no setuid gain; weights come from ./models (docs/security.md).
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  networks:
+    - vllm_internal
+
+x-model-profiled: &model-profiled
+  <<: *model-common
+  profiles: ["models"]
+
+x-env-common: &env-common
+  HF_HUB_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+  HF_HUB_CACHE: /models
+  HF_HOME: /root/.cache/huggingface
+  # The uid has no passwd entry: name it (Torch asks at import), its home, and the Torch cache
+  # folder the mount serves.
+  USER: lane
+  HOME: /root
+  TORCHINDUCTOR_CACHE_DIR: /tmp/torchinductor_root
+  # Numba caches next to its source by default, in site-packages, which the uid cannot write.
+  NUMBA_CACHE_DIR: /root/.cache/numba
+  VLLM_API_KEY: ${VLLM_API_KEY:-63TestTOKEN0REPLACEME}
+  VLLM_NO_USAGE_STATS: "1"
+  VLLM_CONFIGURE_LOGGING: ${VLLM_LOGGING:-0}
+
+x-healthcheck-default: &healthcheck-default
+  test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
+  interval: 30s
+  timeout: 5s
+  retries: 5
+  start_period: 1800s
+
+# Muse Glimmer 1.5 30B (Meta: dense, 29.6B; text, images, video; 1M native context) from Meta's
+# own NVFP4 checkpoint, trained for that precision, with its DFlash-2 draft model, on vLLM's
+# Glimmer build. Thinking cannot be turned off. 13 of its 52 layers keep the whole context, the
+# rest a 2048-token window, so its cache is small: BF16, lossless, at no cost in context.
+# Tuned 2026-12-23: FlashInfer attention with Humming kernels read long prompts fastest (107k tokens
+# in 54 s) and served 8 streams at 203-220 tok/s; the open split-KV patch (vLLM PR 75863) and
+# Triton attention with adaptive verification were no faster. Quality 242 of 242 at 8-way (high).
+x-muse-lane: &muse-lane
+  <<: *model-profiled
+  image: ${VLLM_TRACK_IMAGE_GLIMMER:-vllm-node-glimmer}
+  build:
+    context: ../custom-docker-containers
+    dockerfile: vllm-node-glimmer/Dockerfile
+  environment:
+    <<: *env-common
+  healthcheck:
+    <<: *healthcheck-default
+
+services:
+  vllm-muse-glimmer-1.5-30b:
+    <<: *muse-lane
+    container_name: vllm-muse-glimmer-1.5-30b
+    command:
+      - vllm
+      - serve
+      - --model
+      - meta-models/Muse-Glimmer-1.5-30B-NVFP4
+      # Validated snapshot. Re-validate before changing it.
+      - --revision
+      - 10be8b0abc62ea899ac715f7d9ad29517b203604
+      - --tokenizer-revision
+      - 10be8b0abc62ea899ac715f7d9ad29517b203604
+      - --served-model-name
+      - muse-glimmer-1.5-30b
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --tensor-parallel-size
+      - "1"
+      # 1M is the model's limit. A fresh 1M prompt takes 34 minutes to read on a Spark (Classmethod's
+      # test), so two would pass the gateway's 60-minute limit. One of 468K took 7.5 minutes here.
+      - --max-model-len
+      - "${MUSE_GLIMMER_MAX_MODEL_LEN:-524288}"
+      # 2.1M tokens of cache, four full windows; 24 GiB stayed free with the largest media.
+      - --gpu-memory-utilization
+      - "${MUSE_GLIMMER_GPU_MEMORY_UTILIZATION:-0.50}"
+      - --max-num-seqs
+      - "8"
+      - --max-num-batched-tokens
+      - "8192"
+      # While others are active, one long new prompt takes at most this many tokens a step, so
+      # they keep answering.
+      - --long-prefill-token-threshold
+      - "1024"
+      - --enable-prefix-caching
+      - --kv-cache-dtype
+      - auto
+      - --attention-backend
+      - FLASHINFER
+      - --kernel-config
+      - '{"linear_backend_per_quant":{"nvfp4_w4a16":"humming","nvfp4_w4a4":"humming"}}'
+      # Meta's draft model for this checkpoint. Fewer drafts under load: vLLM's Spark schedule.
+      - --speculative-config
+      - '{"method":"dflash","model":"meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant","revision":"29586efd3008f8df8f0c6fd573ec283e3cd85e43","num_speculative_tokens":15,"num_speculative_tokens_per_batch_size":[[1,3,15],[4,8,7]]}'
+      # No limit on images: a client resends every image of its session, and a limit would end it.
+      - --limit-mm-per-prompt
+      - '{"video":1}'
+      # At most 112 frames of a video, spread over its length (two a second up to 56 s). vLLM refuses a
+      # request whose media decode to over 716 MB: 112 frames keep 1080p under that at any length.
+      - --media-io-kwargs
+      - '{"video":{"num_frames":112}}'
+      # vLLM would start by running the largest video once to measure its memory: almost 3 minutes.
+      # Skipped, so images and videos take their memory from outside the share.
+      - --skip-mm-profiling
+      # The image-processor cache defaults to 4 GiB in each of two processes.
+      - --mm-processor-cache-gb
+      - "1"
+      - --enable-auto-tool-choice
+      # The template lists the tools whatever tool_choice says, and the model then calls them.
+      - --exclude-tools-when-tool-choice-none
+      - --tool-call-parser
+      - muse_glimmer
+      - --reasoning-parser
+      - muse_glimmer
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
+    volumes:
+      - ../models:/models:ro
+      - ../cache/vllm-muse-glimmer-1.5-30b/huggingface:/root/.cache/huggingface
+      - ../cache/vllm-muse-glimmer-1.5-30b/flashinfer:/root/.cache/flashinfer
+      - ../cache/vllm-muse-glimmer-1.5-30b/torch_extensions:/root/.cache/torch_extensions
+      - ../cache/vllm-muse-glimmer-1.5-30b/torchinductor:/tmp/torchinductor_root
+      # Compile and JIT caches outlive container recreates: kernels only.
+      - ../cache/vllm-muse-glimmer-1.5-30b/vllm:/root/.cache/vllm
+      - ../cache/vllm-muse-glimmer-1.5-30b/triton:/root/.triton
+      - ../cache/vllm-muse-glimmer-1.5-30b/humming:/root/.humming
+      - ../cache/vllm-muse-glimmer-1.5-30b/nv:/root/.nv
+      - ../cache/vllm-muse-glimmer-1.5-30b/tilelang:/root/.tilelang
+
+  # Twin: the lane above at 0.27 of memory and a 262144 window (480k tokens of cache), to run beside
+  # a Qwen twin (0.43) or the Mistral 5 Nano twin (0.48) within CO_RUN_BUDGET. Same weights, draft
+  # model and parsers; own caches.
+  vllm-muse-glimmer-1.5-30b-twin:
+    <<: *muse-lane
+    container_name: vllm-muse-glimmer-1.5-30b-twin
+    command:
+      - vllm
+      - serve
+      - --model
+      - meta-models/Muse-Glimmer-1.5-30B-NVFP4
+      - --revision
+      - 10be8b0abc62ea899ac715f7d9ad29517b203604
+      - --tokenizer-revision
+      - 10be8b0abc62ea899ac715f7d9ad29517b203604
+      - --served-model-name
+      - muse-glimmer-1.5-30b-twin
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --tensor-parallel-size
+      - "1"
+      - --max-model-len
+      - "262144"
+      - --gpu-memory-utilization
+      - "0.27"
+      - --max-num-seqs
+      - "8"
+      - --max-num-batched-tokens
+      - "8192"
+      - --long-prefill-token-threshold
+      - "1024"
+      - --enable-prefix-caching
+      - --kv-cache-dtype
+      - auto
+      - --attention-backend
+      - FLASHINFER
+      - --kernel-config
+      - '{"linear_backend_per_quant":{"nvfp4_w4a16":"humming","nvfp4_w4a4":"humming"}}'
+      - --speculative-config
+      - '{"method":"dflash","model":"meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant","revision":"29586efd3008f8df8f0c6fd573ec283e3cd85e43","num_speculative_tokens":15,"num_speculative_tokens_per_batch_size":[[1,3,15],[4,8,7]]}'
+      - --limit-mm-per-prompt
+      - '{"video":0}'
+      - --mm-processor-cache-gb
+      - "1"
+      - --enable-auto-tool-choice
+      - --exclude-tools-when-tool-choice-none
+      - --tool-call-parser
+      - muse_glimmer
+      - --reasoning-parser
+      - muse_glimmer
+      - --disable-uvicorn-access-log
+      - --disable-log-stats
+    volumes:
+      - ../models:/models:ro
+      - ../cache/vllm-muse-glimmer-1.5-30b-twin/huggingface:/root/.cache/huggingface
+      - ../cache/vllm-muse-glimmer-1.5-30b-twin/flashinfer:/root/.cache/flashinfer
+      - ../cache/vllm-muse-glimmer-1.5-30b-twin/torch_extensions:/root/.cache/torch_extensions
+      - ../cache/vllm-muse-glimmer-1.5-30b-twin/torchinductor:/tmp/torchinductor_root
+      - ../cache/vllm-muse-glimmer-1.5-30b-twin/vllm:/root/.cache/vllm
+      - ../cache/vllm-muse-glimmer-1.5-30b-twin/triton:/root/.triton
+      - ../cache/vllm-muse-glimmer-1.5-30b-twin/humming:/root/.humming
+      - ../cache/vllm-muse-glimmer-1.5-30b-twin/nv:/root/.nv
+      - ../cache/vllm-muse-glimmer-1.5-30b-twin/tilelang:/root/.tilelang

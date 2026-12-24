@@ -294,9 +294,10 @@ assert_json_value "$QWEN38_FLASH_NEXT_JSON" '.ipc // ""' "" "qwen3.8-flash-next-
 assert_json_value "$QWEN38_FLASH_NEXT_JSON" '.shm_size // ""' "17179869184" "qwen3.8-flash-next-nvfp4 inherits the standard 16g shared-memory size"
 
 # Tracks built by upstream helpers keep their patches and pinned commits in the repo.
-for _f in README.md build-metadata.yaml b12x-build.patch seccomp-io-uring.json; do
+for _f in README.md build-metadata.yaml b12x-build.patch seccomp-io-uring.json Dockerfile safetensors_private_copy.py; do
     assert_repo_file "custom-docker-containers/vllm-node-b12x/$_f" "B12X build input $_f is vendored"
 done
+assert_repo_file_contains "custom-docker-containers/vllm-node-b12x/Dockerfile" "RUN --network=none python3 -I /opt/vllm-node-b12x/safetensors_private_copy.py" "vllm-node-b12x applies and checks its loader patch at build time, offline"
 EXPECTED_DFLASH2_IMAGE_HUIHUI="${VLLM_TRACK_IMAGE_DFLASH2:-vllm-node-dflash2}"
 assert_equals "$(jq -r '.image // ""' <<<"$HUIHUI_QWEN38_27B_JSON")" "$EXPECTED_DFLASH2_IMAGE_HUIHUI" "huihui-qwen3.8-27b-abliterated rides the DFlash2 track, which registers its qwen3_5 architecture"
 assert_flag_value "$HUIHUI_QWEN38_27B_JSON" "--model" "huihui-ai/Huihui-Qwen3.8-27B-abliterated" "huihui-qwen3.8-27b-abliterated serves the upstream abliterated checkpoint"
@@ -397,6 +398,90 @@ for _id in qwen4-35b-a3b-nvfp4 qwen4-35b-a3b-nvfp4-twin qwen4-35b-a3b-uncensored
     assert_flag_value "$_json" "--load-format" "instanttensor" "$_id loads with InstantTensor"
     assert_equals "$(jq -r --arg id "$_id" '.[$id].reasoningEffort' "$MODELS_FILE")" "graded-qwen4" "$_id maps efforts onto Qwen4's levels"
 done
+
+# Mistral 5 Nano: Mistral's vLLM fork at a pinned commit with tonyd2wild's GB10 patches, on
+# pinned images; Mistral's own checkpoint format, no checkpoint code; the R580 kernel switches.
+EXPECTED_MISTRAL5_IMAGE="${VLLM_TRACK_IMAGE_MISTRAL5:-vllm-node-mistral5}"
+MISTRAL5_RECIPE="custom-docker-containers/vllm-node-mistral5"
+for _file in Dockerfile requirements.lock gates.py build-metadata.yaml README.md patches/all_patches.diff; do
+    assert_repo_file "$MISTRAL5_RECIPE/$_file" "the Mistral 5 recipe keeps $_file in the repo"
+done
+assert_equals "$(sed -n 's/^ARG FORK_SHA=//p' "$REPO_DIR/$MISTRAL5_RECIPE/Dockerfile")" "$(sed -n 's/^upstream_commit: //p' "$REPO_DIR/$MISTRAL5_RECIPE/build-metadata.yaml")" "the Mistral 5 Dockerfile and its metadata name the same fork commit"
+assert_equals "$(grep -cE '^ARG FORK_SHA=[0-9a-f]{40}$' "$REPO_DIR/$MISTRAL5_RECIPE/Dockerfile")" "1" "the Mistral 5 Dockerfile pins the fork by full commit"
+assert_equals "$(sha256sum "$REPO_DIR/$MISTRAL5_RECIPE/patches/all_patches.diff" | cut -c1-64)" "$(sed -n 's/^ *patch_sha256: //p' "$REPO_DIR/$MISTRAL5_RECIPE/build-metadata.yaml")" "the vendored GB10 patch is the one its metadata names"
+assert_equals "$(grep -c -- '^RUN --network=none' "$REPO_DIR/$MISTRAL5_RECIPE/Dockerfile")" "4" "the Mistral 5 Dockerfile zips the kernels, patches and installs, fixes the loader and runs its gates with no network"
+assert_repo_file_contains "$MISTRAL5_RECIPE/Dockerfile" 'require-hashes --only-binary :all: --no-deps' "the Mistral 5 image installs Python packages from hashed wheels only"
+assert_repo_file_contains "$MISTRAL5_RECIPE/Dockerfile" "RUN --network=none python3 -P -s /opt/vllm-node-mistral5/safetensors_private_copy.py" "vllm-node-mistral5 carries the GB10 loader fix"
+assert_equals "$(grep -E '^[A-Za-z0-9_.-]+==' "$REPO_DIR/$MISTRAL5_RECIPE/requirements.lock" | grep -vc '\\$')" "0" "every package in the Mistral 5 lock carries hashes"
+MISTRAL5_BASE_JSON="$(resolve_service_json "$ACTIVE_JSON" "mistral-5-nano-95b-a7b")"
+for _id in mistral-5-nano-95b-a7b mistral-5-nano-95b-a7b-abliterated; do
+    _json="$(resolve_service_json "$ACTIVE_JSON" "$_id")"
+    _model="$(jq -r '.command[2] // ""' <<<"$_json")"
+    assert_equals "$(jq -r '.image // ""' <<<"$_json")" "$EXPECTED_MISTRAL5_IMAGE" "$_id runs vllm-node-mistral5"
+    assert_equals "$(grep -cE '^/models/models--[^/]+/snapshots/[0-9a-f]{40}$' <<<"$_model")" "1" "$_id serves a pinned snapshot"
+    for _flag in --tokenizer-mode --config-format --load-format --tool-call-parser --reasoning-parser; do
+        assert_flag_value "$_json" "$_flag" "mistral" "$_id reads Mistral's own format ($_flag mistral)"
+    done
+    assert_command_lacks_flag "$_json" "--trust-remote-code" "$_id runs no code from its model repository"
+    assert_flag_value "$_json" "--mm-encoder-attn-backend" "TORCH_SDPA" "$_id runs the vision encoder on SDPA (the R580 driver cannot JIT its FlashAttention)"
+    assert_equals "$(command_flag_value "$_json" "--speculative-config" | jq -r '.method')" "mtp" "$_id drafts with the checkpoint's MTP head"
+    assert_json_value "$_json" '.environment.VLLM_PLUGINS // "unset"' "" "$_id loads none of the image's plugins"
+    assert_equals "$(jq -r '.environment.VLLM_DISABLED_KERNELS // ""' <<<"$_json" | tr ',' '\n' | grep -cE '^Marlin(Linear|Mxfp8Linear|NvFp4Linear)Kernel$')" "3" "$_id keeps off the Marlin kernels the R580 driver cannot JIT"
+    assert_equals "$(jq -r --arg id "$_id" '.[$id] | "\(.reasoningEffort) \(.thinkingDefault) \(.lifecycle)"' "$MODELS_FILE")" "graded-mistral5 always exclusive" "$_id maps efforts onto Mistral 5's levels, always thinks and runs alone"
+    # The abliterated lane differs from the base in its weights and its name only.
+    assert_equals "$(jq -c --arg m "$_model" --arg id "$_id" '[.command[] | if . == $m then "MODEL" elif . == $id then "ID" else . end], .environment' <<<"$_json")" \
+        "$(jq -c --arg m "$(jq -r '.command[2]' <<<"$MISTRAL5_BASE_JSON")" '[.command[] | if . == $m then "MODEL" elif . == "mistral-5-nano-95b-a7b" then "ID" else . end], .environment' <<<"$MISTRAL5_BASE_JSON")" \
+        "$_id runs the base lane's shape"
+done
+# The twin: the base lane's shape at its own share and window, with images off.
+MISTRAL5_TWIN_JSON="$(resolve_service_json "$ACTIVE_JSON" "mistral-5-nano-95b-a7b-twin")"
+mistral5_shape() {
+    jq -c --arg id "$2" '.command as $c | [range(0; $c | length) as $i
+        | if $i > 0 and ($c[$i - 1] == "--max-model-len" or $c[$i - 1] == "--gpu-memory-utilization") then "VALUE"
+          elif $c[$i] == $id then "ID"
+          elif $c[$i] == "--limit-mm-per-prompt" or ($i > 0 and $c[$i - 1] == "--limit-mm-per-prompt") then empty
+          else $c[$i] end], .environment' <<<"$1"
+}
+assert_equals "$(mistral5_shape "$MISTRAL5_TWIN_JSON" mistral-5-nano-95b-a7b-twin)" "$(mistral5_shape "$MISTRAL5_BASE_JSON" mistral-5-nano-95b-a7b)" "mistral-5-nano-95b-a7b-twin runs the base lane's shape at its own share and window"
+assert_flag_value "$MISTRAL5_TWIN_JSON" "--limit-mm-per-prompt" '{"image":0}' "mistral-5-nano-95b-a7b-twin loads no vision encoder"
+assert_equals "$(jq -r '.["mistral-5-nano-95b-a7b-twin"] | "\(.reasoningEffort) \(.thinkingDefault) \(.lifecycle) \(.multimodal)"' "$MODELS_FILE")" "graded-mistral5 always normal false" "mistral-5-nano-95b-a7b-twin maps efforts like the base, runs as a twin, takes no images"
+
+# Muse Glimmer 1.5: vLLM's own Glimmer build, pinned by digest; Meta's NVFP4 checkpoint and its
+# DFlash-2 draft model, both at pinned revisions; no checkpoint code.
+EXPECTED_GLIMMER_IMAGE="${VLLM_TRACK_IMAGE_GLIMMER:-vllm-node-glimmer}"
+GLIMMER_RECIPE="custom-docker-containers/vllm-node-glimmer"
+for _file in Dockerfile build-metadata.yaml README.md text_arguments.py; do
+    assert_repo_file "$GLIMMER_RECIPE/$_file" "the Glimmer recipe keeps $_file in the repo"
+done
+assert_equals "$(sed -n 's/^FROM vllm\/vllm-openai@//p' "$REPO_DIR/$GLIMMER_RECIPE/Dockerfile")" "$(sed -n 's/^base_image: .*@//p' "$REPO_DIR/$GLIMMER_RECIPE/build-metadata.yaml")" "the Glimmer Dockerfile and its metadata name the same base image digest"
+assert_repo_file_contains "$GLIMMER_RECIPE/Dockerfile" "RUN --network=none python3 -I /opt/vllm-node-glimmer/text_arguments.py" "vllm-node-glimmer keeps text tool arguments as text, applied and checked at build time, offline"
+GLIMMER_BASE_JSON="$(resolve_service_json "$ACTIVE_JSON" "muse-glimmer-1.5-30b")"
+assert_equals "$(jq -r '.image // ""' <<<"$GLIMMER_BASE_JSON")" "$EXPECTED_GLIMMER_IMAGE" "muse-glimmer-1.5-30b runs vllm-node-glimmer"
+assert_flag_value "$GLIMMER_BASE_JSON" "--model" "meta-models/Muse-Glimmer-1.5-30B-NVFP4" "muse-glimmer-1.5-30b serves Meta's own NVFP4 checkpoint"
+assert_equals "$(command_flag_value "$GLIMMER_BASE_JSON" "--revision" | grep -cE '^[0-9a-f]{40}$')" "1" "muse-glimmer-1.5-30b pins its checkpoint"
+assert_equals "$(command_flag_value "$GLIMMER_BASE_JSON" "--speculative-config" | jq -r '"\(.method) \(.model) \(.revision | test("^[0-9a-f]{40}$"))"')" "dflash meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant true" "muse-glimmer-1.5-30b drafts with Meta's model for this checkpoint, pinned"
+assert_command_lacks_flag "$GLIMMER_BASE_JSON" "--trust-remote-code" "muse-glimmer-1.5-30b runs no code from its model repository"
+assert_command_has_flag "$GLIMMER_BASE_JSON" "--exclude-tools-when-tool-choice-none" "muse-glimmer-1.5-30b leaves the tools out when tool_choice is none (its template would list them and it would call them)"
+for _flag in --tool-call-parser --reasoning-parser; do
+    assert_flag_value "$GLIMMER_BASE_JSON" "$_flag" "muse_glimmer" "muse-glimmer-1.5-30b parses its channel messages ($_flag)"
+done
+assert_equals "$(jq -r '.["muse-glimmer-1.5-30b"] | "\(.reasoningEffort) \(.thinkingDefault) \(.lifecycle) \(.multimodal)"' "$MODELS_FILE")" "graded-glimmer always normal true" "muse-glimmer-1.5-30b maps efforts onto Glimmer's levels, always thinks, runs beside the helper"
+
+# The twin: the base lane's shape at its own share and window.
+GLIMMER_TWIN_JSON="$(resolve_service_json "$ACTIVE_JSON" "muse-glimmer-1.5-30b-twin")"
+glimmer_shape() {
+    jq -c --arg id "$2" '.command as $c | [range(0; $c | length) as $i
+        | if $i > 0 and ($c[$i - 1] == "--max-model-len" or $c[$i - 1] == "--gpu-memory-utilization" or $c[$i - 1] == "--limit-mm-per-prompt") then "VALUE"
+          elif $c[$i] == "--skip-mm-profiling" or $c[$i] == "--media-io-kwargs" or ($i > 0 and $c[$i - 1] == "--media-io-kwargs") then empty
+          elif $c[$i] == $id then "ID" else $c[$i] end], .environment, .image' <<<"$1"
+}
+assert_equals "$(glimmer_shape "$GLIMMER_TWIN_JSON" muse-glimmer-1.5-30b-twin)" "$(glimmer_shape "$GLIMMER_BASE_JSON" muse-glimmer-1.5-30b)" "muse-glimmer-1.5-30b-twin runs the base lane's shape at its own share, window and media limits"
+assert_flag_value "$GLIMMER_BASE_JSON" "--limit-mm-per-prompt" '{"video":1}' "muse-glimmer-1.5-30b takes images and video"
+assert_flag_value "$GLIMMER_BASE_JSON" "--media-io-kwargs" '{"video":{"num_frames":112}}' "muse-glimmer-1.5-30b reads at most 112 frames of a video"
+assert_flag_value "$GLIMMER_TWIN_JSON" "--limit-mm-per-prompt" '{"video":0}' "muse-glimmer-1.5-30b-twin takes images, no video"
+assert_equals "$(jq '.command | index("--skip-mm-profiling") != null' <<<"$GLIMMER_BASE_JSON")" "true" "muse-glimmer-1.5-30b starts without a run of the largest video"
+assert_flag_value "$GLIMMER_TWIN_JSON" "--max-model-len" "262144" "muse-glimmer-1.5-30b-twin serves a 262144 window"
+assert_equals "$(jq -r '.["muse-glimmer-1.5-30b-twin"] | "\(.reasoningEffort) \(.thinkingDefault) \(.lifecycle) \(.multimodal)"' "$MODELS_FILE")" "graded-glimmer always normal true" "muse-glimmer-1.5-30b-twin behaves as the base lane"
 
 # LLM-jp parses its Harmony-style output with LLM-jp's own vLLM plugin, vendored and mounted.
 LLMJP_JSON="$(resolve_service_json "$ACTIVE_JSON" "llm-jp-4.1-32b-a3b")"
@@ -518,6 +603,23 @@ for _flag in --chat-template --tool-call-parser --reasoning-parser --speculative
     assert_equals "$(command_flag_value "$ARTEMIS_31B_JSON" "$_flag")" "$(command_flag_value "$GEMMA4_31B_JSON" "$_flag")" "artemis-31b matches gemma4-31b on $_flag"
 done
 assert_env_value "$ARTEMIS_31B_JSON" "VLLM_USE_V2_MODEL_RUNNER" "1" "artemis-31b runs the V2 model runner the Gemma DFlash draft needs"
+
+# MedGemma 2 is Google's medical post-training of Gemma 4 26B-A4B, served like gemma4-26b-a4b.
+MEDGEMMA2_26B_JSON="$(resolve_service_json "$ACTIVE_JSON" "medgemma-2-26b-a4b")"
+assert_equals "$(jq -r '.image // ""' <<<"$MEDGEMMA2_26B_JSON")" "$EXPECTED_FLASHNEXT_IMAGE" "medgemma-2-26b-a4b runs the B12X image, as gemma4-26b-a4b"
+assert_json_value "$MEDGEMMA2_26B_JSON" '.command[2] // ""' "google/medgemma-2-26B-A4B-it" "medgemma-2-26b-a4b serves Google's checkpoint"
+assert_flag_value "$MEDGEMMA2_26B_JSON" "--revision" "7b3cfd24a9016d61812993108993b225c840f38e" "medgemma-2-26b-a4b pins the reviewed snapshot"
+assert_command_lacks_flag "$MEDGEMMA2_26B_JSON" "--quantization" "medgemma-2-26b-a4b serves the BF16 weights: its card warns that quantized versions behave differently"
+assert_command_lacks_flag "$MEDGEMMA2_26B_JSON" "--hf-config-path" "medgemma-2-26b-a4b reads the checkpoint's own config, which has no KV scheme to remove"
+assert_command_lacks_flag "$MEDGEMMA2_26B_JSON" "--trust-remote-code" "medgemma-2-26b-a4b runs no code from the repository"
+assert_command_lacks_flag "$MEDGEMMA2_26B_JSON" "--language-model-only" "medgemma-2-26b-a4b loads its vision tower (medical images)"
+assert_flag_value "$MEDGEMMA2_26B_JSON" "--max-model-len" "131072" "medgemma-2-26b-a4b serves the 128k window Google validated"
+assert_volume_mount "$MEDGEMMA2_26B_JSON" "$REPO_DIR/shared/tool_chat_template_gemma4.jinja" "/workspace/tool_chat_template_gemma4.jinja" "medgemma-2-26b-a4b mounts the Gemma 4 tool template"
+assert_command_lacks_flag "$MEDGEMMA2_26B_JSON" "--load-format" "medgemma-2-26b-a4b uses vLLM's default loader, patched in vllm-node-b12x: fastsafetensors needs its 46 GiB file twice in memory"
+for _flag in --chat-template --tool-call-parser --reasoning-parser --kv-cache-dtype --max-num-batched-tokens --distributed-executor-backend; do
+    assert_equals "$(command_flag_value "$MEDGEMMA2_26B_JSON" "$_flag")" "$(command_flag_value "$GEMMA4_26B_JSON" "$_flag")" "medgemma-2-26b-a4b matches gemma4-26b-a4b on $_flag"
+done
+assert_command_has_flag "$MEDGEMMA2_26B_JSON" "--no-scheduler-reserve-full-isl" "medgemma-2-26b-a4b turns off the full-prompt admission gate that stalls long prompts"
 
 # The two GLM lanes run Project Maya, the one engine here that is not vLLM. Upstream is not
 # trusted, so the lanes' shape and the build recipe are pinned. Both serve the same weights and
@@ -671,12 +773,13 @@ SHARED_WRITABLE_MOUNTS="$(jq -r '[.services | to_entries[]
   | group_by(.s) | map(select(length > 1) | "\(.[0].s) (\(map(.c) | join(",")))") | .[]' "$ACTIVE_JSON" | tr '\n' ' ')"
 assert_equals "${SHARED_WRITABLE_MOUNTS% }" "" "no two lanes share a writable mount"
 # LoRA adapters (models.json adapterOf/lora): a model id served by its base lane's engine. Its
-# entry repeats the base's settings, which tools read as they are; its LoRA name must be one the
-# base lane serves, from a pinned snapshot, within the lane's adapter slots.
+# entry repeats the base's settings, which tools read as they are, except the default effort: an
+# adapter trained at one effort may default to it. Its LoRA name must be one the base lane
+# serves, from a pinned snapshot, within the lane's adapter slots.
 ADAPTER_FIELD_DRIFT="$(jq -r 'to_entries as $all | ($all | map({(.key): .value}) | add) as $m
   | $all[] | select(.value.adapterOf) | .key as $id | .value as $a | $m[$a.adapterOf] as $b
-  | ($a | del(.adapterOf, .lora, .notes, .sourceRecipe, .experimental)) as $x
-  | ($b | del(.notes, .sourceRecipe, .experimental)) as $y
+  | ($a | del(.adapterOf, .lora, .notes, .sourceRecipe, .experimental, .reasoningEffortDefault)) as $x
+  | ($b | del(.notes, .sourceRecipe, .experimental, .reasoningEffortDefault)) as $y
   | select($x != $y) | $id' "$MODELS_FILE" | tr '\n' ' ')"
 assert_equals "${ADAPTER_FIELD_DRIFT% }" "" "every adapter entry repeats its base lane's settings"
 ADAPTER_NOT_SERVED=""

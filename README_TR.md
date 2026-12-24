@@ -57,16 +57,16 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 
 ### 3. Bir çalışma imajı derleyin
 
-Modeller dört imaj üzerinde çalışır. Bir model yalnızca imajı yerelde derlenmişse başlar.
+Modeller birkaç imaj üzerinde çalışır. Bir model yalnızca imajı yerelde derlenmişse başlar.
 GPT-OSS imajı tek bir komuttur ve yaklaşık 20 dakika sürer:
 
 ```bash
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-Varsayılan model `qwen3.8-27b-nvfp4-dflash2` `vllm-node-next`, yardımcı model `vllm-node-dflash2`
+Varsayılan model `muse-glimmer-1.5-30b` `vllm-node-glimmer`, yardımcı model `vllm-node-dflash2`
 gerektirir; Gemma modelleri ve `qwen3.8-flash-next-nvfp4` ise `vllm-node-b12x`,
-`glm-5.3-flash-maya-s` ise `vllm-node-maya`, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` ve `mimo-v2.6-flash-uncensored-ds4` ise `vllm-node-ds4`, Qwen4 modelleri ise `vllm-node-qwen4` gerektirir. Bu derlemeler
+`glm-5.3-flash-maya-s` ise `vllm-node-maya`, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` ve `mimo-v2.6-flash-uncensored-ds4` ise `vllm-node-ds4`, Qwen4 modelleri ise `vllm-node-qwen4`, Mistral 5 Nano modelleri `vllm-node-mistral5`, Qwen3.8 27B modelleri ise `vllm-node-next` gerektirir. Bu derlemeler
 [docs/runtime-baseline.md](docs/runtime-baseline.md) içindedir.
 
 ### 4. Ağırlıkları indirin
@@ -90,8 +90,8 @@ docker compose up -d
 docker compose --profile models up --no-start --no-build vllm-oss20b
 ```
 
-Servis adları [models.json](models.json) içindeki `container` değerleridir. Dört imajın
-hepsi derlendiğinde, tüm model konteynerlerini oluşturmak için servis adını kaldırın.
+Servis adları [models.json](models.json) içindeki `container` değerleridir. Tüm imajlar
+derlendiğinde, tüm model konteynerlerini oluşturmak için servis adını kaldırın.
 
 ## İlk istek
 
@@ -119,26 +119,28 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | Model | Rol | Kalite | Bağlam | İmaj |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | varsayılan, düşünme açık, görsel ve video, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
+| `muse-glimmer-1.5-30b` | varsayılan, 512K bağlam, düşünme hep açık, görsel ve video, ~47 tok/s (8 akışta 203) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `qwen3.8-27b-nvfp4-dflash2` | düşünme açık, görsel ve video, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | en zor sorular, ~49 tok/s, GPU'yu tek başına kullanır | 1.00 | 262144 | `vllm-node-b12x` |
+| `mistral-5-nano-95b-a7b` | 1M bağlam, düşünme hep açık, görsel, ~62 tok/s (8 akışta 168), GPU'yu tek başına kullanır | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B, metin, ~17 tok/s, aynı anda tek istek | 0.99 | 262144 | `vllm-node-ds4` |
 | `gemma4-26b-a4b` | çok dilli sohbet, görsel ve video, ~76 tok/s | 0.98 | 262144 | `vllm-node-b12x` |
 | `inkling-2-mini` | düşünme hep açık, görsel, ~38 tok/s | 0.97 | 262144 | `vllm-node-next` |
-| `qwen4-35b-a3b-nvfp4` | yük altında en hızlı (8 akışta 191 tok/s), görsel ve video, ~43 tok/s | 0.95 | 262144 | `vllm-node-qwen4` |
+| `qwen4-35b-a3b-nvfp4` | yük altında en hızlı (8 akışta 210 tok/s), görsel ve video, ~50 tok/s | 0.97 | 262144 | `vllm-node-qwen4` |
 | `mimo-v2.6-flash-ds4` | görsel ve ses, 23-33 tok/s, aynı anda tek istek | 0.94 | 262144 | `vllm-node-ds4` |
 | `lfm2.5-1.2b` | yardımcı model, yüklü kalır |  | 32768 | `vllm-node-dflash2` |
 
 Kalite: 8 eşzamanlı istekte kıyaslamanın kalite setinden geçilen oran.
 
-[docs/models.md](docs/models.md) 37 modelin tamamını ve sınırlarını listeler.
+[docs/models.md](docs/models.md) 49 modelin tamamını ve sınırlarını listeler.
 
 ## Belgeler
 
 - [Mimari](docs/architecture.md): bileşenler, istek akışı, uç noktalar, yaşam döngüsü.
 - [Yapılandırma](docs/configuration.md): ortam değişkenleri ve `models.json` alanları.
 - [Modeller](docs/models.md): katalog ve her modelin kısıtları.
-- [Çalışma temeli](docs/runtime-baseline.md): altı imaj ve nasıl derlendikleri.
-- [Entegrasyonlar](docs/integrations.md): Cline, OpenCode ve pi.
+- [Çalışma temeli](docs/runtime-baseline.md): dokuz imaj ve nasıl derlendikleri.
+- [Entegrasyonlar](docs/integrations.md): Cline, OpenCode, pi ve Goose.
 - [Güvenlik](docs/security.md): konteyner sıkılaştırma, seccomp, SSH ile uzaktan erişim.
 - [Sorun giderme](docs/troubleshooting.md): sık arızalar ve yapılacaklar.
 - [İleri kullanım](docs/advanced.md): model ekleme, zamanlayıcı politikası, keep-alive.
@@ -162,10 +164,13 @@ Bir güncellemeyi daha erken almak için Renovate Dependency Dashboard issue'sun
 - **[local-inference-lab](https://github.com/local-inference-lab)**: B12X imajının derlendiği, GB10 çekirdekleri içeren vLLM ve
   FlashInfer fork'ları ile `qwen3.8-flash-next-nvfp4` checkpoint'i.
 - **[z-lab](https://huggingface.co/z-lab)**: Qwen3.8 27B ve Gemma 4 modellerinin DFlash taslak modelleri.
-- **[harness-hub](https://huggingface.co/harness-hub)**: Qwen3.8 27B için pi, OpenCode ve Hermes harness adaptörleri; Inkling 2 Mini: pi, Hermes, Codex ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
-- **[local-inference-lab](https://github.com/local-inference-lab)** ve **eugr**: Qwen4 NVFP4 checkpoint'i ve onu seçen tarif.
-- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: Qwen4 modellerinin yapılandırmasına ve imajına temel olan, DGX Spark üzerindeki Qwen4 çalışması.
+- **[harness-hub](https://huggingface.co/harness-hub)**: Qwen3.8 27B için pi, OpenCode ve Hermes harness adaptörleri; Inkling 2 Mini: pi, Hermes, Codex; Qwen4 35B-A3B: pi, OpenCode, Hermes, Codex, dsh, omp ([harness adapters at scale](https://huggingface.co/blog/harness-adapters-at-scale)).
+- **[RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)**: Qwen4 NVFP4 checkpoint'i; **eugr**: Qwen4 tarifi.
+- **[tonyd2wild](https://github.com/tonyd2wild/Qwen4-35B-A3B-DGX-Spark)**: Qwen4 modellerinin yapılandırmasına ve imajına temel olan, DGX Spark üzerindeki Qwen4 çalışması. Ayrıca `vllm-node-mistral5` imajına temel olan Mistral 5 Nano çalışması ve GB10 yamaları ([Mistral5-NemoChonk-Nano-DGX-Spark](https://github.com/tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark)).
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: sansürsüz Qwen4 checkpoint'i (DealignAI Community Model License v0.3: yalnızca dahili kullanım).
+- **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2 (Health AI Developer Foundations kullanım koşulları: doğrulama olmadan klinik kararlar için değil).
+- **[Mistral AI](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview)**: Mistral 5 Nano ve üzerinde çalıştığı vLLM çatalı (Mistral 5 Ecosystem Open-Weight License: hizmet olarak model sunan işletmeler ve geliri 1 milyar ABD dolarını aşan şirketler ayrı lisans almalı).
+- **[Meta](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-NVFP4)**: Muse Glimmer 1.5 ve taslak modeli (Apache-2.0, kullanım politikasıyla). Buradaki ayarlar vLLM tarifinden ve [tonyd2wild](https://github.com/tonyd2wild/Muse-Glimmer-1.5-30B-NVFP4-DGX-Spark) ile [edihasaj](https://github.com/edihasaj/spark-muse-recipe) tarafından yapılan Spark çalışmalarından gelir.
 - **[Project Maya](https://github.com/mw00/project-maya)**: GLM-5.3-Flash'i tek bir Spark üzerinde çalıştıran motor ve Maya-S ağırlıkları.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): vektör nicemlenmiş ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash'u tek bir Spark üzerinde çalıştıran motor ve bu ağırlıklar.
 
@@ -191,6 +196,7 @@ Bu dosyalar kendi lisanslarını korur ([LICENSES/](LICENSES/)):
 - `custom-docker-containers/vllm-node-mxfp4/fastsafetensors_mxfp4.patch`,
   `shared/tool_chat_template_gemma4.jinja`: Apache-2.0 (vLLM).
 - `custom-docker-containers/vllm-node-b12x/seccomp-io-uring.json`: Apache-2.0 (moby/profiles).
+- `custom-docker-containers/vllm-node-mistral5/patches/`: Apache-2.0 (tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark, `patches/NOTICE`).
 - `custom-docker-containers/vllm-node-maya/patches/`: MIT (Project Maya, `LICENSES/MIT-project-maya.txt`).
 - `shared/gemma4-*-nvfp4-config/`: NVIDIA'nın bu modeller için model lisansları.
 

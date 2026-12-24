@@ -40,6 +40,7 @@ function syntheticLane(overrides) {
     normalizeTextContent: false,
     speculativeDecoding: false,
     reasoningNeedsSpecialTokens: false,
+    jsonSchemaInTemplate: false,
     ...overrides
   };
 }
@@ -710,7 +711,127 @@ test("graded-qwen4 keeps an explicit thinking flag over reasoning_effort", () =>
 test("graded-qwen4 is a valid mode and may carry a lane default", () => {
   assert.equal(normalizeOne({ reasoningEffort: "graded-qwen4" }).reasoningEffort, "graded-qwen4");
   assert.equal(normalizeOne({ reasoningEffort: "graded-qwen4", reasoningEffortDefault: "high" }).reasoningEffortDefault, "high");
+  assert.equal(normalizeOne({ reasoningEffort: "graded-qwen4", reasoningEffortDefault: "xhigh" }).reasoningEffortDefault, "xhigh");
+  assert.throws(() => normalizeOne({ reasoningEffort: "graded-qwen4", reasoningEffortDefault: "max" }), /reasoningEffortDefault/);
   assert.throws(() => normalizeOne({ reasoningEffort: "passthrough", reasoningEffortDefault: "high" }), /not graded/);
+});
+
+// --- Mistral 5's effort levels -----------------------------------------------------------
+//
+// It takes low, high and max, always thinks (none is a 400), and its tokenizer reads no chat
+// template (chat_template_kwargs is a 400).
+
+const mistral5Lane = syntheticLane({ reasoningEffort: "graded-mistral5", thinkingDefault: "always" });
+const mistral5 = (extra) => runProcess({ model: "test-lane", messages: [{ role: "user", content: "Is 91 prime?" }], ...extra }, mistral5Lane);
+
+test("graded-mistral5 maps every effort word onto low, high or max, none and off included", () => {
+  for (const [sent, got] of [["none", "low"], ["off", "low"], ["minimal", "low"], ["low", "low"], ["medium", "high"],
+    ["high", "high"], ["auto", "high"], ["xhigh", "max"], ["max", "max"], ["MAX", "max"]]) {
+    const result = mistral5({ reasoning_effort: sent });
+    assert.equal(result.reasoning_effort, got, sent);
+    assert.equal(result.chat_template_kwargs, undefined, sent);
+  }
+});
+
+test("graded-mistral5 reads the camelCase and nested effort forms and sends one field", () => {
+  const camel = mistral5({ reasoningEffort: "xhigh" });
+  assert.equal(camel.reasoning_effort, "max");
+  assert.equal(camel.reasoningEffort, undefined);
+  const nested = mistral5({ reasoning: { effort: "none" } });
+  assert.equal(nested.reasoning_effort, "low");
+  assert.equal(nested.reasoning, undefined);
+});
+
+test("graded-mistral5 leaves a request without an effort to the model's own default", () => {
+  const result = mistral5({});
+  assert.equal(result.reasoning_effort, undefined);
+  assert.equal(result.chat_template_kwargs, undefined);
+});
+
+test("graded-mistral5 drops chat_template_kwargs; a thinking flag set to false asks for low", () => {
+  const off = mistral5({ reasoning_effort: "max", chat_template_kwargs: { enable_thinking: false } });
+  assert.equal(off.reasoning_effort, "low");
+  assert.equal(off.chat_template_kwargs, undefined);
+  assert.equal(mistral5({ chat_template_kwargs: { thinking: false } }).reasoning_effort, "low");
+  const on = mistral5({ reasoning_effort: "xhigh", chat_template_kwargs: { enable_thinking: true, other: 1 } });
+  assert.equal(on.reasoning_effort, "max");
+  assert.equal(on.chat_template_kwargs, undefined);
+  const flagOnly = mistral5({ chat_template_kwargs: { enable_thinking: true } });
+  assert.equal(flagOnly.reasoning_effort, undefined);
+  assert.equal(flagOnly.chat_template_kwargs, undefined);
+});
+
+test("the Mistral 5 Nano lanes always think, on graded-mistral5, holding the GPU alone", () => {
+  for (const model of ["mistral-5-nano-95b-a7b", "mistral-5-nano-95b-a7b-abliterated"]) {
+    const lane = MODEL_CONFIG[model];
+    assert.equal(lane.reasoningEffort, "graded-mistral5", model);
+    assert.equal(lane.thinkingDefault, "always", model);
+    assert.equal(lane.lifecycle, "exclusive", model);
+  }
+});
+
+// Glimmer 1.5's template takes low, medium, high and xhigh and raises on any other word; it has no
+// off switch, and it reads chat_template_kwargs (current_date, the effort).
+const glimmerLane = syntheticLane({ reasoningEffort: "graded-glimmer", thinkingDefault: "always" });
+const glimmer = (extra) => runProcess({ model: "test-lane", messages: [{ role: "user", content: "Is 91 prime?" }], ...extra }, glimmerLane);
+
+test("graded-glimmer maps every effort word onto the four its template takes", () => {
+  for (const [sent, got] of [["none", "low"], ["off", "low"], ["minimal", "low"], ["low", "low"], ["medium", "medium"],
+    ["high", "high"], ["auto", "high"], ["xhigh", "xhigh"], ["max", "xhigh"], ["LOW", "low"]]) {
+    assert.equal(glimmer({ reasoning_effort: sent }).reasoning_effort, got, sent);
+    assert.equal(glimmer({ chat_template_kwargs: { reasoning_effort: sent } }).reasoning_effort, got, `${sent} in chat_template_kwargs`);
+  }
+  assert.equal(glimmer({}).reasoning_effort, undefined, "no effort: the model's own default");
+});
+
+test("graded-glimmer keeps the template arguments that are not about thinking", () => {
+  const kept = glimmer({ reasoning_effort: "high", chat_template_kwargs: { enable_thinking: true, reasoning_effort: "none", current_date: "2026-12-23" } });
+  assert.equal(kept.reasoning_effort, "high", "the request's own effort wins over the template argument");
+  assert.deepEqual(kept.chat_template_kwargs, { current_date: "2026-12-23" });
+  const off = glimmer({ reasoning_effort: "max", chat_template_kwargs: { enable_thinking: false } });
+  assert.equal(off.reasoning_effort, "low");
+  assert.equal(off.chat_template_kwargs, undefined);
+});
+
+test("a JSON schema goes on to a template that writes it into the prompt", () => {
+  const lane = syntheticLane({ reasoningEffort: "graded-glimmer", thinkingDefault: "always", jsonSchemaInTemplate: true });
+  const run = (extra, target = lane) => runProcess({ model: "test-lane", messages: [{ role: "user", content: "Invent a person." }], ...extra }, target);
+  const response_format = { type: "json_schema", json_schema: { name: "person", schema: { type: "object", properties: { age: { type: "integer" } } } } };
+  const sent = run({ response_format, chat_template_kwargs: { enable_thinking: true, current_date: "2026-12-24" } });
+  assert.deepEqual(sent.chat_template_kwargs, { current_date: "2026-12-24", response_format });
+  assert.deepEqual(sent.response_format, response_format, "the engine still gets it");
+  assert.equal(run({ response_format: { type: "json_object" } }).chat_template_kwargs, undefined);
+  assert.equal(run({ response_format }, glimmerLane).chat_template_kwargs, undefined, "only on lanes that set the flag");
+  assert.throws(() => normalizeOne({ jsonSchemaInTemplate: "yes" }), /invalid jsonSchemaInTemplate/);
+});
+
+test("the Muse Glimmer lanes always think, on graded-glimmer", () => {
+  for (const model of Object.keys(MODEL_CONFIG).filter((id) => id.startsWith("muse-glimmer-1.5-30b"))) {
+    assert.equal(MODEL_CONFIG[model].reasoningEffort, "graded-glimmer", model);
+    assert.equal(MODEL_CONFIG[model].thinkingDefault, "always", model);
+    assert.equal(MODEL_CONFIG[model].reasoningEffortDefault, "high", model);
+    assert.equal(MODEL_CONFIG[model].jsonSchemaInTemplate, true, model);
+  }
+  assert.ok(MODEL_CONFIG["muse-glimmer-1.5-30b"]);
+});
+
+// The previews were trained at xhigh: they think at it unless the caller states an effort. The
+// final pi adapter, trained at every effort, and the bare model keep the model's own default.
+test("the Qwen4 xhigh-preview adapters default to xhigh, the caller's effort still wins", () => {
+  for (const model of ["opencode", "hermes", "codex", "dsh", "omp"].map((a) => `qwen4-35b-a3b-nvfp4-${a}`)) {
+    const lane = MODEL_CONFIG[model];
+    assert.equal(lane.reasoningEffortDefault, "xhigh", model);
+    const run = (payload) => runProcess({ model, messages: [{ role: "user", content: "Is 91 prime?" }], ...payload }, lane);
+    assert.equal(run({}).reasoning_effort, "xhigh", model);
+    assert.equal(run({ reasoning_effort: "low" }).reasoning_effort, "low", model);
+    assert.equal(run({ reasoning_effort: "medium" }).reasoning_effort, "high", model);
+    assert.equal(run({ reasoning_effort: "none" }).chat_template_kwargs.enable_thinking, false, model);
+    assert.equal(run({ chat_template_kwargs: { enable_thinking: false } }).reasoning_effort, undefined, model);
+  }
+  for (const model of ["qwen4-35b-a3b-nvfp4", "qwen4-35b-a3b-nvfp4-pi"]) {
+    assert.equal(MODEL_CONFIG[model].reasoningEffortDefault ?? null, null, model);
+    assert.equal(runProcess({ model, messages: [{ role: "user", content: "Is 91 prime?" }] }, MODEL_CONFIG[model]).reasoning_effort, undefined, model);
+  }
 });
 
 // --- LoRA adapters on a base lane ------------------------------------------------------------

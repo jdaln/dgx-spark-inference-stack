@@ -8,9 +8,10 @@
 #   - the lane's command does not pass --trust-remote-code
 #   - every safetensors header parses, and each file is exactly header plus tensor data
 #   - every GGUF header parses
-#   - with --reference <org/name>, config, tokenizer and template files are compared with the
-#     reference repository's (the official or base checkpoint) by git blob hash, through the
-#     Hub API; a differing file is printed for reading, not failed
+#   - with --reference <org/name>, config, tokenizer and template files (params.json and
+#     tekken.json in Mistral's format) are compared with the reference repository's (the
+#     official or base checkpoint) by git blob or LFS hash, through the Hub API; a differing
+#     file is printed for reading, not failed
 #
 # Results in tmp/check-weights/<model-id>.txt.
 #
@@ -151,7 +152,8 @@ if [[ -n "$REFERENCE" ]]; then
   tree_url="${HF_ENDPOINT:-https://huggingface.co}/api/models/$REFERENCE/tree/main"
   if tree="$(curl -fsS --max-time 60 "$tree_url" 2>/dev/null ||
       docker run --rm --entrypoint curl "$(jq -r .image <<<"$SERVICE_JSON")" -fsS --max-time 60 "$tree_url")"; then
-    for f in config.json generation_config.json tokenizer.json tokenizer_config.json special_tokens_map.json chat_template.jinja chat_template.json; do
+    # params.json and tekken.json are the config and tokenizer of Mistral's own format.
+    for f in config.json generation_config.json tokenizer.json tokenizer_config.json special_tokens_map.json chat_template.jinja chat_template.json params.json tekken.json; do
       [[ -f "$SNAP/$f" ]] || continue
       ref_oid="$(jq -r --arg f "$f" '.[] | select(.path == $f) | (.lfs.oid // .oid)' <<<"$tree")"
       if [[ -z "$ref_oid" ]]; then

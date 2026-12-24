@@ -9,7 +9,9 @@ Adding a model, changing the scheduler, keeping a model loaded. Coding agents: r
 
 Copy the nearest existing lane in the matching `compose/models-*.yml` file. Keep its
 anchors: they carry the hardening that `tools/validate-stack.sh` requires (see
-[security.md](security.md#model-containers)). Pin `--revision`. A new fragment must be listed
+[security.md](security.md#model-containers)). Pin `--revision`: `tools/check-pins.sh`, weekly
+in CI, reports a pinned revision the Hub no longer serves (an upstream repository rewritten),
+which a fresh install could not download. A new fragment must be listed
 under `include:` in `docker-compose.yml`. The anchors also run the lane as uid 65532;
 `tools/download-weights.sh` creates its cache folders for that uid (step 3).
 
@@ -136,7 +138,7 @@ another lane:
 inside the waker container:
 
 ```bash
-*/4 * * * * docker exec vllm-waker node -e "fetch('http://127.0.0.1:18080/touch/vllm-qwen3.8-27b-nvfp4-dflash2',{method:'POST'})"
+*/4 * * * * docker exec vllm-waker node -e "fetch('http://127.0.0.1:18080/touch/vllm-muse-glimmer-1.5-30b',{method:'POST'})"
 ```
 
 Or set `IDLE_STOP_SECONDS=0` to turn idle stop off for every lane.

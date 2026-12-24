@@ -44,6 +44,26 @@ docker run --rm --network none -v "$PWD":/workspace:ro -w /workspace/custom-dock
 
 `validate-stack.sh` also runs `check-models.sh` and the soak bundle check.
 
+After editing `tools/bench-agent.mjs` or `tools/bench-agent/`, also run its self-test (not in CI: it
+builds the OpenCode image and needs the full git history; about 35 s once built):
+
+```bash
+node tools/bench-agent.mjs --self-test 2>&1 | tee tmp/checks/bench-agent-self-test.log   # every task fails before its change and passes after; the sandbox has no way out
+```
+
+## Network
+
+Asks the Hugging Face Hub and downloads nothing. CI runs it weekly
+(`.github/workflows/weight-pins.yml`). Run it after pinning a new revision.
+
+```bash
+bash tools/check-pins.sh 2>&1 | tee tmp/checks/check-pins.log    # every pinned weight revision still on the Hub
+```
+
+`GONE` names lanes whose pinned revision was rewritten upstream: the copy in `./models` still
+serves, but a fresh install cannot download it. Re-pin and re-validate them. `UNREACHABLE`
+(exit 2) is the network: run it again.
+
 ## Live, with the stack up
 
 ```bash

@@ -1,0 +1,255 @@
+{
+  "name": "dgx",
+  "engine": "openai",
+  "display_name": "DGX Spark",
+  "description": "The models behind this stack's gateway",
+  "api_key_env": "VLLM_API_KEY",
+  "base_url": "http://localhost:8009/v1/chat/completions",
+  "timeout_seconds": 3600,
+  "supports_streaming": true,
+  "requires_auth": true,
+  "dynamic_models": false,
+  "skip_canonical_filtering": true,
+  "models": [
+    {
+      "name": "muse-glimmer-1.5-30b",
+      "context_limit": 524288,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "gpt-oss-20b",
+      "context_limit": 131072,
+      "supports_vision": false,
+      "request_params": {
+        "max_tokens": 8192
+      }
+    },
+    {
+      "name": "gpt-oss-120b",
+      "context_limit": 131072,
+      "supports_vision": false,
+      "request_params": {
+        "max_tokens": 8192
+      }
+    },
+    {
+      "name": "gemma4-26b-a4b",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 8192
+      }
+    },
+    {
+      "name": "medgemma-2-26b-a4b",
+      "context_limit": 131072,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 8192
+      }
+    },
+    {
+      "name": "qwen3.8-flash-next-nvfp4",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 8192
+      }
+    },
+    {
+      "name": "ornith-1.5-122b-nvfp4",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "glm-5.3-flash-maya-s",
+      "context_limit": 131072,
+      "supports_vision": false,
+      "request_params": {
+        "max_tokens": 40960
+      }
+    },
+    {
+      "name": "glm-5.3-flash-maya-s-ablated",
+      "context_limit": 131072,
+      "supports_vision": false,
+      "request_params": {
+        "max_tokens": 40960
+      }
+    },
+    {
+      "name": "ernie-5.5-flash-ds4",
+      "context_limit": 262144,
+      "supports_vision": false,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "mimo-v2.6-flash-ds4",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "mimo-v2.6-flash-uncensored-ds4",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "qwen3.8-27b-nvfp4-dflash2",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "lfm2.5-1.2b",
+      "context_limit": 32768,
+      "supports_vision": false,
+      "request_params": {
+        "max_tokens": 4096
+      }
+    },
+    {
+      "name": "huihui-gpt-oss-120b-mxfp4-abliterated",
+      "context_limit": 131072,
+      "supports_vision": false,
+      "request_params": {
+        "max_tokens": 8192
+      }
+    },
+    {
+      "name": "huihui-qwen3.8-27b-abliterated-nvfp4",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "inkling-2-mini",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "inkling-2-mini-abliterated",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "qwen3.8-27b-nvfp4-dflash2-twin",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "huihui-qwen3.8-27b-abliterated-nvfp4-twin",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "inkling-2-mini-twin",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "inkling-2-mini-abliterated-twin",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "qwen4-35b-a3b-nvfp4",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "qwen4-35b-a3b-uncensored-nvfp4",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "qwen4-35b-a3b-nvfp4-twin",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "lfm3-1.7b",
+      "context_limit": 131072,
+      "supports_vision": false,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "mistral-5-nano-95b-a7b",
+      "context_limit": 1048576,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "mistral-5-nano-95b-a7b-abliterated",
+      "context_limit": 1048576,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "mistral-5-nano-95b-a7b-twin",
+      "context_limit": 262144,
+      "supports_vision": false,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    },
+    {
+      "name": "muse-glimmer-1.5-30b-twin",
+      "context_limit": 262144,
+      "supports_vision": true,
+      "request_params": {
+        "max_tokens": 32768
+      }
+    }
+  ]
+}

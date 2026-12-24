@@ -25,6 +25,9 @@ base_image: nvidia/cuda:13.0.2-devel-ubuntu24.04   # = nvcr.io/nvidia/cuda:13.0.
 local_delta:
   - b12x-build.patch   # pins the vLLM fork commit; tiktoken COPY instead of a mid-build wget;
                        # no Rust toolchain (the fork's Rust frontend is optional and off by default)
+  - Dockerfile         # on the helper's image, tagged vllm-node-b12x-base (2026-12-20: 968bea210c6c)
+  - safetensors_private_copy.py   # vLLM's default loader yields copies, not views of the file
+                                  # mapping: on GB10 those hold every page read until the file closes
 
 runtime:
   checkpoint: local-inference-lab/Qwen3.8-Flash-Next-NVFP4

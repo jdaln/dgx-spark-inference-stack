@@ -1,0 +1,20 @@
+# Provenance for vllm-node-mistral5
+image_tag: vllm-node-mistral5
+gpu_arch: "12.1"   # GB10 / sm_121: Humming's SM12x kernels for the experts, Triton sparse MQA
+upstream_repo: https://github.com/mistral/Mistral5-NemoChonk-Preview   # Mistral's vLLM fork, linked from the model card
+upstream_commit: 16916ca8d880553d3fa46e40715654c1b6d2f2c3
+base_images:
+  runtime: vllm/vllm-omni:nightly-f6e0087788a977e906200deb77e2605f5a9ca5d1@sha256:83ed4af2c538c67cb594874f64ab6eec0dcdde577f084cc99193a55d3d2c8c71   # torch 2.14.0+cu132, FlashInfer 0.7.6.post1 (sm121a JIT cache), Humming 0.1.20
+  kernels: vllm/vllm-openai:nightly-5443de9e975463966b139b7d0432f074b3f0cfc2@sha256:dcf6956985060928409ca5a818d8de1a0e40a3c907231ed7ebab1806f15e31e2   # the compiled files of vLLM main at the fork's VLLM_PRECOMPILED_WHEEL_COMMIT
+build_command: docker compose --profile models build vllm-mistral-5-nano-95b-a7b
+patches:
+  - file: patches/all_patches.diff
+    source: https://github.com/tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark/blob/340d87d68cd44bc9f7c4ee44d89de993028b1b9a/patches/all_patches.diff   # Apache-2.0, patches/NOTICE
+    patch_sha256: 4bca1f46d25c94cf0184e0c9f4a4a0bf7b9225fc42ab62b6fdb65b422324dec4
+local_delta:
+  - patches/all_patches.diff   # SM12x routes (Humming MoE, Hopper experts, sparse MQA on capability 12), opt-in online re-quantization (VLLM_ML5_*), VLLM_DISABLED_KERNELS honoured when a kernel is forced, an exact Triton MoE activation, one CUDA graph for the MTP draft steps
+  - safetensors_private_copy.py from vllm-node-b12x   # GB10 loader fix: the default loader hands out copies
+  - ENTRYPOINT cleared; the fork first on PYTHONPATH; VLLM_PLUGINS empty   # the base image's vLLM-Omni and LMCache plugins stay unloaded
+measured_by:
+  - https://github.com/tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark   # variants, KL, GSM8K on one DGX Spark (R580 driver)
+  - https://forge.dmz.skyfritt.net/ruben/nemochonk-nano-spark   # the same base image digest, MTP 1 at temperature 1.0

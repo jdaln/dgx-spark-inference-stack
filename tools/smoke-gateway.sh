@@ -17,7 +17,7 @@ REQUEST_TIMEOUT_SECONDS="${REQUEST_TIMEOUT_SECONDS:-1800}"
 #
 # default and coder must be different lanes: the busy check asks for default while coder is up.
 UTILITY_MODEL="${UTILITY_MODEL:-lfm2.5-1.2b}"
-DEFAULT_MODEL="${DEFAULT_MODEL:-qwen3.8-27b-nvfp4-dflash2}"
+DEFAULT_MODEL="${DEFAULT_MODEL:-muse-glimmer-1.5-30b}"
 CODER_MODEL="${CODER_MODEL:-huihui-qwen3.8-27b-abliterated-nvfp4}"
 VL_MODEL="${VL_MODEL:-gemma4-26b-a4b}"
 API_KEY="${VLLM_API_KEY:-}"

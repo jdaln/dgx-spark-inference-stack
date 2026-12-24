@@ -12,7 +12,7 @@ Model ids and context sizes: [models.md](models.md).
 1. API Provider: `OpenAI Compatible`.
 2. Base URL: `http://localhost:8009/v1`.
 3. API Key: your `VLLM_API_KEY`.
-4. Model ID: a model id, for example `qwen3.8-27b-nvfp4-dflash2`.
+4. Model ID: a model id, for example `muse-glimmer-1.5-30b`.
 5. Context Window: the model's `limit.context` in [`opencode.json`](../opencode.json).
 
 - "Connection error": port 8009 is not reachable from the client; check the SSH tunnel.
@@ -21,18 +21,17 @@ Model ids and context sizes: [models.md](models.md).
 ## OpenCode
 
 [`opencode.json`](../opencode.json) in the repo root defines a `dgx` provider with the validated
-models and their limits. The main model is `dgx/qwen3.8-27b-nvfp4-dflash2-opencode`, the
-default model with the OpenCode harness adapter; the small model is `dgx/lfm2.5-1.2b`.
+models and their limits. The main model is `dgx/muse-glimmer-1.5-30b`, the
+default; the small model is `dgx/lfm2.5-1.2b`.
 Models without validation evidence are left out.
 
 If your endpoint or key differ, edit `provider.dgx.options.baseURL` and
 `provider.dgx.options.apiKey`. To switch models, set `model` and `small_model` to
 `dgx/<model-id>`.
 
-The adapter was trained inside OpenCode's agent loop: see
-[Harness adapters](models.md#harness-adapters). For the bare model, set `model` to
-`dgx/qwen3.8-27b-nvfp4-dflash2`. On Qwen4, `dgx/qwen4-35b-a3b-nvfp4-opencode` is the OpenCode
-adapter's `xhigh` preview.
+Two other models have an adapter trained inside OpenCode's agent loop:
+`dgx/qwen3.8-27b-nvfp4-dflash2-opencode` and, as an `xhigh` preview,
+`dgx/qwen4-35b-a3b-nvfp4-opencode`. See [Harness adapters](models.md#harness-adapters).
 
 On Linux, OpenCode's image input from clipboard and file paths is unreliable.
 
@@ -49,7 +48,8 @@ If you already have a registry, merge the `dgx` block instead. The file lists th
 models and limits as `opencode.json`, with `input: ["text", "image"]` on multimodal models.
 Replace the shipped `apiKey` with `"$VLLM_API_KEY"` to read it from the environment.
 
-`qwen3.8-27b-nvfp4-dflash2-pi` is the default model with the pi harness adapter, and
+The default is `muse-glimmer-1.5-30b`. `qwen3.8-27b-nvfp4-dflash2-pi` is Qwen3.8 27B with the pi
+harness adapter, and
 `qwen3.8-27b-nvfp4-dflash2-think-pi` the one trained with thinking on; `-super` is one adapter
 for pi, OpenCode and Hermes. `qwen4-35b-a3b-nvfp4-pi` is Qwen4 with its pi adapter. The file
 also lists `qwen4-35b-a3b-nvfp4-omp`, the Oh My Pi adapter's `xhigh` preview. See
@@ -58,8 +58,9 @@ also lists `qwen4-35b-a3b-nvfp4-omp`, the Oh My Pi adapter's `xhigh` preview. Se
 ## Hermes Agent
 
 Point Hermes Agent at the gateway as an OpenAI-compatible endpoint: base URL
-`http://<host>:8009/v1`, the stack's API key, and model `qwen3.8-27b-nvfp4-dflash2-hermes`,
-the default model with the Hermes harness adapter (context 262144, output up to 32768),
+`http://<host>:8009/v1`, the stack's API key, and model `muse-glimmer-1.5-30b`, the default
+(context 524288, output up to 32768), or one with a Hermes harness adapter:
+`qwen3.8-27b-nvfp4-dflash2-hermes` (context 262144, output up to 32768),
 `inkling-2-mini-hermes`, Inkling 2 Mini with its Hermes adapter, or
 `qwen4-35b-a3b-nvfp4-hermes`, the Qwen4 adapter's `xhigh` preview. See
 [Harness adapters](models.md#harness-adapters).

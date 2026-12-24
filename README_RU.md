@@ -64,9 +64,9 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-Модели по умолчанию `qwen3.8-27b-nvfp4-dflash2` нужен `vllm-node-next`, служебной модели —
+Модели по умолчанию `muse-glimmer-1.5-30b` нужен `vllm-node-glimmer`, служебной модели —
 `vllm-node-dflash2`; моделям Gemma и `qwen3.8-flash-next-nvfp4` нужен `vllm-node-b12x`;
-модели `glm-5.3-flash-maya-s` нужен `vllm-node-maya`, моделям `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` и `mimo-v2.6-flash-uncensored-ds4` нужен `vllm-node-ds4`, моделям Qwen4 — `vllm-node-qwen4`, моделям Mistral 5 Nano — `vllm-node-mistral5`, моделям Muse Glimmer — `vllm-node-glimmer`. Эти сборки описаны в
+модели `glm-5.3-flash-maya-s` нужен `vllm-node-maya`, моделям `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` и `mimo-v2.6-flash-uncensored-ds4` нужен `vllm-node-ds4`, моделям Qwen4 — `vllm-node-qwen4`, моделям Mistral 5 Nano — `vllm-node-mistral5`, моделям Qwen3.8 27B — `vllm-node-next`. Эти сборки описаны в
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Скачать веса
@@ -119,8 +119,8 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | Модель | Роль | Качество | Контекст | Образ |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | по умолчанию, размышление включено, изображения и видео, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
-| `muse-glimmer-1.5-30b` | контекст 512K, размышление всегда включено, изображения и видео, ~47 tok/s (203 при 8 потоках) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `muse-glimmer-1.5-30b` | по умолчанию, контекст 512K, размышление всегда включено, изображения и видео, ~47 tok/s (203 при 8 потоках) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `qwen3.8-27b-nvfp4-dflash2` | размышление включено, изображения и видео, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | самые сложные вопросы, ~49 tok/s, занимает GPU одна | 1.00 | 262144 | `vllm-node-b12x` |
 | `mistral-5-nano-95b-a7b` | контекст 1M, размышление всегда включено, изображения, ~62 tok/s (168 при 8 потоках), занимает GPU одна | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B, текст, ~17 tok/s, по одному запросу | 0.99 | 262144 | `vllm-node-ds4` |

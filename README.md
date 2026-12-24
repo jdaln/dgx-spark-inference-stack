@@ -61,9 +61,9 @@ GPT-OSS image is one command and takes about 20 minutes:
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-The default model `qwen3.8-27b-nvfp4-dflash2` needs `vllm-node-next`, the utility helper
+The default model `muse-glimmer-1.5-30b` needs `vllm-node-glimmer`, the utility helper
 `vllm-node-dflash2`; the Gemma models and `qwen3.8-flash-next-nvfp4` need `vllm-node-b12x`;
-`glm-5.3-flash-maya-s` needs `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` and `mimo-v2.6-flash-uncensored-ds4` need `vllm-node-ds4`; the Qwen4 models need `vllm-node-qwen4`; the Mistral 5 Nano models need `vllm-node-mistral5`; the Muse Glimmer models need `vllm-node-glimmer`. These builds are in
+`glm-5.3-flash-maya-s` needs `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` and `mimo-v2.6-flash-uncensored-ds4` need `vllm-node-ds4`; the Qwen4 models need `vllm-node-qwen4`; the Mistral 5 Nano models need `vllm-node-mistral5`; the Qwen3.8 27B models need `vllm-node-next`. These builds are in
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Download the weights
@@ -116,8 +116,8 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | Model | Role | Quality | Context | Image |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | default, thinking on, images and video, ~39 tok/s; harness adapters for pi, OpenCode, Hermes | 1.00 | 262144 | `vllm-node-next` |
-| `muse-glimmer-1.5-30b` | 512K context, thinking always on, images and video, ~47 tok/s (203 at 8 streams) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `muse-glimmer-1.5-30b` | default, 512K context, thinking always on, images and video, ~47 tok/s (203 at 8 streams) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `qwen3.8-27b-nvfp4-dflash2` | thinking on, images and video, ~39 tok/s; harness adapters for pi, OpenCode, Hermes | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | hardest questions, ~49 tok/s, takes the GPU alone | 1.00 | 262144 | `vllm-node-b12x` |
 | `mistral-5-nano-95b-a7b` | 1M context, thinking always on, images, ~62 tok/s (168 at 8 streams), takes the GPU alone | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B, text, ~17 tok/s, one request at a time | 0.99 | 262144 | `vllm-node-ds4` |

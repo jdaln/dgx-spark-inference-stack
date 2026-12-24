@@ -66,9 +66,9 @@ local. La imagen GPT-OSS es un solo comando y tarda unos 20 minutos:
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-El modelo por defecto `qwen3.8-27b-nvfp4-dflash2` necesita `vllm-node-next`, y el auxiliar
+El modelo por defecto `muse-glimmer-1.5-30b` necesita `vllm-node-glimmer`, y el auxiliar
 `vllm-node-dflash2`; los modelos Gemma y `qwen3.8-flash-next-nvfp4` necesitan
-`vllm-node-b12x`; `glm-5.3-flash-maya-s` necesita `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` y `mimo-v2.6-flash-uncensored-ds4` necesitan `vllm-node-ds4`; los modelos Qwen4 necesitan `vllm-node-qwen4`; los modelos Mistral 5 Nano necesitan `vllm-node-mistral5`; los modelos Muse Glimmer necesitan `vllm-node-glimmer`. Estas construcciones
+`vllm-node-b12x`; `glm-5.3-flash-maya-s` necesita `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` y `mimo-v2.6-flash-uncensored-ds4` necesitan `vllm-node-ds4`; los modelos Qwen4 necesitan `vllm-node-qwen4`; los modelos Mistral 5 Nano necesitan `vllm-node-mistral5`; los modelos Qwen3.8 27B necesitan `vllm-node-next`. Estas construcciones
 están en [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Descarga los pesos
@@ -123,8 +123,8 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | Modelo | Rol | Calidad | Contexto | Imagen |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | predeterminado, razonamiento activado, imágenes y vídeo, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
-| `muse-glimmer-1.5-30b` | contexto de 512K, razonamiento siempre activado, imágenes y vídeo, ~47 tok/s (203 con 8 flujos) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `muse-glimmer-1.5-30b` | predeterminado, contexto de 512K, razonamiento siempre activado, imágenes y vídeo, ~47 tok/s (203 con 8 flujos) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `qwen3.8-27b-nvfp4-dflash2` | razonamiento activado, imágenes y vídeo, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | preguntas más difíciles, ~49 tok/s, usa la GPU en exclusiva | 1.00 | 262144 | `vllm-node-b12x` |
 | `mistral-5-nano-95b-a7b` | contexto de 1M, razonamiento siempre activado, imágenes, ~62 tok/s (168 con 8 flujos), usa la GPU en exclusiva | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B, texto, ~17 tok/s, una petición a la vez | 0.99 | 262144 | `vllm-node-ds4` |

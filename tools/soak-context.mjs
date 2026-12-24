@@ -18,7 +18,7 @@ const DEFAULT_REQUIRED_HEADINGS = ["Summary", "Risks", "Next Changes"];
 const DEFAULT_STACK_TERMS = ["validator", "waker", "gateway", "vllm", "container"];
 
 const DEFAULTS = {
-  model: "qwen3.8-27b-nvfp4-dflash2",
+  model: "muse-glimmer-1.5-30b",
   targetPromptTokens: null,
   concurrency: 5,
   requests: null,

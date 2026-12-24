@@ -64,9 +64,9 @@ GPT-OSS imajı tek bir komuttur ve yaklaşık 20 dakika sürer:
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-Varsayılan model `qwen3.8-27b-nvfp4-dflash2` `vllm-node-next`, yardımcı model `vllm-node-dflash2`
+Varsayılan model `muse-glimmer-1.5-30b` `vllm-node-glimmer`, yardımcı model `vllm-node-dflash2`
 gerektirir; Gemma modelleri ve `qwen3.8-flash-next-nvfp4` ise `vllm-node-b12x`,
-`glm-5.3-flash-maya-s` ise `vllm-node-maya`, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` ve `mimo-v2.6-flash-uncensored-ds4` ise `vllm-node-ds4`, Qwen4 modelleri ise `vllm-node-qwen4`, Mistral 5 Nano modelleri `vllm-node-mistral5`, Muse Glimmer modelleri ise `vllm-node-glimmer` gerektirir. Bu derlemeler
+`glm-5.3-flash-maya-s` ise `vllm-node-maya`, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` ve `mimo-v2.6-flash-uncensored-ds4` ise `vllm-node-ds4`, Qwen4 modelleri ise `vllm-node-qwen4`, Mistral 5 Nano modelleri `vllm-node-mistral5`, Qwen3.8 27B modelleri ise `vllm-node-next` gerektirir. Bu derlemeler
 [docs/runtime-baseline.md](docs/runtime-baseline.md) içindedir.
 
 ### 4. Ağırlıkları indirin
@@ -119,8 +119,8 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | Model | Rol | Kalite | Bağlam | İmaj |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | varsayılan, düşünme açık, görsel ve video, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
-| `muse-glimmer-1.5-30b` | 512K bağlam, düşünme hep açık, görsel ve video, ~47 tok/s (8 akışta 203) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `muse-glimmer-1.5-30b` | varsayılan, 512K bağlam, düşünme hep açık, görsel ve video, ~47 tok/s (8 akışta 203) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `qwen3.8-27b-nvfp4-dflash2` | düşünme açık, görsel ve video, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | en zor sorular, ~49 tok/s, GPU'yu tek başına kullanır | 1.00 | 262144 | `vllm-node-b12x` |
 | `mistral-5-nano-95b-a7b` | 1M bağlam, düşünme hep açık, görsel, ~62 tok/s (8 akışta 168), GPU'yu tek başına kullanır | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B, metin, ~17 tok/s, aynı anda tek istek | 0.99 | 262144 | `vllm-node-ds4` |

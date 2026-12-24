@@ -353,7 +353,7 @@
       }
     }
   },
-  "model": "dgx/qwen3.8-27b-nvfp4-dflash2-opencode",
+  "model": "dgx/muse-glimmer-1.5-30b",
   "small_model": "dgx/lfm2.5-1.2b",
   "compaction": {
     "auto": false

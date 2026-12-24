@@ -61,9 +61,9 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-يحتاج النموذج الافتراضي `qwen3.8-27b-nvfp4-dflash2` إلى `vllm-node-next` والنموذج المساعد إلى `vllm-node-dflash2`،
+يحتاج النموذج الافتراضي `muse-glimmer-1.5-30b` إلى `vllm-node-glimmer` والنموذج المساعد إلى `vllm-node-dflash2`،
 وتحتاج نماذج Gemma و`qwen3.8-flash-next-nvfp4` إلى `vllm-node-b12x`، ويحتاج
-`glm-5.3-flash-maya-s` إلى `vllm-node-maya`، و`ernie-5.5-flash-ds4` و`mimo-v2.6-flash-ds4` و`mimo-v2.6-flash-uncensored-ds4` إلى `vllm-node-ds4`، ونماذج Qwen4 إلى `vllm-node-qwen4`، ونماذج Mistral 5 Nano إلى `vllm-node-mistral5`، ونماذج Muse Glimmer إلى `vllm-node-glimmer`. خطوات بنائها في
+`glm-5.3-flash-maya-s` إلى `vllm-node-maya`، و`ernie-5.5-flash-ds4` و`mimo-v2.6-flash-ds4` و`mimo-v2.6-flash-uncensored-ds4` إلى `vllm-node-ds4`، ونماذج Qwen4 إلى `vllm-node-qwen4`، ونماذج Mistral 5 Nano إلى `vllm-node-mistral5`، ونماذج Qwen3.8 27B إلى `vllm-node-next`. خطوات بنائها في
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. تنزيل الأوزان
@@ -114,8 +114,8 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | النموذج | الدور | الجودة | السياق | الصورة |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | الافتراضي، التفكير مفعّل، صور وفيديو، نحو 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
-| `muse-glimmer-1.5-30b` | سياق 512K، التفكير مفعّل دائمًا، صور وفيديو، نحو 47 tok/s (203 عند 8 تدفقات) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `muse-glimmer-1.5-30b` | الافتراضي، سياق 512K، التفكير مفعّل دائمًا، صور وفيديو، نحو 47 tok/s (203 عند 8 تدفقات) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `qwen3.8-27b-nvfp4-dflash2` | التفكير مفعّل، صور وفيديو، نحو 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | أصعب الأسئلة، نحو 49 tok/s، يستخدم وحدة GPU وحده | 1.00 | 262144 | `vllm-node-b12x` |
 | `mistral-5-nano-95b-a7b` | سياق 1M، التفكير مفعّل دائمًا، صور، نحو 62 tok/s (168 عند 8 تدفقات)، يستخدم وحدة GPU وحده | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B، نص، نحو 17 tok/s، طلب واحد في كل مرة | 0.99 | 262144 | `vllm-node-ds4` |

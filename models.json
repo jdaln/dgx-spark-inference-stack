@@ -377,7 +377,7 @@
     "adapterOf": "qwen3.8-27b-nvfp4-dflash2",
     "lora": "pi",
     "sourceRecipe": "harness-hub/Qwen3.8-27B-pi-adapted (RL-trained LoRA for the pi harness) on the qwen3.8-27b-nvfp4-dflash2 lane",
-    "notes": "For pi: the pi harness adapter, served by the default lane beside the bare model. Measured 2026-12-05 at 8-way: quality 119/121 (bare 118-121); one stream 35 tok/s.",
+    "notes": "For pi: the pi harness adapter, served by the Qwen3.8 27B lane beside the bare model. Measured 2026-12-05 at 8-way: quality 119/121 (bare 118-121); one stream 35 tok/s.",
     "requestTimeoutSeconds": 3600
   },
   "qwen3.8-27b-nvfp4-dflash2-opencode": {
@@ -394,7 +394,7 @@
     "adapterOf": "qwen3.8-27b-nvfp4-dflash2",
     "lora": "opencode",
     "sourceRecipe": "harness-hub/Qwen3.8-27B-opencode-adapted (RL-trained LoRA for OpenCode) on the qwen3.8-27b-nvfp4-dflash2 lane",
-    "notes": "For OpenCode: the OpenCode harness adapter, served by the default lane beside the bare model. Measured 2026-12-05 at 8-way: quality 121/121 (bare 118-121).",
+    "notes": "For OpenCode: the OpenCode harness adapter, served by the Qwen3.8 27B lane beside the bare model. Measured 2026-12-05 at 8-way: quality 121/121 (bare 118-121).",
     "requestTimeoutSeconds": 3600
   },
   "qwen3.8-27b-nvfp4-dflash2-hermes": {
@@ -411,7 +411,7 @@
     "adapterOf": "qwen3.8-27b-nvfp4-dflash2",
     "lora": "hermes",
     "sourceRecipe": "harness-hub/Qwen3.8-27B-hermes-adapted (RL-trained LoRA for Hermes Agent) on the qwen3.8-27b-nvfp4-dflash2 lane",
-    "notes": "For Hermes Agent: the Hermes harness adapter, served by the default lane beside the bare model. Measured 2026-12-05 at 8-way: quality 121/121 (bare 118-121).",
+    "notes": "For Hermes Agent: the Hermes harness adapter, served by the Qwen3.8 27B lane beside the bare model. Measured 2026-12-05 at 8-way: quality 121/121 (bare 118-121).",
     "requestTimeoutSeconds": 3600
   },
   "qwen4-35b-a3b-uncensored-nvfp4": {
@@ -521,7 +521,7 @@
     "lora": "super",
     "experimental": true,
     "sourceRecipe": "harness-hub/Qwen3.8-27B-super-adapter (one rank-96 LoRA merged from the pi, OpenCode and Hermes adapters) on the qwen3.8-27b-nvfp4-dflash2 lane",
-    "notes": "The harness super-adapter on the default lane: one adapter for pi, OpenCode and Hermes. Its card reports higher scores with thinking on. Wired 2026-12-06 without its own benchmark."
+    "notes": "The harness super-adapter on the Qwen3.8 27B lane: one adapter for pi, OpenCode and Hermes. Its card reports higher scores with thinking on. Wired 2026-12-06 without its own benchmark."
   },
   "qwen3.8-27b-nvfp4-dflash2-think-pi": {
     "container": "vllm-qwen3.8-27b-nvfp4-dflash2",
@@ -539,7 +539,7 @@
     "lora": "think-pi",
     "experimental": true,
     "sourceRecipe": "harness-hub/Qwen3.8-27B-think-pi-adapted (pi adapter trained with thinking on) on the qwen3.8-27b-nvfp4-dflash2 lane",
-    "notes": "For pi with thinking on: the thinking-on pi adapter on the default lane. Wired 2026-12-06 without its own benchmark."
+    "notes": "For pi with thinking on: the thinking-on pi adapter on the Qwen3.8 27B lane. Wired 2026-12-06 without its own benchmark."
   },
   "qwen4-35b-a3b-nvfp4-pi": {
     "container": "vllm-qwen4-35b-a3b-nvfp4",

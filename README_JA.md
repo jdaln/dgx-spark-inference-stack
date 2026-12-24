@@ -62,9 +62,9 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-デフォルトモデル `qwen3.8-27b-nvfp4-dflash2` には `vllm-node-next`、ユーティリティモデルには `vllm-node-dflash2`、
+デフォルトモデル `muse-glimmer-1.5-30b` には `vllm-node-glimmer`、ユーティリティモデルには `vllm-node-dflash2`、
 Gemma モデルと `qwen3.8-flash-next-nvfp4` には `vllm-node-b12x`、`glm-5.3-flash-maya-s` には
-`vllm-node-maya`、`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4`、`mimo-v2.6-flash-uncensored-ds4` には `vllm-node-ds4`、Qwen4 モデルには `vllm-node-qwen4`、Mistral 5 Nano モデルには `vllm-node-mistral5`、Muse Glimmer モデルには `vllm-node-glimmer` が必要です。これらのビルド手順は
+`vllm-node-maya`、`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4`、`mimo-v2.6-flash-uncensored-ds4` には `vllm-node-ds4`、Qwen4 モデルには `vllm-node-qwen4`、Mistral 5 Nano モデルには `vllm-node-mistral5`、Qwen3.8 27B モデルには `vllm-node-next` が必要です。これらのビルド手順は
 [docs/runtime-baseline.md](docs/runtime-baseline.md) にあります。
 
 ### 4. 重みをダウンロードする
@@ -117,8 +117,8 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | モデル | 役割 | 品質 | コンテキスト | イメージ |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | デフォルト、思考オン、画像と動画、約 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
-| `muse-glimmer-1.5-30b` | 512K コンテキスト、思考は常にオン、画像と動画、約 47 tok/s（8 ストリームで 203） | 1.00 | 524288 | `vllm-node-glimmer` |
+| `muse-glimmer-1.5-30b` | デフォルト、512K コンテキスト、思考は常にオン、画像と動画、約 47 tok/s（8 ストリームで 203） | 1.00 | 524288 | `vllm-node-glimmer` |
+| `qwen3.8-27b-nvfp4-dflash2` | 思考オン、画像と動画、約 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | 最も難しい質問、約 49 tok/s、GPU を単独で使用 | 1.00 | 262144 | `vllm-node-b12x` |
 | `mistral-5-nano-95b-a7b` | 1M コンテキスト、思考は常にオン、画像、約 62 tok/s（8 ストリームで 168）、GPU を単独で使用 | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B、テキスト、約 17 tok/s、1 リクエストずつ | 0.99 | 262144 | `vllm-node-ds4` |

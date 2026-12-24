@@ -63,9 +63,9 @@ bộ. Image GPT-OSS chỉ cần một lệnh và mất khoảng 20 phút:
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-Mô hình mặc định `qwen3.8-27b-nvfp4-dflash2` cần `vllm-node-next`, mô hình tiện ích cần `vllm-node-dflash2`;
+Mô hình mặc định `muse-glimmer-1.5-30b` cần `vllm-node-glimmer`, mô hình tiện ích cần `vllm-node-dflash2`;
 các mô hình Gemma và `qwen3.8-flash-next-nvfp4` cần `vllm-node-b12x`;
-`glm-5.3-flash-maya-s` cần `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` và `mimo-v2.6-flash-uncensored-ds4` cần `vllm-node-ds4`; các mô hình Qwen4 cần `vllm-node-qwen4`; các mô hình Mistral 5 Nano cần `vllm-node-mistral5`; các mô hình Muse Glimmer cần `vllm-node-glimmer`. Cách build các image này nằm trong
+`glm-5.3-flash-maya-s` cần `vllm-node-maya`; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` và `mimo-v2.6-flash-uncensored-ds4` cần `vllm-node-ds4`; các mô hình Qwen4 cần `vllm-node-qwen4`; các mô hình Mistral 5 Nano cần `vllm-node-mistral5`; các mô hình Qwen3.8 27B cần `vllm-node-next`. Cách build các image này nằm trong
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Tải trọng số
@@ -118,8 +118,8 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | Mô hình | Vai trò | Chất lượng | Ngữ cảnh | Image |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | mặc định, bật suy luận, ảnh và video, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
-| `muse-glimmer-1.5-30b` | ngữ cảnh 512K, luôn bật suy luận, ảnh và video, ~47 tok/s (203 với 8 luồng) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `muse-glimmer-1.5-30b` | mặc định, ngữ cảnh 512K, luôn bật suy luận, ảnh và video, ~47 tok/s (203 với 8 luồng) | 1.00 | 524288 | `vllm-node-glimmer` |
+| `qwen3.8-27b-nvfp4-dflash2` | bật suy luận, ảnh và video, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | câu hỏi khó nhất, ~49 tok/s, dùng GPU một mình | 1.00 | 262144 | `vllm-node-b12x` |
 | `mistral-5-nano-95b-a7b` | ngữ cảnh 1M, luôn bật suy luận, ảnh, ~62 tok/s (168 với 8 luồng), dùng GPU một mình | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B, văn bản, ~17 tok/s, mỗi lần một yêu cầu | 0.99 | 262144 | `vllm-node-ds4` |

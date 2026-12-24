@@ -60,9 +60,9 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dockerfile .
 ```
 
-預設模型 `qwen3.8-27b-nvfp4-dflash2` 需要 `vllm-node-next`，輔助模型需要 `vllm-node-dflash2`；Gemma 模型和
+預設模型 `muse-glimmer-1.5-30b` 需要 `vllm-node-glimmer`，輔助模型需要 `vllm-node-dflash2`；Gemma 模型和
 `qwen3.8-flash-next-nvfp4` 需要 `vllm-node-b12x`；`glm-5.3-flash-maya-s` 需要
-`vllm-node-maya`；`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4` 和 `mimo-v2.6-flash-uncensored-ds4` 需要 `vllm-node-ds4`；Qwen4 模型需要 `vllm-node-qwen4`；Mistral 5 Nano 模型需要 `vllm-node-mistral5`；Muse Glimmer 模型需要 `vllm-node-glimmer`。這些映像的建置見
+`vllm-node-maya`；`ernie-5.5-flash-ds4`、`mimo-v2.6-flash-ds4` 和 `mimo-v2.6-flash-uncensored-ds4` 需要 `vllm-node-ds4`；Qwen4 模型需要 `vllm-node-qwen4`；Mistral 5 Nano 模型需要 `vllm-node-mistral5`；Qwen3.8 27B 模型需要 `vllm-node-next`。這些映像的建置見
 [docs/runtime-baseline.md](docs/runtime-baseline.md)。
 
 ### 4. 下載權重
@@ -113,8 +113,8 @@ bash tools/test-lane.sh gpt-oss-20b
 
 | 模型 | 角色 | 品質 | 上下文 | 映像 |
 |---|---|---:|---:|---|
-| `qwen3.8-27b-nvfp4-dflash2` | 預設，開啟思考，影像與影片，約 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
-| `muse-glimmer-1.5-30b` | 512K 上下文，思考始終開啟，影像與影片，約 47 tok/s（8 路並行 203） | 1.00 | 524288 | `vllm-node-glimmer` |
+| `muse-glimmer-1.5-30b` | 預設，512K 上下文，思考始終開啟，影像與影片，約 47 tok/s（8 路並行 203） | 1.00 | 524288 | `vllm-node-glimmer` |
+| `qwen3.8-27b-nvfp4-dflash2` | 開啟思考，影像與影片，約 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
 | `qwen3.8-flash-next-nvfp4` | 最難的問題，約 49 tok/s，獨占 GPU | 1.00 | 262144 | `vllm-node-b12x` |
 | `mistral-5-nano-95b-a7b` | 1M 上下文，思考始終開啟，影像，約 62 tok/s（8 路並行 168），獨占 GPU | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B，文字，約 17 tok/s，一次一個請求 | 0.99 | 262144 | `vllm-node-ds4` |

@@ -138,7 +138,7 @@ another lane:
 inside the waker container:
 
 ```bash
-*/4 * * * * docker exec vllm-waker node -e "fetch('http://127.0.0.1:18080/touch/vllm-qwen3.8-27b-nvfp4-dflash2',{method:'POST'})"
+*/4 * * * * docker exec vllm-waker node -e "fetch('http://127.0.0.1:18080/touch/vllm-muse-glimmer-1.5-30b',{method:'POST'})"
 ```
 
 Or set `IDLE_STOP_SECONDS=0` to turn idle stop off for every lane.

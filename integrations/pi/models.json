@@ -9,6 +9,9 @@
           "id": "qwen3.8-27b-nvfp4-dflash2",
           "name": "Qwen 3.8 27B NVFP4 DFlash2",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text",
             "image"
@@ -26,6 +29,9 @@
           "id": "qwen3.8-27b-nvfp4-dflash2-pi",
           "name": "Qwen 3.8 27B NVFP4 DFlash2 + pi adapter",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text",
             "image"
@@ -43,6 +49,9 @@
           "id": "qwen3.8-27b-nvfp4-dflash2-think-pi",
           "name": "Qwen 3.8 27B NVFP4 DFlash2 + think-pi adapter",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text",
             "image"
@@ -60,6 +69,9 @@
           "id": "qwen3.8-27b-nvfp4-dflash2-super",
           "name": "Qwen 3.8 27B NVFP4 DFlash2 + harness super-adapter",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text",
             "image"
@@ -109,6 +121,9 @@
           "id": "gemma4-26b-a4b",
           "name": "Gemma 4 26B A4B",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text",
             "image"
@@ -126,6 +141,9 @@
           "id": "medgemma-2-26b-a4b",
           "name": "MedGemma 2 26B A4B",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text",
             "image"
@@ -143,6 +161,9 @@
           "id": "qwen3.8-flash-next-nvfp4",
           "name": "Qwen 3.8 Flash Next NVFP4",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text",
             "image"
@@ -160,6 +181,9 @@
           "id": "ornith-1.5-122b-nvfp4",
           "name": "Ornith 1.5 122B NVFP4",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text",
             "image"
@@ -177,6 +201,10 @@
           "id": "glm-5.3-flash-maya-s",
           "name": "GLM 5.3 Flash Maya-S",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "max": "max"
+          },
           "input": [
             "text"
           ],
@@ -193,6 +221,10 @@
           "id": "glm-5.3-flash-maya-s-ablated",
           "name": "GLM 5.3 Flash Maya-S Ablated",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "max": "max"
+          },
           "input": [
             "text"
           ],
@@ -209,6 +241,9 @@
           "id": "ernie-5.5-flash-ds4",
           "name": "ERNIE 5.5 Flash Preview (ds4)",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text"
           ],
@@ -225,6 +260,9 @@
           "id": "mimo-v2.6-flash-ds4",
           "name": "MiMo V2.6 Flash (ds4)",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text",
             "image"
@@ -242,6 +280,9 @@
           "id": "mimo-v2.6-flash-uncensored-ds4",
           "name": "MiMo V2.6 Flash Uncensored (ds4)",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text",
             "image"
@@ -291,6 +332,9 @@
           "id": "huihui-qwen3.8-27b-abliterated-nvfp4",
           "name": "Huihui Qwen3.8 27B Abliterated (NVFP4)",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text",
             "image"
@@ -308,6 +352,9 @@
           "id": "inkling-2-mini",
           "name": "Inkling 2 Mini",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null
+          },
           "input": [
             "text",
             "image"
@@ -325,6 +372,9 @@
           "id": "inkling-2-mini-pi",
           "name": "Inkling 2 Mini + pi adapter",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null
+          },
           "input": [
             "text",
             "image"
@@ -342,6 +392,9 @@
           "id": "inkling-2-mini-abliterated",
           "name": "Inkling 2 Mini Abliterated",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null
+          },
           "input": [
             "text",
             "image"
@@ -359,6 +412,9 @@
           "id": "qwen3.8-27b-nvfp4-dflash2-twin",
           "name": "Qwen 3.8 27B NVFP4 DFlash2 (twin)",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text",
             "image"
@@ -376,6 +432,9 @@
           "id": "huihui-qwen3.8-27b-abliterated-nvfp4-twin",
           "name": "Huihui Qwen3.8 27B Abliterated (NVFP4, twin)",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text",
             "image"
@@ -393,6 +452,9 @@
           "id": "inkling-2-mini-twin",
           "name": "Inkling 2 Mini (twin)",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null
+          },
           "input": [
             "text",
             "image"
@@ -410,6 +472,9 @@
           "id": "inkling-2-mini-abliterated-twin",
           "name": "Inkling 2 Mini Abliterated (twin)",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null
+          },
           "input": [
             "text",
             "image"
@@ -427,6 +492,10 @@
           "id": "qwen4-35b-a3b-nvfp4",
           "name": "Qwen4 35B-A3B NVFP4",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "xhigh": "xhigh"
+          },
           "input": [
             "text",
             "image"
@@ -444,6 +513,10 @@
           "id": "qwen4-35b-a3b-nvfp4-pi",
           "name": "Qwen4 35B-A3B NVFP4 + pi adapter",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "xhigh": "xhigh"
+          },
           "input": [
             "text",
             "image"
@@ -461,6 +534,10 @@
           "id": "qwen4-35b-a3b-nvfp4-omp",
           "name": "Qwen4 35B-A3B NVFP4 + Oh My Pi adapter (xhigh preview)",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "xhigh": "xhigh"
+          },
           "input": [
             "text",
             "image"
@@ -478,6 +555,10 @@
           "id": "qwen4-35b-a3b-uncensored-nvfp4",
           "name": "Qwen4 35B-A3B Uncensored NVFP4",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "xhigh": "xhigh"
+          },
           "input": [
             "text",
             "image"
@@ -495,6 +576,10 @@
           "id": "qwen4-35b-a3b-nvfp4-twin",
           "name": "Qwen4 35B-A3B NVFP4 (twin)",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "xhigh": "xhigh"
+          },
           "input": [
             "text",
             "image"
@@ -512,6 +597,9 @@
           "id": "lfm3-1.7b",
           "name": "LFM3 1.7B",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none"
+          },
           "input": [
             "text"
           ],
@@ -528,6 +616,11 @@
           "id": "mistral-5-nano-95b-a7b",
           "name": "Mistral 5 Nano 95B-A7B",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "max": "max"
+          },
           "input": [
             "text",
             "image"
@@ -545,6 +638,11 @@
           "id": "mistral-5-nano-95b-a7b-abliterated",
           "name": "Mistral 5 Nano 95B-A7B abliterated",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "max": "max"
+          },
           "input": [
             "text",
             "image"
@@ -562,6 +660,11 @@
           "id": "mistral-5-nano-95b-a7b-twin",
           "name": "Mistral 5 Nano 95B-A7B twin",
           "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "max": "max"
+          },
           "input": [
             "text"
           ],

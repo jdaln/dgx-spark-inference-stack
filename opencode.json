@@ -17,7 +17,9 @@
       "name": "DGX Spark (local)",
       "options": {
         "baseURL": "http://localhost:8009/v1",
-        "apiKey": "63TestTOKEN0REPLACEME"
+        "apiKey": "63TestTOKEN0REPLACEME",
+        "headerTimeout": 3600000,
+        "chunkTimeout": 3600000
       },
       "models": {
         "gpt-oss-20b": {
@@ -38,6 +40,15 @@
           "name": "Gemma 4 26B A4B",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 8192
@@ -52,6 +63,15 @@
           "name": "MedGemma 2 26B A4B",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 131072,
             "output": 8192
@@ -66,15 +86,47 @@
           "name": "Qwen 3.8 Flash Next NVFP4",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 8192
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "medium": {
+              "reasoningEffort": "medium"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
           }
         },
         "ornith-1.5-122b-nvfp4": {
           "name": "Ornith 1.5 122B NVFP4",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
@@ -87,6 +139,20 @@
           "limit": {
             "context": 131072,
             "output": 40960
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "high": {
+              "reasoningEffort": "high"
+            },
+            "max": {
+              "reasoningEffort": "max"
+            }
           }
         },
         "glm-5.3-flash-maya-s-ablated": {
@@ -96,6 +162,20 @@
           "limit": {
             "context": 131072,
             "output": 40960
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "high": {
+              "reasoningEffort": "high"
+            },
+            "max": {
+              "reasoningEffort": "max"
+            }
           }
         },
         "ernie-5.5-flash-ds4": {
@@ -111,6 +191,15 @@
           "name": "MiMo V2.6 Flash (ds4)",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
@@ -120,6 +209,15 @@
           "name": "MiMo V2.6 Flash Uncensored (ds4)",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
@@ -129,9 +227,32 @@
           "name": "Qwen 3.8 27B NVFP4 DFlash2",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "medium": {
+              "reasoningEffort": "medium"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
           }
         },
         "lfm2.5-1.2b": {
@@ -155,15 +276,47 @@
           "name": "Huihui Qwen3.8 27B Abliterated (NVFP4)",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "medium": {
+              "reasoningEffort": "medium"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
           }
         },
         "inkling-2-mini": {
           "name": "Inkling 2 Mini",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
@@ -173,6 +326,15 @@
           "name": "Inkling 2 Mini Abliterated",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
@@ -182,24 +344,79 @@
           "name": "Qwen 3.8 27B NVFP4 DFlash2 (twin)",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "medium": {
+              "reasoningEffort": "medium"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
           }
         },
         "huihui-qwen3.8-27b-abliterated-nvfp4-twin": {
           "name": "Huihui Qwen3.8 27B Abliterated (NVFP4, twin)",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "medium": {
+              "reasoningEffort": "medium"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
           }
         },
         "inkling-2-mini-twin": {
           "name": "Inkling 2 Mini (twin)",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
@@ -209,6 +426,15 @@
           "name": "Inkling 2 Mini Abliterated (twin)",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
@@ -218,45 +444,160 @@
           "name": "Qwen 3.8 27B NVFP4 DFlash2 + OpenCode adapter",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "medium": {
+              "reasoningEffort": "medium"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
           }
         },
         "qwen4-35b-a3b-nvfp4": {
           "name": "Qwen4 35B-A3B NVFP4",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "high": {
+              "reasoningEffort": "high"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
           }
         },
         "qwen4-35b-a3b-nvfp4-opencode": {
           "name": "Qwen4 35B-A3B NVFP4 + OpenCode adapter (xhigh preview)",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "high": {
+              "reasoningEffort": "high"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
           }
         },
         "qwen4-35b-a3b-uncensored-nvfp4": {
           "name": "Qwen4 35B-A3B Uncensored NVFP4",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "high": {
+              "reasoningEffort": "high"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
           }
         },
         "qwen4-35b-a3b-nvfp4-twin": {
           "name": "Qwen4 35B-A3B NVFP4 (twin)",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "high": {
+              "reasoningEffort": "high"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
           }
         },
         "lfm3-1.7b": {
@@ -272,27 +613,78 @@
           "name": "Qwen 3.8 27B NVFP4 DFlash2 + harness super-adapter",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "output": 32768
+          },
+          "variants": {
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "medium": {
+              "reasoningEffort": "medium"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
           }
         },
         "mistral-5-nano-95b-a7b": {
           "name": "Mistral 5 Nano 95B-A7B",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 1048576,
             "output": 32768
+          },
+          "variants": {
+            "max": {
+              "reasoningEffort": "max"
+            }
           }
         },
         "mistral-5-nano-95b-a7b-abliterated": {
           "name": "Mistral 5 Nano 95B-A7B abliterated",
           "reasoning": true,
           "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 1048576,
             "output": 32768
+          },
+          "variants": {
+            "max": {
+              "reasoningEffort": "max"
+            }
           }
         },
         "mistral-5-nano-95b-a7b-twin": {
@@ -302,6 +694,11 @@
           "limit": {
             "context": 262144,
             "output": 32768
+          },
+          "variants": {
+            "max": {
+              "reasoningEffort": "max"
+            }
           }
         },
         "muse-glimmer-1.5-30b": {

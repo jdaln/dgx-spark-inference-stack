@@ -33,8 +33,6 @@ Two other models have an adapter trained inside OpenCode's agent loop:
 `dgx/qwen3.8-27b-nvfp4-dflash2-opencode` and, as an `xhigh` preview,
 `dgx/qwen4-35b-a3b-nvfp4-opencode`. See [Harness adapters](models.md#harness-adapters).
 
-On Linux, OpenCode's image input from clipboard and file paths is unreliable.
-
 ## pi
 
 Copy the provider config into pi's registry:
@@ -82,6 +80,24 @@ the DeepSeek Harness adapter's `xhigh` preview (context 262144, output up to 327
 
 ## Client notes
 
+- Effort: both rosters list each model's own levels. In OpenCode pick one with `--variant` or the
+  variant switch, in pi with `/thinking`. OpenCode offers none by itself for Qwen and GLM models,
+  and neither client offers a level above `high` unless its file names it. On
+  `muse-glimmer-1.5-30b` leave it unset: the default, `high`, scored no lower than `xhigh` on the
+  quality set.
+- Silence: vLLM sends a Muse Glimmer tool call only once it is complete, so a long file write is
+  silent for minutes; so are a fresh prompt of about 400k tokens and a slow first start. OpenCode
+  hangs up after five silent minutes and asks again from the start;
+  `opencode.json` sets `headerTimeout` and `chunkTimeout` to an hour, the gateway's own limit
+  (`timeout: false` does not cover this; tested on OpenCode 1.19.6). pi has the same limit in its
+  settings, not in the registry: set `"httpIdleTimeoutMs": 3600000` in `~/.pi/agent/settings.json`.
+  For Codex, set `stream_idle_timeout_ms` on the provider.
+- Size: in our OpenCode coding sessions no prompt passed 110k tokens and no answer reached the
+  32768-token limit, so the shipped limits leave room.
+- Pictures: both files mark the models that take images. For a model that is not marked, the client
+  leaves the picture out and tells the model so. Attach one (`--file` in OpenCode, `@file` in pi) or
+  let the agent open it by its path. Neither client sends video or sound; the API takes them on the
+  models that do.
 - Roster context limits are the measured client ceilings, at most the served context.
   Output is capped at 8192 tokens, less on small models. `ornith-1.5-122b-nvfp4` gets 32768:
   its thinking has no shorter effort level. The Qwen3.8 27B models (with their adapters, the

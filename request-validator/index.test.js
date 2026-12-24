@@ -40,6 +40,7 @@ function syntheticLane(overrides) {
     normalizeTextContent: false,
     speculativeDecoding: false,
     reasoningNeedsSpecialTokens: false,
+    jsonSchemaInTemplate: false,
     ...overrides
   };
 }
@@ -767,6 +768,51 @@ test("the Mistral 5 Nano lanes always think, on graded-mistral5, holding the GPU
     assert.equal(lane.thinkingDefault, "always", model);
     assert.equal(lane.lifecycle, "exclusive", model);
   }
+});
+
+// Glimmer 1.5's template takes low, medium, high and xhigh and raises on any other word; it has no
+// off switch, and it reads chat_template_kwargs (current_date, the effort).
+const glimmerLane = syntheticLane({ reasoningEffort: "graded-glimmer", thinkingDefault: "always" });
+const glimmer = (extra) => runProcess({ model: "test-lane", messages: [{ role: "user", content: "Is 91 prime?" }], ...extra }, glimmerLane);
+
+test("graded-glimmer maps every effort word onto the four its template takes", () => {
+  for (const [sent, got] of [["none", "low"], ["off", "low"], ["minimal", "low"], ["low", "low"], ["medium", "medium"],
+    ["high", "high"], ["auto", "high"], ["xhigh", "xhigh"], ["max", "xhigh"], ["LOW", "low"]]) {
+    assert.equal(glimmer({ reasoning_effort: sent }).reasoning_effort, got, sent);
+    assert.equal(glimmer({ chat_template_kwargs: { reasoning_effort: sent } }).reasoning_effort, got, `${sent} in chat_template_kwargs`);
+  }
+  assert.equal(glimmer({}).reasoning_effort, undefined, "no effort: the model's own default");
+});
+
+test("graded-glimmer keeps the template arguments that are not about thinking", () => {
+  const kept = glimmer({ reasoning_effort: "high", chat_template_kwargs: { enable_thinking: true, reasoning_effort: "none", current_date: "2026-12-23" } });
+  assert.equal(kept.reasoning_effort, "high", "the request's own effort wins over the template argument");
+  assert.deepEqual(kept.chat_template_kwargs, { current_date: "2026-12-23" });
+  const off = glimmer({ reasoning_effort: "max", chat_template_kwargs: { enable_thinking: false } });
+  assert.equal(off.reasoning_effort, "low");
+  assert.equal(off.chat_template_kwargs, undefined);
+});
+
+test("a JSON schema goes on to a template that writes it into the prompt", () => {
+  const lane = syntheticLane({ reasoningEffort: "graded-glimmer", thinkingDefault: "always", jsonSchemaInTemplate: true });
+  const run = (extra, target = lane) => runProcess({ model: "test-lane", messages: [{ role: "user", content: "Invent a person." }], ...extra }, target);
+  const response_format = { type: "json_schema", json_schema: { name: "person", schema: { type: "object", properties: { age: { type: "integer" } } } } };
+  const sent = run({ response_format, chat_template_kwargs: { enable_thinking: true, current_date: "2026-12-24" } });
+  assert.deepEqual(sent.chat_template_kwargs, { current_date: "2026-12-24", response_format });
+  assert.deepEqual(sent.response_format, response_format, "the engine still gets it");
+  assert.equal(run({ response_format: { type: "json_object" } }).chat_template_kwargs, undefined);
+  assert.equal(run({ response_format }, glimmerLane).chat_template_kwargs, undefined, "only on lanes that set the flag");
+  assert.throws(() => normalizeOne({ jsonSchemaInTemplate: "yes" }), /invalid jsonSchemaInTemplate/);
+});
+
+test("the Muse Glimmer lanes always think, on graded-glimmer", () => {
+  for (const model of Object.keys(MODEL_CONFIG).filter((id) => id.startsWith("muse-glimmer-1.5-30b"))) {
+    assert.equal(MODEL_CONFIG[model].reasoningEffort, "graded-glimmer", model);
+    assert.equal(MODEL_CONFIG[model].thinkingDefault, "always", model);
+    assert.equal(MODEL_CONFIG[model].reasoningEffortDefault, "high", model);
+    assert.equal(MODEL_CONFIG[model].jsonSchemaInTemplate, true, model);
+  }
+  assert.ok(MODEL_CONFIG["muse-glimmer-1.5-30b"]);
 });
 
 // The previews were trained at xhigh: they think at it unless the caller states an effort. The

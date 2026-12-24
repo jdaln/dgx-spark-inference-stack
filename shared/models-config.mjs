@@ -20,9 +20,11 @@ const ALLOWED_VALIDATOR_PROFILES = new Set([
 // unless the client sets it; "always" marks a model that always thinks (Inkling), which the
 // validator leaves as "template" and test-lane checks accordingly. reasoningEffort "binary" maps reasoning_effort onto
 // enable_thinking; "graded" maps it onto the levels Qwen3.8 templates accept, "graded-qwen4" onto
-// Qwen4's (xhigh, high, low, off), "graded-mistral5" onto Mistral 5's (max, high, low; never off).
+// Qwen4's (xhigh, high, low, off), "graded-mistral5" onto Mistral 5's (max, high, low; never off),
+// "graded-glimmer" onto Muse Glimmer 1.5's (xhigh, high, medium, low; never off).
 const ALLOWED_THINKING_DEFAULTS = new Set(["template", "off", "always"]);
-const ALLOWED_REASONING_EFFORT = new Set(["passthrough", "binary", "graded", "graded-qwen4", "graded-mistral5"]);
+const ALLOWED_REASONING_EFFORT = new Set(["passthrough", "binary", "graded", "graded-qwen4", "graded-mistral5",
+  "graded-glimmer"]);
 const ALLOWED_REASONING_EFFORT_DEFAULTS = new Set(["none", "low", "medium", "high", "xhigh"]);
 
 // How long a lane may send nothing before its request ends with a 504: the whole wait for a
@@ -104,6 +106,7 @@ export function normalizeModelsConfig(raw, filePath) {
     const normalizeTextContent = value.normalizeTextContent ?? false;
     const speculativeDecoding = value.speculativeDecoding ?? false;
     const reasoningNeedsSpecialTokens = value.reasoningNeedsSpecialTokens ?? false;
+    const jsonSchemaInTemplate = value.jsonSchemaInTemplate ?? false;
     const experimental = value.experimental ?? false;
     const sourceRecipe = value.sourceRecipe ?? null;
     const notes = value.notes ?? null;
@@ -150,6 +153,9 @@ export function normalizeModelsConfig(raw, filePath) {
     if (typeof reasoningNeedsSpecialTokens !== "boolean") {
       fail(filePath, `model '${modelId}' has invalid reasoningNeedsSpecialTokens '${reasoningNeedsSpecialTokens}' (must be true or false)`);
     }
+    if (typeof jsonSchemaInTemplate !== "boolean") {
+      fail(filePath, `model '${modelId}' has invalid jsonSchemaInTemplate '${jsonSchemaInTemplate}' (must be true or false)`);
+    }
     if (typeof normalizeTextContent !== "boolean") {
       fail(filePath, `model '${modelId}' has invalid normalizeTextContent '${normalizeTextContent}' (must be true or false)`);
     }
@@ -195,6 +201,7 @@ export function normalizeModelsConfig(raw, filePath) {
       normalizeTextContent,
       speculativeDecoding,
       reasoningNeedsSpecialTokens,
+      jsonSchemaInTemplate,
       experimental,
       sourceRecipe,
       notes,

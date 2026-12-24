@@ -203,8 +203,9 @@ services:
       - ../cache/vllm-mistral-5-nano-95b-a7b-abliterated/tilelang:/root/.tilelang
 
   # Twin, experimental: the base lane at 0.48 of memory and a 262144 window, text only (no vision
-  # encoder: 51.7 GiB of weights instead of 54.8), 718k tokens of cache. Beside an Inkling twin
-  # only with CO_RUN_BUDGET=0.80; at the default it runs alone. Where it helps is not established.
+  # encoder: 51.7 GiB of weights instead of 54.8), 718k tokens of cache. At the default
+  # CO_RUN_BUDGET it runs beside the Muse Glimmer twin (0.27); beside an Inkling twin only at 0.80.
+  # Where it helps is not established.
   vllm-mistral-5-nano-95b-a7b-twin:
     <<: *mistral5-lane
     container_name: vllm-mistral-5-nano-95b-a7b-twin

@@ -57,7 +57,7 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 
 ### 3. Bir çalışma imajı derleyin
 
-Modeller dört imaj üzerinde çalışır. Bir model yalnızca imajı yerelde derlenmişse başlar.
+Modeller birkaç imaj üzerinde çalışır. Bir model yalnızca imajı yerelde derlenmişse başlar.
 GPT-OSS imajı tek bir komuttur ve yaklaşık 20 dakika sürer:
 
 ```bash
@@ -66,7 +66,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Varsayılan model `qwen3.8-27b-nvfp4-dflash2` `vllm-node-next`, yardımcı model `vllm-node-dflash2`
 gerektirir; Gemma modelleri ve `qwen3.8-flash-next-nvfp4` ise `vllm-node-b12x`,
-`glm-5.3-flash-maya-s` ise `vllm-node-maya`, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` ve `mimo-v2.6-flash-uncensored-ds4` ise `vllm-node-ds4`, Qwen4 modelleri ise `vllm-node-qwen4`, Mistral 5 Nano modelleri ise `vllm-node-mistral5` gerektirir. Bu derlemeler
+`glm-5.3-flash-maya-s` ise `vllm-node-maya`, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` ve `mimo-v2.6-flash-uncensored-ds4` ise `vllm-node-ds4`, Qwen4 modelleri ise `vllm-node-qwen4`, Mistral 5 Nano modelleri `vllm-node-mistral5`, Muse Glimmer modelleri ise `vllm-node-glimmer` gerektirir. Bu derlemeler
 [docs/runtime-baseline.md](docs/runtime-baseline.md) içindedir.
 
 ### 4. Ağırlıkları indirin
@@ -90,8 +90,8 @@ docker compose up -d
 docker compose --profile models up --no-start --no-build vllm-oss20b
 ```
 
-Servis adları [models.json](models.json) içindeki `container` değerleridir. Dört imajın
-hepsi derlendiğinde, tüm model konteynerlerini oluşturmak için servis adını kaldırın.
+Servis adları [models.json](models.json) içindeki `container` değerleridir. Tüm imajlar
+derlendiğinde, tüm model konteynerlerini oluşturmak için servis adını kaldırın.
 
 ## İlk istek
 
@@ -120,6 +120,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | Model | Rol | Kalite | Bağlam | İmaj |
 |---|---|---:|---:|---|
 | `qwen3.8-27b-nvfp4-dflash2` | varsayılan, düşünme açık, görsel ve video, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
+| `muse-glimmer-1.5-30b` | 512K bağlam, düşünme hep açık, görsel ve video, ~47 tok/s (8 akışta 203) | 1.00 | 524288 | `vllm-node-glimmer` |
 | `qwen3.8-flash-next-nvfp4` | en zor sorular, ~49 tok/s, GPU'yu tek başına kullanır | 1.00 | 262144 | `vllm-node-b12x` |
 | `mistral-5-nano-95b-a7b` | 1M bağlam, düşünme hep açık, görsel, ~62 tok/s (8 akışta 168), GPU'yu tek başına kullanır | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B, metin, ~17 tok/s, aynı anda tek istek | 0.99 | 262144 | `vllm-node-ds4` |
@@ -131,14 +132,14 @@ bash tools/test-lane.sh gpt-oss-20b
 
 Kalite: 8 eşzamanlı istekte kıyaslamanın kalite setinden geçilen oran.
 
-[docs/models.md](docs/models.md) 47 modelin tamamını ve sınırlarını listeler.
+[docs/models.md](docs/models.md) 49 modelin tamamını ve sınırlarını listeler.
 
 ## Belgeler
 
 - [Mimari](docs/architecture.md): bileşenler, istek akışı, uç noktalar, yaşam döngüsü.
 - [Yapılandırma](docs/configuration.md): ortam değişkenleri ve `models.json` alanları.
 - [Modeller](docs/models.md): katalog ve her modelin kısıtları.
-- [Çalışma temeli](docs/runtime-baseline.md): sekiz imaj ve nasıl derlendikleri.
+- [Çalışma temeli](docs/runtime-baseline.md): dokuz imaj ve nasıl derlendikleri.
 - [Entegrasyonlar](docs/integrations.md): Cline, OpenCode ve pi.
 - [Güvenlik](docs/security.md): konteyner sıkılaştırma, seccomp, SSH ile uzaktan erişim.
 - [Sorun giderme](docs/troubleshooting.md): sık arızalar ve yapılacaklar.
@@ -169,6 +170,7 @@ Bir güncellemeyi daha erken almak için Renovate Dependency Dashboard issue'sun
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: sansürsüz Qwen4 checkpoint'i (DealignAI Community Model License v0.3: yalnızca dahili kullanım).
 - **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2 (Health AI Developer Foundations kullanım koşulları: doğrulama olmadan klinik kararlar için değil).
 - **[Mistral AI](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview)**: Mistral 5 Nano ve üzerinde çalıştığı vLLM çatalı (Mistral 5 Ecosystem Open-Weight License: hizmet olarak model sunan işletmeler ve geliri 1 milyar ABD dolarını aşan şirketler ayrı lisans almalı).
+- **[Meta](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-NVFP4)**: Muse Glimmer 1.5 ve taslak modeli (Apache-2.0, kullanım politikasıyla). Buradaki ayarlar vLLM tarifinden ve [tonyd2wild](https://github.com/tonyd2wild/Muse-Glimmer-1.5-30B-NVFP4-DGX-Spark) ile [edihasaj](https://github.com/edihasaj/spark-muse-recipe) tarafından yapılan Spark çalışmalarından gelir.
 - **[Project Maya](https://github.com/mw00/project-maya)**: GLM-5.3-Flash'i tek bir Spark üzerinde çalıştıran motor ve Maya-S ağırlıkları.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): vektör nicemlenmiş ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash'u tek bir Spark üzerinde çalıştıran motor ve bu ağırlıklar.
 

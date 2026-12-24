@@ -1,0 +1,11 @@
+# Provenance for vllm-node-glimmer
+image_tag: vllm-node-glimmer
+gpu_arch: "12.1"   # GB10 / sm_121
+base_image: vllm/vllm-openai:muse-glimmer-15@sha256:7c2f42c2f79cecbca77046bd57f0c61c43295b1d7d48cf63148d7b190f49940f
+vllm_version: 0.36.0rc1.dev494+g3f8ad8ccd   # vllm-project/vllm#75696 (Muse Glimmer 1.5) and #76086 (its decoder speed-up)
+in_image: torch 2.14.0+cu130, transformers 5.27.1, flashinfer 0.7.7, humming 0.1.21.post1, Python 3.14
+build_command: docker compose --profile models build vllm-muse-glimmer-1.5-30b
+local_delta:
+  - ENTRYPOINT cleared   # the lanes' commands start with vllm serve
+  - vllm/tool_parsers/muse_glimmer_tool_parser.py keeps text arguments as text   # text_arguments.py; otherwise "546382" reaches the client as a number
+measured_by: https://vllm.ai/blog/2026-12-21-muse-glimmer-1-5   # the same image on one DGX Spark

@@ -12,6 +12,7 @@ include:
   - compose/models-mimo.yml
   - compose/models-qwen4.yml
   - compose/models-mistral.yml
+  - compose/models-muse.yml
 
 services:
   waker:

@@ -41,6 +41,7 @@ const MODEL_CONFIG = Object.fromEntries(
       normalizeTextContent: entry.normalizeTextContent,
       speculativeDecoding: entry.speculativeDecoding,
       reasoningNeedsSpecialTokens: entry.reasoningNeedsSpecialTokens,
+      jsonSchemaInTemplate: entry.jsonSchemaInTemplate,
       requestTimeoutSeconds: entry.requestTimeoutSeconds,
       // A LoRA adapter of another lane: the name its engine serves it under.
       lora: entry.lora
@@ -199,17 +200,48 @@ const MISTRAL5_GRADED_REASONING = {
   ])
 };
 
+// Glimmer 1.5's template takes low, medium, high and xhigh (its default), raises on any other
+// word and has no off switch. It reads other template arguments, which are kept.
+const GLIMMER_GRADED_REASONING = {
+  off: new Set(),
+  alwaysThinks: true,
+  readsTemplate: true,
+  levels: new Map([
+    ["none", "low"],
+    ["off", "low"],
+    ["minimal", "low"],
+    ["low", "low"],
+    ["medium", "medium"],
+    ["high", "high"],
+    ["auto", "high"],
+    ["xhigh", "xhigh"],
+    ["max", "xhigh"]
+  ])
+};
+
 const GRADED_REASONING = {
   graded: QWEN38_GRADED_REASONING,
   "graded-qwen4": QWEN4_GRADED_REASONING,
-  "graded-mistral5": MISTRAL5_GRADED_REASONING
+  "graded-mistral5": MISTRAL5_GRADED_REASONING,
+  "graded-glimmer": GLIMMER_GRADED_REASONING
 };
 
-// A model that always thinks reads no template switch: chat_template_kwargs is dropped, and a
-// thinking flag set to false asks for the lowest effort, over any effort sent with it.
+// A model that always thinks has no thinking switch: a thinking flag set to false asks for the
+// lowest effort, over any effort sent with it. Its engine reads chat_template_kwargs (Glimmer),
+// which then lose only the thinking flags and the effort, or it does not, and they are dropped.
 function applyAlwaysThinkingEffort(graded, targetConfig, data, chatTemplateKwargs, explicitThinking) {
   let requested = getRequestedReasoningEffort(data);
-  if (data.chat_template_kwargs !== undefined) {
+  if (graded.readsTemplate) {
+    const { enable_thinking: _flag, thinking: _alias, reasoning_effort: templateEffort, ...rest } = chatTemplateKwargs;
+    if (!requested && typeof templateEffort === "string") {
+      requested = templateEffort.trim().toLowerCase();
+    }
+    if (Object.keys(rest).length > 0) {
+      data.chat_template_kwargs = rest;
+    } else {
+      delete data.chat_template_kwargs;
+    }
+  } else if (data.chat_template_kwargs !== undefined) {
     delete data.chat_template_kwargs;
     log(`Dropped chat_template_kwargs for ${data.model}: its tokenizer reads no chat template`);
   }
@@ -234,6 +266,15 @@ function applyAlwaysThinkingEffort(graded, targetConfig, data, chatTemplateKwarg
   if (resolved !== requested) {
     log(`Mapped reasoning_effort=${requested} to ${resolved} for ${data.model}`);
   }
+}
+
+// Glimmer's template writes a JSON schema into the prompt when it is given one. vLLM neither passes
+// the request's on nor enforces it for this model, so without this the answer ignores the schema.
+function passJsonSchemaToTemplate(targetConfig, data) {
+  if (!targetConfig?.jsonSchemaInTemplate || data.response_format?.type !== "json_schema") {
+    return;
+  }
+  data.chat_template_kwargs = { ...(data.chat_template_kwargs ?? {}), response_format: data.response_format };
 }
 
 function applyGradedReasoningEffort(targetConfig, data) {
@@ -525,6 +566,7 @@ function processBody(body, targetConfig, url) {
 
     normalizeQwenThinkingFlag(targetConfig, data);
     applyGradedReasoningEffort(targetConfig, data);
+    passJsonSchemaToTemplate(targetConfig, data);
     applyOpenCodeReasoningEffort(targetConfig, data);
 
     if (shouldDisableThinkingByDefault(targetConfig, data)) {

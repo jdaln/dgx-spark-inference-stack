@@ -59,7 +59,7 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 
 ### 3. Construire une image d'exécution
 
-Les modèles tournent sur quatre images. Un modèle ne démarre que si son image est construite
+Les modèles tournent sur plusieurs images. Un modèle ne démarre que si son image est construite
 localement. L'image GPT-OSS tient en une commande et prend environ 20 minutes :
 
 ```bash
@@ -68,7 +68,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Le modèle par défaut `qwen3.8-27b-nvfp4-dflash2` demande `vllm-node-next`, l'utilitaire
 `vllm-node-dflash2` ; les modèles Gemma et `qwen3.8-flash-next-nvfp4` demandent
-`vllm-node-b12x` ; `glm-5.3-flash-maya-s` demande `vllm-node-maya` ; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` et `mimo-v2.6-flash-uncensored-ds4` demandent `vllm-node-ds4` ; les modèles Qwen4 demandent `vllm-node-qwen4` ; les modèles Mistral 5 Nano demandent `vllm-node-mistral5`. Ces constructions sont
+`vllm-node-b12x` ; `glm-5.3-flash-maya-s` demande `vllm-node-maya` ; `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` et `mimo-v2.6-flash-uncensored-ds4` demandent `vllm-node-ds4` ; les modèles Qwen4 demandent `vllm-node-qwen4` ; les modèles Mistral 5 Nano demandent `vllm-node-mistral5` ; les modèles Muse Glimmer demandent `vllm-node-glimmer`. Ces constructions sont
 décrites dans [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Télécharger les poids
@@ -92,8 +92,8 @@ docker compose up -d
 docker compose --profile models up --no-start --no-build vllm-oss20b
 ```
 
-Les noms de service sont les valeurs `container` de [models.json](models.json). Une fois les
-quatre images construites, retirez le nom de service pour créer tous les conteneurs de modèle.
+Les noms de service sont les valeurs `container` de [models.json](models.json). Une fois toutes
+les images construites, retirez le nom de service pour créer tous les conteneurs de modèle.
 
 ## Première requête
 
@@ -122,6 +122,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | Modèle | Rôle | Qualité | Contexte | Image |
 |---|---|---:|---:|---|
 | `qwen3.8-27b-nvfp4-dflash2` | par défaut, réflexion activée, images et vidéo, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
+| `muse-glimmer-1.5-30b` | contexte de 512K, réflexion toujours activée, images et vidéo, ~47 tok/s (203 à 8 flux) | 1.00 | 524288 | `vllm-node-glimmer` |
 | `qwen3.8-flash-next-nvfp4` | questions les plus difficiles, ~49 tok/s, occupe le GPU seul | 1.00 | 262144 | `vllm-node-b12x` |
 | `mistral-5-nano-95b-a7b` | contexte de 1M, réflexion toujours activée, images, ~62 tok/s (168 à 8 flux), occupe le GPU seul | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B, texte, ~17 tok/s, une requête à la fois | 0.99 | 262144 | `vllm-node-ds4` |
@@ -133,14 +134,14 @@ bash tools/test-lane.sh gpt-oss-20b
 
 Qualité : la part du jeu de qualité du benchmark réussie à 8 requêtes simultanées.
 
-[docs/models.md](docs/models.md) liste les 47 modèles et leurs limites.
+[docs/models.md](docs/models.md) liste les 49 modèles et leurs limites.
 
 ## Documentation
 
 - [Architecture](docs/architecture.md) : composants, flux des requêtes, endpoints, cycle de vie.
 - [Configuration](docs/configuration.md) : variables d'environnement et champs de `models.json`.
 - [Modèles](docs/models.md) : le catalogue et les contraintes de chaque modèle.
-- [Base d'exécution](docs/runtime-baseline.md) : les huit images et leur construction.
+- [Base d'exécution](docs/runtime-baseline.md) : les neuf images et leur construction.
 - [Intégrations](docs/integrations.md) : Cline, OpenCode et pi.
 - [Sécurité](docs/security.md) : durcissement des conteneurs, seccomp, accès distant par SSH.
 - [Dépannage](docs/troubleshooting.md) : pannes courantes et quoi faire.
@@ -172,6 +173,7 @@ Dashboard.
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)** : le checkpoint Qwen4 non censuré (DealignAI Community Model License v0.3 : usage interne uniquement).
 - **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)** : MedGemma 2 (conditions d'utilisation Health AI Developer Foundations : pas de décision clinique sans validation).
 - **[Mistral AI](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview)** : Mistral 5 Nano et le fork de vLLM sur lequel il tourne (Mistral 5 Ecosystem Open-Weight License : les activités de modèle en tant que service et les entreprises de plus d'un milliard de dollars de revenus ont besoin d'une licence distincte).
+- **[Meta](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-NVFP4)** : Muse Glimmer 1.5 et son modèle brouillon (Apache-2.0, avec une politique d'utilisation). Les réglages utilisés ici viennent de la recette de vLLM et des études sur Spark de [tonyd2wild](https://github.com/tonyd2wild/Muse-Glimmer-1.5-30B-NVFP4-DGX-Spark) et [edihasaj](https://github.com/edihasaj/spark-muse-recipe).
 - **[Project Maya](https://github.com/mw00/project-maya)** : le moteur et les poids Maya-S qui font tourner GLM-5.3-Flash sur un seul Spark.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica) : le moteur qui fait tourner un ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash quantifié vectoriellement sur un seul Spark, et ces poids.
 

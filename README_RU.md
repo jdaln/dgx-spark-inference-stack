@@ -57,7 +57,7 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 
 ### 3. Собрать образ
 
-Модели работают на четырёх образах. Модель запускается, только если её образ собран локально.
+Модели работают на нескольких образах. Модель запускается, только если её образ собран локально.
 Образ GPT-OSS собирается одной командой примерно за 20 минут:
 
 ```bash
@@ -66,7 +66,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 Модели по умолчанию `qwen3.8-27b-nvfp4-dflash2` нужен `vllm-node-next`, служебной модели —
 `vllm-node-dflash2`; моделям Gemma и `qwen3.8-flash-next-nvfp4` нужен `vllm-node-b12x`;
-модели `glm-5.3-flash-maya-s` нужен `vllm-node-maya`, моделям `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` и `mimo-v2.6-flash-uncensored-ds4` нужен `vllm-node-ds4`, моделям Qwen4 — `vllm-node-qwen4`, моделям Mistral 5 Nano — `vllm-node-mistral5`. Эти сборки описаны в
+модели `glm-5.3-flash-maya-s` нужен `vllm-node-maya`, моделям `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4` и `mimo-v2.6-flash-uncensored-ds4` нужен `vllm-node-ds4`, моделям Qwen4 — `vllm-node-qwen4`, моделям Mistral 5 Nano — `vllm-node-mistral5`, моделям Muse Glimmer — `vllm-node-glimmer`. Эти сборки описаны в
 [docs/runtime-baseline.md](docs/runtime-baseline.md).
 
 ### 4. Скачать веса
@@ -91,7 +91,7 @@ docker compose --profile models up --no-start --no-build vllm-oss20b
 ```
 
 Имена сервисов совпадают со значениями `container` в [models.json](models.json). Когда все
-четыре образа собраны, уберите имя сервиса, чтобы создать контейнеры всех моделей.
+образы собраны, уберите имя сервиса, чтобы создать контейнеры всех моделей.
 
 ## Первый запрос
 
@@ -120,6 +120,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | Модель | Роль | Качество | Контекст | Образ |
 |---|---|---:|---:|---|
 | `qwen3.8-27b-nvfp4-dflash2` | по умолчанию, размышление включено, изображения и видео, ~39 tok/s | 1.00 | 262144 | `vllm-node-next` |
+| `muse-glimmer-1.5-30b` | контекст 512K, размышление всегда включено, изображения и видео, ~47 tok/s (203 при 8 потоках) | 1.00 | 524288 | `vllm-node-glimmer` |
 | `qwen3.8-flash-next-nvfp4` | самые сложные вопросы, ~49 tok/s, занимает GPU одна | 1.00 | 262144 | `vllm-node-b12x` |
 | `mistral-5-nano-95b-a7b` | контекст 1M, размышление всегда включено, изображения, ~62 tok/s (168 при 8 потоках), занимает GPU одна | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B, текст, ~17 tok/s, по одному запросу | 0.99 | 262144 | `vllm-node-ds4` |
@@ -131,14 +132,14 @@ bash tools/test-lane.sh gpt-oss-20b
 
 Качество: доля набора качества бенчмарка, пройденная при 8 одновременных запросах.
 
-[docs/models.md](docs/models.md) перечисляет все 47 моделей и их ограничения.
+[docs/models.md](docs/models.md) перечисляет все 49 моделей и их ограничения.
 
 ## Документация
 
 - [Архитектура](docs/architecture.md): компоненты, путь запроса, эндпоинты, жизненный цикл.
 - [Конфигурация](docs/configuration.md): переменные окружения и поля `models.json`.
 - [Модели](docs/models.md): каталог и ограничения каждой модели.
-- [Базовые образы](docs/runtime-baseline.md): восемь образов и их сборка.
+- [Базовые образы](docs/runtime-baseline.md): девять образов и их сборка.
 - [Интеграции](docs/integrations.md): Cline, OpenCode и pi.
 - [Безопасность](docs/security.md): защита контейнеров, seccomp, удалённый доступ по SSH.
 - [Устранение неполадок](docs/troubleshooting.md): частые сбои и что делать.
@@ -169,6 +170,7 @@ Renovate раз в месяц обновляет дайджесты базовы
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: нецензурированный чекпойнт Qwen4 (DealignAI Community Model License v0.3: только для внутреннего использования).
 - **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2 (условия использования Health AI Developer Foundations: не для клинических решений без проверки).
 - **[Mistral AI](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview)**: Mistral 5 Nano и форк vLLM, на котором она работает (Mistral 5 Ecosystem Open-Weight License: бизнесу «модель как услуга» и компаниям с выручкой свыше 1 млрд долларов нужна отдельная лицензия).
+- **[Meta](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-NVFP4)**: Muse Glimmer 1.5 и её черновая модель (Apache-2.0, с политикой использования). Настройки взяты из рецепта vLLM и исследований на Spark от [tonyd2wild](https://github.com/tonyd2wild/Muse-Glimmer-1.5-30B-NVFP4-DGX-Spark) и [edihasaj](https://github.com/edihasaj/spark-muse-recipe).
 - **[Project Maya](https://github.com/mw00/project-maya)**: движок и веса Maya-S, на которых GLM-5.3-Flash работает на одном Spark.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): движок, на котором векторно квантованная ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash работает на одном Spark, и эти веса.
 

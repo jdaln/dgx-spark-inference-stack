@@ -1,6 +1,6 @@
 # Runtime baseline
 
-The eight runtime images and how to build them. A model starts only if its image exists
+The nine runtime images and how to build them. A model starts only if its image exists
 locally. `bash tools/download-weights.sh --list` shows which images are built.
 
 | Image | Override | Models | Build |
@@ -13,6 +13,7 @@ locally. `bash tools/download-weights.sh --list` shows which images are built.
 | `vllm-node-ds4` | `VLLM_TRACK_IMAGE_DS4` | `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4`, `mimo-v2.6-flash-uncensored-ds4` | One Dockerfile, about 15 minutes |
 | `vllm-node-qwen4` | `VLLM_TRACK_IMAGE_QWEN4` | `qwen4-35b-a3b-nvfp4`, its uncensored counterpart and its twin | One Dockerfile on vLLM's day-0 Qwen4 image, a minute |
 | `vllm-node-mistral5` | `VLLM_TRACK_IMAGE_MISTRAL5` | The Mistral 5 Nano models | One Dockerfile on the vLLM-Omni nightly image, about 10 minutes |
+| `vllm-node-glimmer` | `VLLM_TRACK_IMAGE_GLIMMER` | The Muse Glimmer models | One Dockerfile on vLLM's own Glimmer image, a minute |
 
 The upstream helper is [eugr/spark-vllm-docker](https://github.com/eugr/spark-vllm-docker),
 pinned to a commit. The four vLLM builds need `docker login nvcr.io` first.
@@ -83,6 +84,19 @@ docker compose --profile models build vllm-mistral-5-nano-95b-a7b
 ```
 
 Pins, patches and gates: [custom-docker-containers/vllm-node-mistral5/](../custom-docker-containers/vllm-node-mistral5/).
+
+## `vllm-node-glimmer`
+
+vLLM's own image for Muse Glimmer 1.5 (`vllm/vllm-openai:muse-glimmer-15`: vLLM PRs 75696 and
+76086, in no release yet), pinned by digest, plus one patch: text arguments of a tool call stay
+text instead of turning into numbers or booleans. The build applies it only on an exact match and
+checks it works. From the repo root:
+
+```bash
+docker compose --profile models build vllm-muse-glimmer-1.5-30b
+```
+
+Pins and the patch: [custom-docker-containers/vllm-node-glimmer/](../custom-docker-containers/vllm-node-glimmer/).
 
 ## Memory
 

@@ -233,7 +233,8 @@ services:
       - ../cache/vllm-qwen4-35b-a3b-uncensored-nvfp4/nv:/root/.nv
       - ../cache/vllm-qwen4-35b-a3b-uncensored-nvfp4/tilelang:/root/.tilelang
 
-  # Twin: the NVFP4 lane at 0.43, to run beside an Inkling twin (0.32) within CO_RUN_BUDGET.
+  # Twin: the NVFP4 lane at 0.43, to run beside a Muse Glimmer (0.27) or Inkling (0.32) twin within
+  # CO_RUN_BUDGET.
   # Same snapshot, tokenizer, draft and parsers as the parent; own caches.
   vllm-qwen4-35b-a3b-nvfp4-twin:
     <<: *qwen4-lane

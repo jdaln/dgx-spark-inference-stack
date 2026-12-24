@@ -700,7 +700,42 @@
     "coRunShare": 0.48,
     "experimental": true,
     "sourceRecipe": "Twin of mistral-5-nano-95b-a7b: same weights and shape, text only, at a share that runs beside an Inkling twin within a co-run budget of 0.80",
-    "notes": "Experimental: it runs, but where it helps is not established. Text only (no vision encoder), 0.48 of memory, 262144 window, 718k tokens of cache. Beside an Inkling twin only with CO_RUN_BUDGET=0.80; at the default 0.75 it runs alone. Tested 2026-12-22: co-run checks 6/6, a swarm of 4 agents on each twin 8/8 correct, 12.6 GiB free at the lowest.",
+    "notes": "Experimental: it runs, but where it helps is not established. Text only (no vision encoder), 0.48 of memory, 262144 window, 718k tokens of cache. At the default co-run budget it runs beside the Muse Glimmer twin (tested 2026-12-24: 6/6, swarm 8/8, 13 GiB free at the lowest); beside an Inkling twin only with CO_RUN_BUDGET=0.80. Tested 2026-12-22: co-run checks 6/6, a swarm of 4 agents on each twin 8/8 correct, 12.6 GiB free at the lowest.",
     "requestTimeoutSeconds": 3600
+  },
+  "muse-glimmer-1.5-30b": {
+    "container": "vllm-muse-glimmer-1.5-30b",
+    "port": 8000,
+    "maxModelLen": 524288,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "graded-glimmer",
+    "reasoningEffortDefault": "high",
+    "thinkingDefault": "always",
+    "lifecycle": "normal",
+    "multimodal": true,
+    "jsonSchemaInTemplate": true,
+    "speculativeDecoding": true,
+    "sourceRecipe": "meta-models/Muse-Glimmer-1.5-30B-NVFP4 (Meta, official: quantization-aware-trained NVFP4) with its DFlash-2 draft model, on vllm/vllm-openai:muse-glimmer-15; shape after vLLM's DGX Spark recipe, with FlashInfer attention and Humming kernels after tonyd2wild and the cap on reading long prompts after edihasaj",
+    "notes": "Thinking cannot be turned off: none, off and minimal run at low, max at xhigh. Default effort high: at xhigh one of 242 quality answers ran out of its 32768 tokens. Images and video (at most 112 frames). vLLM does not enforce tool_choice required or a named tool for this model; a JSON schema reaches it through its chat template. Measured 2026-12-24: ~47 tok/s on one stream, 203 at 8 streams, a 107k-token prompt read in 54 s, quality 242 of 242 at 8-way over two runs. Soak clean at 472,051 prompt tokens x2. 24 GiB of host memory free at the lowest, with 16 full-size images and two five-minute 1080p videos at once.",
+    "requestTimeoutSeconds": 3600
+  },
+  "muse-glimmer-1.5-30b-twin": {
+    "container": "vllm-muse-glimmer-1.5-30b-twin",
+    "port": 8000,
+    "maxModelLen": 262144,
+    "toolSupport": "full",
+    "validatorProfile": "default",
+    "reasoningEffort": "graded-glimmer",
+    "reasoningEffortDefault": "high",
+    "thinkingDefault": "always",
+    "lifecycle": "normal",
+    "multimodal": true,
+    "jsonSchemaInTemplate": true,
+    "speculativeDecoding": true,
+    "sourceRecipe": "Twin of muse-glimmer-1.5-30b: same weights and shape at a share that runs beside a Qwen twin within the co-run budget",
+    "notes": "Twin: 0.27 of memory, 262144 window, 480k tokens of cache; fits beside every other twin within the default co-run budget. Tested 2026-12-24 beside the Qwen3.8 27B, Qwen4 and Mistral 5 Nano twins: co-run checks 6/6 with each, a swarm of 4 agents on each twin 8/8 correct, 13 GiB free at the lowest. Soak clean at 236k prompt tokens x2. Thinking always on. Images, no video.",
+    "requestTimeoutSeconds": 3600,
+    "coRunShare": 0.27
   }
 }

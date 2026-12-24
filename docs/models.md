@@ -23,6 +23,7 @@ Model containers run offline. Download a model's weights before its first reques
 | `qwen4-35b-a3b-nvfp4-dsh` | Qwen4 | 262144 | yes | adapter | Qwen4 with the DeepSeek Harness adapter, an xhigh preview. Experimental. |
 | `qwen4-35b-a3b-nvfp4-omp` | Qwen4 | 262144 | yes | adapter | Qwen4 with the Oh My Pi adapter, an xhigh preview. Experimental. |
 | `qwen4-35b-a3b-uncensored-nvfp4` | Qwen4 | 262144 | yes |  | The lane above on dealignai's uncensored edit. Internal use only (license). |
+| `muse-glimmer-1.5-30b` | Glimmer | 524288 | yes | | Meta's Muse Glimmer 1.5, dense 30B. Thinking always on. ~47 tok/s, 203 tok/s at 8 streams. |
 | `mistral-5-nano-95b-a7b` | Mistral5 | 1048576 | yes | exclusive | Mistral 5 Nano, 95B with 6.7B active. Thinking always on. ~62 tok/s, 168 tok/s at 8 streams. |
 | `mistral-5-nano-95b-a7b-abliterated` | Mistral5 | 1048576 | yes | exclusive | The lane above on mrfakename's abliteration. Experimental. |
 | `ornith-1.5-122b-nvfp4` | DFlash2 | 262144 | yes | exclusive | Qwen3.5 MoE fine-tune. Thinking on. ~41 tok/s. |
@@ -47,12 +48,13 @@ Model containers run offline. Download a model's weights before its first reques
 | `llm-jp-4.1-32b-a3b` | Next | 65536 | | | Japanese and English. Experimental. ~66 tok/s. |
 | `artemis-31b` | B12X | 65536 | yes | exclusive | Roleplay, Gemma 4 31B fine-tune. Experimental. 15-35 tok/s. |
 | `apertus-v1.5-70b` | Next | 196608 | | exclusive | Multilingual. Experimental. ~5 tok/s. |
-| `qwen3.8-27b-nvfp4-dflash2-twin` | Next | 262144 | yes | twin | Executor, beside an Inkling twin. |
-| `huihui-qwen3.8-27b-abliterated-nvfp4-twin` | Next | 262144 | yes | twin | Executor, beside an Inkling twin. |
-| `qwen4-35b-a3b-nvfp4-twin` | Qwen4 | 262144 | yes | twin | Executor, beside an Inkling twin. |
-| `mistral-5-nano-95b-a7b-twin` | Mistral5 | 262144 | | twin | Text only. Experimental: runs beside an Inkling twin with `CO_RUN_BUDGET=0.80`; where it helps is not established. |
-| `inkling-2-mini-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
-| `inkling-2-mini-abliterated-twin` | Next | 262144 | yes | twin | Reviewer, beside a Qwen twin. |
+| `qwen3.8-27b-nvfp4-dflash2-twin` | Next | 262144 | yes | twin | 0.43 of memory. See [Twins](#twins). |
+| `huihui-qwen3.8-27b-abliterated-nvfp4-twin` | Next | 262144 | yes | twin | 0.43 of memory. See [Twins](#twins). |
+| `qwen4-35b-a3b-nvfp4-twin` | Qwen4 | 262144 | yes | twin | 0.43 of memory. See [Twins](#twins). |
+| `mistral-5-nano-95b-a7b-twin` | Mistral5 | 262144 | | twin | Text only, 0.48 of memory. Experimental: where it helps is not established. See [Twins](#twins). |
+| `muse-glimmer-1.5-30b-twin` | Glimmer | 262144 | yes | twin | 0.27 of memory: fits beside every other twin. See [Twins](#twins). |
+| `inkling-2-mini-twin` | Next | 262144 | yes | twin | 0.32 of memory. See [Twins](#twins). |
+| `inkling-2-mini-abliterated-twin` | Next | 262144 | yes | twin | 0.32 of memory. See [Twins](#twins). |
 | `lfm3-1.7b` | Next | 131072 | | | Small agent model, thinking on, tool calls. ~50 tok/s, 445 tok/s at 8 streams. |
 | `lfm2.5-1.2b` | DFlash2 | 32768 | | utility | Titles, tagging. Stays loaded. |
 
@@ -63,7 +65,7 @@ All models support tool calling except `lfm2.5-1.2b`. On `llm-jp-4.1-32b-a3b` an
   model's `notes`.
 - **exclusive**: takes the GPU alone; the utility helper is stopped while it runs.
 - **utility**: stays loaded next to one main model.
-- **twin**: runs beside one other twin (`coRunShare` in `models.json`): see [Twins](#twins).
+- **twin**: runs beside other twins while their shares fit the budget: see [Twins](#twins).
 - **adapter**: a LoRA served by its base model's container: see [Harness adapters](#harness-adapters).
 
 ## Constraints
@@ -191,6 +193,46 @@ fork with tonyd2wild's GB10 patches ([vllm-node-mistral5](../custom-docker-conta
   and runs the vision encoder on SDPA (the image's README, "R580").
 - Licence: the Mistral 5 Ecosystem Open-Weight License. Model-as-a-service businesses and
   companies above US$1B in revenue need a separate license from Mistral.
+
+### Muse Glimmer 1.5 lanes
+
+`muse-glimmer-1.5-30b` serves Meta's own NVFP4 checkpoint of Muse Glimmer 1.5 30B (released
+2026-12-18), trained for that precision, with its DFlash-2 draft model, on vLLM's Glimmer image
+([vllm-node-glimmer](../custom-docker-containers/vllm-node-glimmer/README.md)).
+
+- Thinking is always on. The model takes `low`, `medium`, `high` and `xhigh`. The validator maps
+  the other words: `none`, `off` and `minimal` run at `low`, `auto` at `high`, `max` at `xhigh`. A
+  request that names no effort runs at `high`: at the model's own default, `xhigh`, one of 242
+  quality answers thought through its 32768 tokens. The thinking text is in `message.reasoning`.
+- `tool_choice: "required"` or a named tool does not force a call: vLLM does not enforce them for
+  this model. `none` is honoured. A JSON schema (`response_format`) reaches the model through its
+  template and is followed, not enforced token by token.
+- The window is 512K tokens. The model allows 1M, but one fresh 1M prompt takes 34 minutes to read on
+  a DGX Spark in [Classmethod's test](https://dev.classmethod.jp/en/articles/dgx-spark-muse-glimmer-1-5-first-touch/)
+  (not repeated here), so two at once would pass the gateway's 60-minute limit.
+  `MUSE_GLIMMER_MAX_MODEL_LEN` raises it. A fresh 468k-token prompt was answered in 7.5 minutes
+  with other requests beside it.
+- While other requests run, a long new prompt is read at most 1024 tokens a step, so the others
+  keep answering: beside a fresh 180k-token prompt (115 s), short requests took 19 s at the median.
+- Sampling defaults to Meta's (temperature 1.0, top_p 0.95, top_k 64) for clients that send none.
+- Images, and one video a request (none on the twin). A full-size image is 4096 tokens and takes
+  about 4 seconds to read. At most 112 frames of a video are read: two a second up to 56 seconds,
+  spread over its length after that. vLLM refuses a request whose media decode to more than 716 MB,
+  with a 400 error: 1080p fits at any length, 4K up to 14 seconds.
+- It takes 0.50 of memory beside the utility helper, for 2.1M tokens of cache. Images and videos take
+  their memory from outside the share: with 16 full-size images and two five-minute 1080p videos at
+  once, 24 GiB of host memory stayed free.
+- Tuned 2026-12-23 and 24. All four shapes use the lossless BF16 cache and the same draft schedule
+  (15 tokens, 7 from 4 requests up), except the last, which trims drafts itself:
+
+  | Shape | 1 stream | 8 streams | 107k prompt | 4 agents, median turn | Quality at 8-way, two runs |
+  |---|---|---|---|---|---|
+  | FlashInfer attention, Humming kernels (served) | ~47 tok/s | 203-220 tok/s | 54 s | 10.5 s | 242 of 242 at `high`, 241 at `xhigh` |
+  | vLLM's recipe for the Spark | ~51 tok/s | 198 tok/s | 62 s | 11.0 s | 241 of 242 at `xhigh` |
+  | vLLM PR 75863's attention kernel | ~49 tok/s | 207 tok/s | 56 s | 12.5 s | |
+  | Triton attention, adaptive draft checks | ~48 tok/s | 205 tok/s | 87 s | 17.3 s | |
+
+  One-stream speeds swing by a few tok/s between runs. A start takes 1 to 4.5 minutes.
 
 ### `qwen3.8-flash-next-nvfp4`
 
@@ -389,26 +431,38 @@ validation.
 
 ### Twins
 
-A Qwen twin and an Inkling twin run at the same time, for agent swarms: Qwen executes,
-Inkling plans and reviews. The utility lane is stopped while two run. A request for any
-other main model gets a 429 until both are idle or stopped.
+Twins are lanes that can run at the same time, for agent swarms: for example, a Qwen twin executes
+while Muse Glimmer plans and reviews. They are not fixed pairs. Each twin books a share of memory
+(`coRunShare` in `models.json`), and any twins run together while their shares add up to at most
+`CO_RUN_BUDGET` (0.75, [configuration.md](configuration.md#waker)). At today's shares that is two at
+a time: the three smallest add up to 0.91. The utility lane is stopped while two run, and a request
+for any other main model gets a 429 until both are idle or stopped.
 
-- Qwen twins: 0.43 of memory, 8 requests at once, about 465k tokens of cache.
-- Inkling twins: 0.32 of memory, 2 requests at once, about 281k tokens of cache.
-- Measured with 4 Qwen agents and 2 Inkling agents reading documents through tool calls, up
-  to 52k tokens of context on Qwen and 108k on Inkling: every agent answered correctly, a
-  turn took about 50 s at the median, and 10.1 GiB of host memory stayed free (Qwen twin on
-  vLLM 0.34, 2026-12-05; 11.8 GiB on vLLM 0.26).
-- `qwen4-35b-a3b-nvfp4-twin`, same run: every agent correct, a Qwen4 turn took 17 s at the
-  median (29 s at the 95th percentile), the run 212 s instead of 471 s, and 18 GiB stayed free.
-  On RadixArk's larger checkpoint (2026-12-20, 4 agents on each twin, up to 52k and 55k tokens
-  of context): every agent correct, a Qwen4 turn took 11 s at the median (26 s at the 95th
-  percentile), and 17.3 GiB stayed free.
-- `mistral-5-nano-95b-a7b-twin`, experimental: text only, 0.48 of memory, 718k tokens of cache.
-  It runs beside an Inkling twin only with `CO_RUN_BUDGET=0.80`; at the default 0.75 it runs
-  alone. Tested 2026-12-22: 6 of 6 co-run checks, a swarm of 4 agents on each twin 8 of 8
-  correct (a Mistral turn 23 s at the median), 12.6 GiB free at the lowest. Where it helps is
-  not established.
+| Twin | Share | Cache | Requests at once |
+|---|---:|---:|---:|
+| Muse Glimmer 1.5 | 0.27 | 480k tokens | 8 |
+| Inkling 2 Mini | 0.32 | 281k tokens | 2 |
+| Qwen3.8 27B, Qwen4 35B-A3B | 0.43 | about 465k tokens | 8 |
+| Mistral 5 Nano (text only) | 0.48 | 718k tokens | 8 |
+
+An abliterated twin has the share of its original and fits beside the same twins.
+
+| Together | Shares | Tested: 4 agents on each twin, up to 52-55k tokens of context |
+|---|---:|---|
+| Muse Glimmer and Qwen3.8 27B | 0.70 | 2026-12-24: every agent correct; 13 GiB free at the lowest |
+| Muse Glimmer and Qwen4 | 0.70 | 2026-12-24: every agent correct; 23 GiB free |
+| Muse Glimmer and Mistral 5 Nano | 0.75 | 2026-12-24: every agent correct; 13 GiB free |
+| Muse Glimmer and Inkling | 0.59 | fits, not tested |
+| Inkling and Qwen4 | 0.75 | 2026-12-20: every agent correct; 17.3 GiB free |
+| Inkling and Qwen3.8 27B | 0.75 | 2026-12-05, 4 Qwen and 2 Inkling agents, up to 108k tokens on Inkling: every agent correct; 10.1 GiB free |
+| Inkling and Mistral 5 Nano | 0.80 | only with `CO_RUN_BUDGET=0.80`; 2026-12-22: every agent correct; 12.6 GiB free |
+| Two Qwen twins, or a Qwen twin and Mistral 5 Nano | 0.86 and up | do not fit |
+
+- Muse Glimmer fits beside every other twin. In the runs above its turns took 17 to 27 s at the
+  median, by the load of its partner; Qwen4's took 12 s, Mistral 5 Nano's 21 s, Qwen3.8 27B's 52 s.
+- For the 2026-12-24 runs, the free memory is the host's lowest during the start and the run, with
+  ComfyUI up but idle. A ComfyUI job beside two twins can run the host short.
+- Where the Mistral 5 Nano twin helps is not established: it stays experimental.
 
 ### Abliterated models
 

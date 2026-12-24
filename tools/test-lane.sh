@@ -2,8 +2,9 @@
 # Licensed under AGPL-3.0-or-later with additional terms: see LICENSE and NOTICE.
 # Gateway capability check for one or more lanes, driven by each lane's models.json flags:
 # cold start, chat with a system turn, leaked <pad> tokens, streaming, tokenize and
-# detokenize, tool calls with tool_choice auto and required, a streamed tool call, image
-# input, the reasoning-effort mapping and the default thinking state.
+# detokenize, tool calls with tool_choice auto and required, a streamed tool call, a JSON schema
+# and number-like text arguments (lanes with jsonSchemaInTemplate), image input, the
+# reasoning-effort mapping and the default thinking state.
 # Each lane is stopped after its checks, except the utility helper or with --keep.
 # Response bodies stay in tmp/test-lane/<model-id>/, the OK and FAIL lines in
 # tmp/test-lane/summary-<time>.txt.
@@ -180,6 +181,27 @@ test_lane() {
       pass "$m streamed tool call"
     else
       fail "$m streamed tool call: status $st, name '$name', arguments '${args:0:80}'"
+    fi
+  fi
+
+  # A lane that passes JSON schemas on through its chat template (Muse Glimmer): the answer must fit
+  # the schema. Its image also patches the tool parser: text that looks like a number must stay text.
+  if [[ "$(jq -r --arg m "$m" '.[$m].jsonSchemaInTemplate // false' "$MODELS_FILE")" == true ]]; then
+    body="$(jq -nc --arg m "$m" --argjson x "$extra" '{model: $m, messages: [{role: "user", content: "Invent a person."}], max_tokens: 4096, response_format: {type: "json_schema", json_schema: {name: "person", schema: {type: "object", properties: {full_name: {type: "string"}, age_years: {type: "integer"}}, required: ["full_name", "age_years"], additionalProperties: false}}}} + $x')"
+    f="$out/json-schema.json"
+    st="$(post /v1/chat/completions "$body" "$f")"
+    if [[ "$st" == 200 ]] && jq -e '.choices[0].message.content | fromjson | (.full_name | type == "string") and (.age_years | type == "number") and length == 2' "$f" >/dev/null 2>&1; then
+      pass "$m follows a JSON schema"
+    else
+      fail "$m JSON schema: status $st, $(summary "$f"), answer '$(content "$f" | head -c 80 | tr '\n' ' ')'"
+    fi
+    body="$(jq -nc --arg m "$m" --argjson x "$extra" '{model: $m, messages: [{role: "user", content: "Look up order 546382 for postcode 01234."}], max_tokens: 2048, tools: [{type: "function", function: {name: "lookup_order", description: "Look up an order", parameters: {type: "object", properties: {order_id: {type: "string"}, postcode: {type: "string"}}, required: ["order_id", "postcode"]}}}]} + $x')"
+    f="$out/tools-text-arguments.json"
+    st="$(post /v1/chat/completions "$body" "$f")"
+    if [[ "$st" == 200 ]] && jq -e '.choices[0].message.tool_calls[0].function.arguments | fromjson | .order_id == "546382" and .postcode == "01234"' "$f" >/dev/null 2>&1; then
+      pass "$m text tool arguments stay text"
+    else
+      fail "$m text tool arguments: status $st, $(summary "$f"), arguments $(jq -c '.choices[0].message.tool_calls[0].function.arguments // "none"' "$f" 2>/dev/null | head -c 120)"
     fi
   fi
 

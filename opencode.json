@@ -303,6 +303,52 @@
             "context": 262144,
             "output": 32768
           }
+        },
+        "muse-glimmer-1.5-30b": {
+          "name": "Muse Glimmer 1.5 30B",
+          "reasoning": true,
+          "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 524288,
+            "output": 32768
+          },
+          "variants": {
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
+          }
+        },
+        "muse-glimmer-1.5-30b-twin": {
+          "name": "Muse Glimmer 1.5 30B (twin)",
+          "reasoning": true,
+          "tool_call": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          },
+          "variants": {
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
+          }
         }
       }
     }

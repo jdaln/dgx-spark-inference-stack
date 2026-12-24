@@ -14,8 +14,10 @@ leaves a result file in `tmp/` (see [Results](#results)). Run `mkdir -p tmp/chec
    network only, Hugging Face offline from `/models`). Pin `--revision`. Use
    `--distributed-executor-backend mp`; Ray cannot place workers without a default route.
    Copy the lane's cache mounts too, renamed for the new container: `../cache/<container>/`
-   `vllm`, `triton`, `nv` and `tilelang`, plus `b12x` on the b12x image. They keep compile and
-   autotune results across container recreates and hold no request data. `validate-stack`
+   `vllm`, `triton`, `nv` and `tilelang`, plus `b12x` on the b12x image and `humming`
+   (`/root/.humming`) for a lane on Humming kernels: compiled in the 1 GiB RAM home, they can fill
+   it and fail the start with `No space left on device`. The mounts keep compile and autotune
+   results across container recreates and hold no request data. `validate-stack`
    fails if a lane lacks the vLLM cache or can write outside `./cache/<container>/`.
    Lanes run as uid 65532 (the anchors); `download-weights.sh` (step 4) creates their cache
    folders for that uid. A new vLLM fragment's anchors need the RAM `HOME` and `~/.cache`,

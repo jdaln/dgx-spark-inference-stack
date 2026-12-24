@@ -446,6 +446,43 @@ assert_equals "$(mistral5_shape "$MISTRAL5_TWIN_JSON" mistral-5-nano-95b-a7b-twi
 assert_flag_value "$MISTRAL5_TWIN_JSON" "--limit-mm-per-prompt" '{"image":0}' "mistral-5-nano-95b-a7b-twin loads no vision encoder"
 assert_equals "$(jq -r '.["mistral-5-nano-95b-a7b-twin"] | "\(.reasoningEffort) \(.thinkingDefault) \(.lifecycle) \(.multimodal)"' "$MODELS_FILE")" "graded-mistral5 always normal false" "mistral-5-nano-95b-a7b-twin maps efforts like the base, runs as a twin, takes no images"
 
+# Muse Glimmer 1.5: vLLM's own Glimmer build, pinned by digest; Meta's NVFP4 checkpoint and its
+# DFlash-2 draft model, both at pinned revisions; no checkpoint code.
+EXPECTED_GLIMMER_IMAGE="${VLLM_TRACK_IMAGE_GLIMMER:-vllm-node-glimmer}"
+GLIMMER_RECIPE="custom-docker-containers/vllm-node-glimmer"
+for _file in Dockerfile build-metadata.yaml README.md text_arguments.py; do
+    assert_repo_file "$GLIMMER_RECIPE/$_file" "the Glimmer recipe keeps $_file in the repo"
+done
+assert_equals "$(sed -n 's/^FROM vllm\/vllm-openai@//p' "$REPO_DIR/$GLIMMER_RECIPE/Dockerfile")" "$(sed -n 's/^base_image: .*@//p' "$REPO_DIR/$GLIMMER_RECIPE/build-metadata.yaml")" "the Glimmer Dockerfile and its metadata name the same base image digest"
+assert_repo_file_contains "$GLIMMER_RECIPE/Dockerfile" "RUN --network=none python3 -I /opt/vllm-node-glimmer/text_arguments.py" "vllm-node-glimmer keeps text tool arguments as text, applied and checked at build time, offline"
+GLIMMER_BASE_JSON="$(resolve_service_json "$ACTIVE_JSON" "muse-glimmer-1.5-30b")"
+assert_equals "$(jq -r '.image // ""' <<<"$GLIMMER_BASE_JSON")" "$EXPECTED_GLIMMER_IMAGE" "muse-glimmer-1.5-30b runs vllm-node-glimmer"
+assert_flag_value "$GLIMMER_BASE_JSON" "--model" "meta-models/Muse-Glimmer-1.5-30B-NVFP4" "muse-glimmer-1.5-30b serves Meta's own NVFP4 checkpoint"
+assert_equals "$(command_flag_value "$GLIMMER_BASE_JSON" "--revision" | grep -cE '^[0-9a-f]{40}$')" "1" "muse-glimmer-1.5-30b pins its checkpoint"
+assert_equals "$(command_flag_value "$GLIMMER_BASE_JSON" "--speculative-config" | jq -r '"\(.method) \(.model) \(.revision | test("^[0-9a-f]{40}$"))"')" "dflash meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant true" "muse-glimmer-1.5-30b drafts with Meta's model for this checkpoint, pinned"
+assert_command_lacks_flag "$GLIMMER_BASE_JSON" "--trust-remote-code" "muse-glimmer-1.5-30b runs no code from its model repository"
+assert_command_has_flag "$GLIMMER_BASE_JSON" "--exclude-tools-when-tool-choice-none" "muse-glimmer-1.5-30b leaves the tools out when tool_choice is none (its template would list them and it would call them)"
+for _flag in --tool-call-parser --reasoning-parser; do
+    assert_flag_value "$GLIMMER_BASE_JSON" "$_flag" "muse_glimmer" "muse-glimmer-1.5-30b parses its channel messages ($_flag)"
+done
+assert_equals "$(jq -r '.["muse-glimmer-1.5-30b"] | "\(.reasoningEffort) \(.thinkingDefault) \(.lifecycle) \(.multimodal)"' "$MODELS_FILE")" "graded-glimmer always normal true" "muse-glimmer-1.5-30b maps efforts onto Glimmer's levels, always thinks, runs beside the helper"
+
+# The twin: the base lane's shape at its own share and window.
+GLIMMER_TWIN_JSON="$(resolve_service_json "$ACTIVE_JSON" "muse-glimmer-1.5-30b-twin")"
+glimmer_shape() {
+    jq -c --arg id "$2" '.command as $c | [range(0; $c | length) as $i
+        | if $i > 0 and ($c[$i - 1] == "--max-model-len" or $c[$i - 1] == "--gpu-memory-utilization" or $c[$i - 1] == "--limit-mm-per-prompt") then "VALUE"
+          elif $c[$i] == "--skip-mm-profiling" or $c[$i] == "--media-io-kwargs" or ($i > 0 and $c[$i - 1] == "--media-io-kwargs") then empty
+          elif $c[$i] == $id then "ID" else $c[$i] end], .environment, .image' <<<"$1"
+}
+assert_equals "$(glimmer_shape "$GLIMMER_TWIN_JSON" muse-glimmer-1.5-30b-twin)" "$(glimmer_shape "$GLIMMER_BASE_JSON" muse-glimmer-1.5-30b)" "muse-glimmer-1.5-30b-twin runs the base lane's shape at its own share, window and media limits"
+assert_flag_value "$GLIMMER_BASE_JSON" "--limit-mm-per-prompt" '{"video":1}' "muse-glimmer-1.5-30b takes images and video"
+assert_flag_value "$GLIMMER_BASE_JSON" "--media-io-kwargs" '{"video":{"num_frames":112}}' "muse-glimmer-1.5-30b reads at most 112 frames of a video"
+assert_flag_value "$GLIMMER_TWIN_JSON" "--limit-mm-per-prompt" '{"video":0}' "muse-glimmer-1.5-30b-twin takes images, no video"
+assert_equals "$(jq '.command | index("--skip-mm-profiling") != null' <<<"$GLIMMER_BASE_JSON")" "true" "muse-glimmer-1.5-30b starts without a run of the largest video"
+assert_flag_value "$GLIMMER_TWIN_JSON" "--max-model-len" "262144" "muse-glimmer-1.5-30b-twin serves a 262144 window"
+assert_equals "$(jq -r '.["muse-glimmer-1.5-30b-twin"] | "\(.reasoningEffort) \(.thinkingDefault) \(.lifecycle) \(.multimodal)"' "$MODELS_FILE")" "graded-glimmer always normal true" "muse-glimmer-1.5-30b-twin behaves as the base lane"
+
 # LLM-jp parses its Harmony-style output with LLM-jp's own vLLM plugin, vendored and mounted.
 LLMJP_JSON="$(resolve_service_json "$ACTIVE_JSON" "llm-jp-4.1-32b-a3b")"
 assert_equals "$(jq -r '.image // ""' <<<"$LLMJP_JSON")" "$EXPECTED_NEXT_IMAGE" "llm-jp-4.1-32b-a3b runs vllm-node-next: its parser plugin needs vLLM 0.30 or later"

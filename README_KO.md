@@ -55,7 +55,7 @@ wget https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken \
 
 ### 3. 런타임 이미지 빌드하기
 
-모델은 네 개의 이미지에서 동작합니다. 모델은 자기 이미지가 로컬에 빌드되어 있을 때만
+모델은 여러 이미지에서 동작합니다. 모델은 자기 이미지가 로컬에 빌드되어 있을 때만
 시작합니다. GPT-OSS 이미지는 명령 하나로 빌드하며 약 20분 걸립니다:
 
 ```bash
@@ -64,7 +64,7 @@ docker build -t vllm-node-mxfp4 -f custom-docker-containers/vllm-node-mxfp4/Dock
 
 기본 모델 `qwen3.8-27b-nvfp4-dflash2`에는 `vllm-node-next`가, 유틸리티 모델에는 `vllm-node-dflash2`가, Gemma
 모델과 `qwen3.8-flash-next-nvfp4`에는 `vllm-node-b12x`가, `glm-5.3-flash-maya-s`에는
-`vllm-node-maya`가, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4`, `mimo-v2.6-flash-uncensored-ds4`에는 `vllm-node-ds4`가, Qwen4 모델에는 `vllm-node-qwen4`가, Mistral 5 Nano 모델에는 `vllm-node-mistral5`가 필요합니다. 이 빌드들은 모두
+`vllm-node-maya`가, `ernie-5.5-flash-ds4`, `mimo-v2.6-flash-ds4`, `mimo-v2.6-flash-uncensored-ds4`에는 `vllm-node-ds4`가, Qwen4 모델에는 `vllm-node-qwen4`가, Mistral 5 Nano 모델에는 `vllm-node-mistral5`가, Muse Glimmer 모델에는 `vllm-node-glimmer`가 필요합니다. 이 빌드들은 모두
 [docs/runtime-baseline.md](docs/runtime-baseline.md)에 있습니다.
 
 ### 4. 가중치 내려받기
@@ -88,7 +88,7 @@ docker compose up -d
 docker compose --profile models up --no-start --no-build vllm-oss20b
 ```
 
-서비스 이름은 [models.json](models.json)의 `container` 값입니다. 네 이미지를 모두 빌드했다면
+서비스 이름은 [models.json](models.json)의 `container` 값입니다. 모든 이미지를 빌드했다면
 서비스 이름을 빼서 모든 모델 컨테이너를 만드십시오.
 
 ## 첫 요청
@@ -118,6 +118,7 @@ bash tools/test-lane.sh gpt-oss-20b
 | 모델 | 역할 | 품질 | 컨텍스트 | 이미지 |
 |---|---|---:|---:|---|
 | `qwen3.8-27b-nvfp4-dflash2` | 기본, 사고 켜짐, 이미지와 동영상, 약 39 tok/s | 1.00 | 262144 | `vllm-node-next` |
+| `muse-glimmer-1.5-30b` | 512K 컨텍스트, 사고 항상 켜짐, 이미지와 동영상, 약 47 tok/s(8 스트림에서 203) | 1.00 | 524288 | `vllm-node-glimmer` |
 | `qwen3.8-flash-next-nvfp4` | 가장 어려운 질문, 약 49 tok/s, GPU를 단독 사용 | 1.00 | 262144 | `vllm-node-b12x` |
 | `mistral-5-nano-95b-a7b` | 1M 컨텍스트, 사고 항상 켜짐, 이미지, 약 62 tok/s(8 스트림에서 168), GPU를 단독 사용 | 1.00 | 1048576 | `vllm-node-mistral5` |
 | `ernie-5.5-flash-ds4` | 280B, 텍스트, 약 17 tok/s, 한 번에 요청 하나 | 0.99 | 262144 | `vllm-node-ds4` |
@@ -129,14 +130,14 @@ bash tools/test-lane.sh gpt-oss-20b
 
 품질: 동시 요청 8개에서 벤치마크 품질 세트를 통과한 비율.
 
-[docs/models.md](docs/models.md)에 47개 모델 전체와 한계가 있습니다.
+[docs/models.md](docs/models.md)에 49개 모델 전체와 한계가 있습니다.
 
 ## 문서
 
 - [아키텍처](docs/architecture.md): 구성 요소, 요청 흐름, 엔드포인트, 수명 주기.
 - [설정](docs/configuration.md): 환경 변수와 `models.json` 필드.
 - [모델](docs/models.md): 카탈로그와 모델별 제약.
-- [런타임 기준](docs/runtime-baseline.md): 여덟 이미지와 빌드 방법.
+- [런타임 기준](docs/runtime-baseline.md): 아홉 이미지와 빌드 방법.
 - [연동](docs/integrations.md): Cline, OpenCode, pi.
 - [보안](docs/security.md): 컨테이너 강화, seccomp, SSH 원격 접근.
 - [문제 해결](docs/troubleshooting.md): 흔한 장애와 대처.
@@ -167,6 +168,7 @@ Renovate가 Docker 베이스 이미지 다이제스트와 GitHub Actions 핀을 
 - **[dealignai](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4)**: 검열 해제 Qwen4 체크포인트(DealignAI Community Model License v0.3: 내부 사용만 허용).
 - **[Google](https://huggingface.co/google/medgemma-2-26B-A4B-it)**: MedGemma 2(Health AI Developer Foundations 이용 약관: 검증 없이 임상 결정에 사용하지 말 것).
 - **[Mistral AI](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview)**: Mistral 5 Nano와 이를 실행하는 vLLM 포크(Mistral 5 Ecosystem Open-Weight License: 서비스형 모델 사업과 매출 10억 달러 초과 기업은 별도 라이선스 필요).
+- **[Meta](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-NVFP4)**: Muse Glimmer 1.5와 그 드래프트 모델(Apache-2.0, 사용 정책 포함). 여기서 쓰는 설정은 vLLM 레시피와 [tonyd2wild](https://github.com/tonyd2wild/Muse-Glimmer-1.5-30B-NVFP4-DGX-Spark), [edihasaj](https://github.com/edihasaj/spark-muse-recipe)의 Spark 연구에서 가져왔습니다.
 - **[Project Maya](https://github.com/mw00/project-maya)**: GLM-5.3-Flash를 Spark 한 대에서 실행하는 엔진과 Maya-S 가중치.
 - **[ds4-dfm-rs](https://github.com/Baekpica/ds4-dfm-rs)** (Baekpica): 벡터 양자화한 ERNIE-5.5-Flash-Preview / MiMo-V2.6-Flash를 Spark 한 대에서 실행하는 엔진과 그 가중치.
 

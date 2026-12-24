@@ -80,6 +80,22 @@ Benchmark with the GPU otherwise idle: stop other main lanes first.
      when its start fails, or they measure the shape still running. Speeds drift down over
      hours of continuous load: compare runs made side by side, and repeat the first variant's
      greedy speed at the end to measure the drift.
+   - Coding agents: `node tools/bench-agent.mjs --model <model-id> --repeats 2` lets OpenCode make
+     eight changes this repository once made; the tests of the real changes grade them. To compare
+     models:
+     - run them back to back, with nothing else on the GPU;
+     - use the same kind of effort (`--effort`): one lane may default to `medium`, another to
+       `xhigh`;
+     - set `--limit-minutes` so that few runs reach it: a run cut there measures speed, not
+       ability;
+     - drop every run in which the lane restarted or a memory guard stopped it;
+     - look for answers the client gave up on and asked for again: in `events.jsonl`, a step whose
+       tokens per second are far below the lane's speed. OpenCode does so after five silent
+       minutes unless `headerTimeout` and `chunkTimeout` say otherwise (`opencode.json` sets
+       both).
+
+     A difference of one or two tasks is noise. The first comparison (2026-12-24) broke most of
+     these rules, so its scores are not quoted anywhere.
 4. Adopt: edit the compose fragment, then rerun the checks from the `model-bring-up` skill,
    steps 3 and 7 to 9: offline checks, `test-lane.sh`, `smoke-errors.sh` with
    `SPEC_MODEL=<model-id>` if the speculative config changed, and the context soak in a

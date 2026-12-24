@@ -44,6 +44,13 @@ docker run --rm --network none -v "$PWD":/workspace:ro -w /workspace/custom-dock
 
 `validate-stack.sh` also runs `check-models.sh` and the soak bundle check.
 
+After editing `tools/bench-agent.mjs` or `tools/bench-agent/`, also run its self-test (not in CI: it
+builds the OpenCode image and needs the full git history; about 35 s once built):
+
+```bash
+node tools/bench-agent.mjs --self-test 2>&1 | tee tmp/checks/bench-agent-self-test.log   # every task fails before its change and passes after; the sandbox has no way out
+```
+
 ## Network
 
 Asks the Hugging Face Hub and downloads nothing. CI runs it weekly

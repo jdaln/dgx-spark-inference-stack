@@ -15,6 +15,7 @@ bash tools/smoke-gateway.sh                  # shared gateway matrix
 node tools/soak-context.mjs --model <model> --target-prompt-tokens <n>
 node tools/bench-lane.mjs --model <model>    # speed, prefill, throughput, quality under load
 node tools/bench-swarm.mjs --models <a>,<b>  # tool-calling agents on lanes that run together
+node tools/bench-agent.mjs --model <model>   # OpenCode on changes this repository once made
 ```
 
 A model with a custom parser, chat template or wrapper also needs its own live regression,
@@ -42,6 +43,7 @@ run after `test-lane.sh`.
 | `run-variant.sh` | Starts a model with an edited copy of its command, as a compose override in `tmp/variants/`, for A/B tests with `bench-lane.mjs`. `--restore <model>` returns to the committed shape. Refuses to run next to another main model and stops the variant when free memory drops under `VARIANT_MIN_FREE_GIB` (10). |
 | `bench-lane.mjs` | Benchmarks a model through the gateway: single-stream decode, prefill, throughput at several concurrency levels, and a graded quality battery under load. `--self-test` checks the graders offline. Reports go to `tmp/bench/`. |
 | `bench-swarm.mjs` | Agent swarm load through the gateway: `--agents` tool-calling agents on each of `--models` at once (e.g. two twins). Each streams turns, reads a document one section per tool call up to `--context-tokens`, then answers a recall question. Reports agents correct, tool-call faults, turn latency, decode speed and the host's memory floor. Runs in a container with `--network host`; `--self-test` runs the agent loop against a fake gateway. Reports go to `tmp/bench-swarm/`. |
+| `bench-agent.mjs` | Coding agents through the gateway: OpenCode makes eight changes this repository once made, each in a sandbox whose only way out is the gateway, and the tests of the real change, which it never sees, grade it. Records tasks solved, time, tool calls and tokens. `--self-test` proves the tasks and the sandbox without a model. Tasks and image are in `bench-agent/`; reports go to `tmp/bench-agent/`. How to compare models fairly: the `lane-tuning` skill. |
 
 ## Manual probes
 

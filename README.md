@@ -137,7 +137,7 @@ Quality: the share of the benchmark's quality set passed at 8 concurrent request
 - [Configuration](docs/configuration.md): environment variables and `models.json` fields.
 - [Models](docs/models.md): the catalog and per-model constraints.
 - [Runtime baseline](docs/runtime-baseline.md): the nine images and how to build them.
-- [Integrations](docs/integrations.md): Cline, OpenCode and pi.
+- [Integrations](docs/integrations.md): Cline, OpenCode, pi and Goose.
 - [Security](docs/security.md): container hardening, seccomp, SSH remote access.
 - [Troubleshooting](docs/troubleshooting.md): failure modes and what to do.
 - [Advanced usage](docs/advanced.md): adding a model, scheduler policy, keep-alive.

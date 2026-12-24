@@ -139,7 +139,7 @@ Qualität: der Anteil des Qualitätssatzes des Benchmarks, der bei 8 gleichzeiti
 - [Konfiguration](docs/configuration.md): Umgebungsvariablen und `models.json`-Felder.
 - [Modelle](docs/models.md): der Katalog und Einschränkungen pro Modell.
 - [Runtime-Baseline](docs/runtime-baseline.md): die neun Images und wie du sie baust.
-- [Integrationen](docs/integrations.md): Cline, OpenCode und pi.
+- [Integrationen](docs/integrations.md): Cline, OpenCode, pi und Goose.
 - [Sicherheit](docs/security.md): Container-Härtung, seccomp, Fernzugriff über SSH.
 - [Fehlerbehebung](docs/troubleshooting.md): Fehlerbilder und was zu tun ist.
 - [Fortgeschrittene Nutzung](docs/advanced.md): Modell hinzufügen, Scheduler-Policy, Keep-Alive.

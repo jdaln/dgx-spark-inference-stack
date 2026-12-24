@@ -197,11 +197,12 @@ echo "OK: compose and models.json agree"
 # Client rosters name lanes by id. Each must exist, with a context no larger than the lane serves, and
 # be marked for images exactly when the lane takes them: the clients leave a picture out otherwise.
 if [[ "$MODELS_FILE" -ef "$REPO_DIR/models.json" ]]; then
-  for roster in opencode.json integrations/pi/models.json; do
+  for roster in opencode.json integrations/pi/models.json integrations/goose/dgx.json; do
     [[ -f "$REPO_DIR/$roster" ]] || continue
     stale="$(jq -r --slurpfile models "$MODELS_FILE" '
       [ (.provider.dgx.models // {} | to_entries[] | {id: .key, context: .value.limit.context, media: .value.modalities.input}),
-        (.providers.dgx.models // [] | .[] | {id, context: .contextWindow, media: .input}) ]
+        (.providers.dgx.models // [] | .[] | {id, context: .contextWindow, media: .input}),
+        (.models // [] | .[] | {id: .name, context: .context_limit, media: [select(.supports_vision) | "image"]}) ]
       | .[] | . as $r | $models[0][$r.id] as $lane
       | if $lane == null then "\($r.id) is not in models.json"
         elif ($r.context // 0) > $lane.maxModelLen then "\($r.id) has context \($r.context), the lane serves \($lane.maxModelLen)"

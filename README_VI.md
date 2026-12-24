@@ -139,7 +139,7 @@ Chất lượng: tỉ lệ bộ chất lượng của benchmark vượt qua vớ
 - [Cấu hình](docs/configuration.md): biến môi trường và các trường của `models.json`.
 - [Mô hình](docs/models.md): danh mục và ràng buộc của từng mô hình.
 - [Nền tảng runtime](docs/runtime-baseline.md): chín image và cách build chúng.
-- [Tích hợp](docs/integrations.md): Cline, OpenCode và pi.
+- [Tích hợp](docs/integrations.md): Cline, OpenCode, pi và Goose.
 - [Bảo mật](docs/security.md): gia cố container, seccomp, truy cập từ xa qua SSH.
 - [Xử lý sự cố](docs/troubleshooting.md): lỗi thường gặp và cách xử lý.
 - [Sử dụng nâng cao](docs/advanced.md): thêm mô hình, chính sách lập lịch, keep-alive.

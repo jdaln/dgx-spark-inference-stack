@@ -138,7 +138,7 @@ bash tools/test-lane.sh gpt-oss-20b
 - [設定](docs/configuration.md): 環境変数と `models.json` のフィールド。
 - [モデル](docs/models.md): カタログと各モデルの制約。
 - [ランタイムベースライン](docs/runtime-baseline.md): 9 つのイメージとそのビルド方法。
-- [連携](docs/integrations.md): Cline、OpenCode、pi。
+- [連携](docs/integrations.md): Cline、OpenCode、pi、Goose。
 - [セキュリティ](docs/security.md): コンテナの堅牢化、seccomp、SSH によるリモートアクセス。
 - [トラブルシューティング](docs/troubleshooting.md): よくある障害と対処。
 - [高度な使い方](docs/advanced.md): モデルの追加、スケジューラーのポリシー、keep-alive。

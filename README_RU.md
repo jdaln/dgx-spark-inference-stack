@@ -140,7 +140,7 @@ bash tools/test-lane.sh gpt-oss-20b
 - [Конфигурация](docs/configuration.md): переменные окружения и поля `models.json`.
 - [Модели](docs/models.md): каталог и ограничения каждой модели.
 - [Базовые образы](docs/runtime-baseline.md): девять образов и их сборка.
-- [Интеграции](docs/integrations.md): Cline, OpenCode и pi.
+- [Интеграции](docs/integrations.md): Cline, OpenCode, pi и Goose.
 - [Безопасность](docs/security.md): защита контейнеров, seccomp, удалённый доступ по SSH.
 - [Устранение неполадок](docs/troubleshooting.md): частые сбои и что делать.
 - [Расширенное использование](docs/advanced.md): добавление модели, политика планировщика, keep-alive.

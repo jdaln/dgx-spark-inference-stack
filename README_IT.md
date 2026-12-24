@@ -142,7 +142,7 @@ Qualità: la quota del set di qualità del benchmark superata con 8 richieste si
 - [Configurazione](docs/configuration.md): variabili d'ambiente e campi di `models.json`.
 - [Modelli](docs/models.md): il catalogo e i vincoli di ogni modello.
 - [Baseline di runtime](docs/runtime-baseline.md): le nove immagini e come costruirle.
-- [Integrazioni](docs/integrations.md): Cline, OpenCode e pi.
+- [Integrazioni](docs/integrations.md): Cline, OpenCode, pi e Goose.
 - [Sicurezza](docs/security.md): hardening dei container, seccomp, accesso remoto via SSH.
 - [Risoluzione dei problemi](docs/troubleshooting.md): guasti comuni e cosa fare.
 - [Uso avanzato](docs/advanced.md): aggiungere un modello, politica dello scheduler, keep-alive.

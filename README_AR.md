@@ -135,7 +135,7 @@ bash tools/test-lane.sh gpt-oss-20b
 - [الإعداد](docs/configuration.md): متغيرات البيئة وحقول `models.json`.
 - [النماذج](docs/models.md): الكتالوج وقيود كل نموذج.
 - [أساس التشغيل](docs/runtime-baseline.md): الصور التسع وطريقة بنائها.
-- [التكاملات](docs/integrations.md): Cline وOpenCode وpi.
+- [التكاملات](docs/integrations.md): Cline وOpenCode وpi وGoose.
 - [الأمان](docs/security.md): تقوية الحاويات، seccomp، الوصول عن بُعد عبر SSH.
 - [استكشاف الأخطاء](docs/troubleshooting.md): الأعطال الشائعة وما العمل.
 - [الاستخدام المتقدم](docs/advanced.md): إضافة نموذج، سياسة الجدولة، keep-alive.

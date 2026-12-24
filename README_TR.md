@@ -140,7 +140,7 @@ Kalite: 8 eşzamanlı istekte kıyaslamanın kalite setinden geçilen oran.
 - [Yapılandırma](docs/configuration.md): ortam değişkenleri ve `models.json` alanları.
 - [Modeller](docs/models.md): katalog ve her modelin kısıtları.
 - [Çalışma temeli](docs/runtime-baseline.md): dokuz imaj ve nasıl derlendikleri.
-- [Entegrasyonlar](docs/integrations.md): Cline, OpenCode ve pi.
+- [Entegrasyonlar](docs/integrations.md): Cline, OpenCode, pi ve Goose.
 - [Güvenlik](docs/security.md): konteyner sıkılaştırma, seccomp, SSH ile uzaktan erişim.
 - [Sorun giderme](docs/troubleshooting.md): sık arızalar ve yapılacaklar.
 - [İleri kullanım](docs/advanced.md): model ekleme, zamanlayıcı politikası, keep-alive.

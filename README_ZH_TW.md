@@ -134,7 +134,7 @@ bash tools/test-lane.sh gpt-oss-20b
 - [設定](docs/configuration.md)：環境變數和 `models.json` 欄位。
 - [模型](docs/models.md)：目錄和各模型的限制。
 - [執行基線](docs/runtime-baseline.md)：九個映像及其建置方法。
-- [整合](docs/integrations.md)：Cline、OpenCode 和 pi。
+- [整合](docs/integrations.md)：Cline、OpenCode、pi 和 Goose。
 - [安全](docs/security.md)：容器強化、seccomp、SSH 遠端存取。
 - [疑難排解](docs/troubleshooting.md)：常見故障及處理方法。
 - [進階用法](docs/advanced.md)：新增模型、排程策略、keep-alive。

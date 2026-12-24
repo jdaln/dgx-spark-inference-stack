@@ -1,6 +1,6 @@
 # Integrations
 
-Client setup for Cline, OpenCode and pi. Every client uses the same endpoint:
+Client setup for Cline, OpenCode, pi and Goose. Every client uses the same endpoint:
 `http://localhost:8009/v1`, with `VLLM_API_KEY` as the bearer token (default
 `63TestTOKEN0REPLACEME`). From another machine, forward port 8009 over SSH first: see
 [security.md](security.md#remote-access).
@@ -53,6 +53,39 @@ for pi, OpenCode and Hermes. `qwen4-35b-a3b-nvfp4-pi` is Qwen4 with its pi adapt
 also lists `qwen4-35b-a3b-nvfp4-omp`, the Oh My Pi adapter's `xhigh` preview. See
 [Harness adapters](models.md#harness-adapters).
 
+## Goose
+
+Copy the provider file, set the key and start a session:
+
+```bash
+mkdir -p ~/.config/goose/custom_providers
+cp integrations/goose/dgx.json ~/.config/goose/custom_providers/
+export VLLM_API_KEY=63TestTOKEN0REPLACEME
+goose session --provider dgx --model muse-glimmer-1.5-30b
+```
+
+To make it Goose's default, add this to `~/.config/goose/config.yaml`:
+
+```yaml
+active_provider: dgx
+providers:
+  dgx:
+    enabled: true
+    model: muse-glimmer-1.5-30b
+    configured: true
+```
+
+The file lists the same models and limits as `opencode.json`, without the adapters trained for other
+agents. Tested with Goose 1.64.0:
+
+- Silence: by default Goose gives up after ten silent minutes and asks again. The file sets an hour,
+  the gateway's own limit.
+- Effort: Goose does not send its thinking setting for these models, so each runs at its default. To
+  change one, add `"reasoning_effort": "xhigh"` to the model's `request_params`.
+- Goose also asks the model for a session title. `GOOSE_DISABLE_SESSION_NAMING=true` saves that.
+- It compacts a session at 225,000 tokens or 80% of the window, whichever comes first.
+  `GOOSE_AUTO_COMPACT_TOKEN_LIMIT` changes the first.
+
 ## Hermes Agent
 
 Point Hermes Agent at the gateway as an OpenAI-compatible endpoint: base URL
@@ -80,9 +113,9 @@ the DeepSeek Harness adapter's `xhigh` preview (context 262144, output up to 327
 
 ## Client notes
 
-- Effort: both rosters list each model's own levels. In OpenCode pick one with `--variant` or the
-  variant switch, in pi with `/thinking`. OpenCode offers none by itself for Qwen and GLM models,
-  and neither client offers a level above `high` unless its file names it. On
+- Effort: the OpenCode and pi files list each model's own levels. In OpenCode pick one with
+  `--variant` or the variant switch, in pi with `/thinking`. OpenCode offers none by itself for Qwen
+  and GLM models, and neither offers a level above `high` unless its file names it. On
   `muse-glimmer-1.5-30b` leave it unset: the default, `high`, scored no lower than `xhigh` on the
   quality set.
 - Silence: vLLM sends a Muse Glimmer tool call only once it is complete, so a long file write is
@@ -94,10 +127,9 @@ the DeepSeek Harness adapter's `xhigh` preview (context 262144, output up to 327
   For Codex, set `stream_idle_timeout_ms` on the provider.
 - Size: in our OpenCode coding sessions no prompt passed 110k tokens and no answer reached the
   32768-token limit, so the shipped limits leave room.
-- Pictures: both files mark the models that take images. For a model that is not marked, the client
-  leaves the picture out and tells the model so. Attach one (`--file` in OpenCode, `@file` in pi) or
-  let the agent open it by its path. Neither client sends video or sound; the API takes them on the
-  models that do.
+- Pictures: all three files mark the models that take images; for the others the client leaves the
+  picture out. Attach one (`--file` in OpenCode, `@file` in pi, its path in the prompt in Goose) or let
+  the agent open it. None of the three sends video or sound; the API takes them on the models that do.
 - Roster context limits are the measured client ceilings, at most the served context.
   Output is capped at 8192 tokens, less on small models. `ornith-1.5-122b-nvfp4` gets 32768:
   its thinking has no shorter effort level. The Qwen3.8 27B models (with their adapters, the

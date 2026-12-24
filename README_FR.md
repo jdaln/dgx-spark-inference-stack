@@ -142,7 +142,7 @@ Qualité : la part du jeu de qualité du benchmark réussie à 8 requêtes simul
 - [Configuration](docs/configuration.md) : variables d'environnement et champs de `models.json`.
 - [Modèles](docs/models.md) : le catalogue et les contraintes de chaque modèle.
 - [Base d'exécution](docs/runtime-baseline.md) : les neuf images et leur construction.
-- [Intégrations](docs/integrations.md) : Cline, OpenCode et pi.
+- [Intégrations](docs/integrations.md) : Cline, OpenCode, pi et Goose.
 - [Sécurité](docs/security.md) : durcissement des conteneurs, seccomp, accès distant par SSH.
 - [Dépannage](docs/troubleshooting.md) : pannes courantes et quoi faire.
 - [Usage avancé](docs/advanced.md) : ajouter un modèle, politique d'ordonnancement, keep-alive.
